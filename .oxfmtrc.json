@@ -1,0 +1,17 @@
+{
+    "$schema": "./node_modules/oxfmt/configuration_schema.json",
+    "useTabs": false,
+    "tabWidth": 4,
+    "printWidth": 120,
+    "singleQuote": false,
+    "semi": true,
+    "ignorePatterns": [
+        "**/*.md",
+        "pnpm-lock.yaml",
+        "**/dist/**",
+        "src/app.css",
+        "developer-docs/**",
+        ".agents/**",
+        ".claude/**"
+    ]
+}

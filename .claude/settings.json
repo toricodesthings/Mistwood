@@ -1,0 +1,13 @@
+{
+  "extraKnownMarketplaces": {
+    "toricodesthings": {
+      "source": {
+        "source": "github",
+        "repo": "toricodesthings/toris-design"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "tori-design@toricodesthings": true
+  }
+}

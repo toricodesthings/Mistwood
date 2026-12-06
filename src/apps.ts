@@ -1,0 +1,40 @@
+export interface MistwoodApp {
+    id: string;
+    name: string;
+    /** Every Neon branch's client ID for this app; IDs differ between production and dev. */
+    clientIds: string[];
+    resource: string;
+    eraseUrl?: string;
+}
+
+export const APPS: MistwoodApp[] = [
+    {
+        id: "check",
+        name: "Mistwood check",
+        clientIds: ["jTwQTnwFsIpjKhVoIxIfFliLVRxRFmbe"],
+        resource: "https://check.mistwood.app",
+    },
+];
+
+export function appForClient(clientId: string | null | undefined): MistwoodApp | undefined {
+    return clientId ? APPS.find((app) => app.clientIds.includes(clientId)) : undefined;
+}
+
+export interface ConnectedApp {
+    key: string;
+    name: string;
+    consentIds: string[];
+}
+
+/** One row per app, so an app with several clients (web and desktop) shows once and disconnects everywhere. */
+export function connectedApps(consents: { id: string; clientId: string }[]): ConnectedApp[] {
+    const byApp = new Map<string, ConnectedApp>();
+    for (const { id, clientId } of consents) {
+        const app = appForClient(clientId);
+        const key = app?.id ?? clientId;
+        const entry = byApp.get(key) ?? { key, name: app?.name ?? "An app", consentIds: [] };
+        entry.consentIds.push(id);
+        byApp.set(key, entry);
+    }
+    return [...byApp.values()];
+}
