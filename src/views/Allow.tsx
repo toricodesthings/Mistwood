@@ -1,13 +1,13 @@
 import { useState } from "preact/hooks";
 import { appForClient } from "../apps";
-import { auth } from "../auth";
+import { auth, notifyRevoke } from "../auth";
 import { scopeLines } from "../consent";
 import { Button } from "../ui/Button";
 
 const query = new URLSearchParams(location.search);
-export const allowedApp = appForClient(query.get("client_id"));
+const allowedApp = appForClient(query.get("client_id"));
 
-export function Allow() {
+export function Allow({ email }: { email?: string }) {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
 
@@ -32,6 +32,19 @@ export function Allow() {
         }
     };
 
+    const signOut = async () => {
+        setBusy(true);
+        setError("");
+        await notifyRevoke("signed_out");
+        const { error: failed } = await auth.signOut();
+        if (failed) {
+            setError("Couldn't sign out. Try again.");
+            setBusy(false);
+            return;
+        }
+        location.replace(`/sign-in${location.search}`);
+    };
+
     return (
         <main class="page">
             <div class="door">
@@ -39,7 +52,7 @@ export function Allow() {
                     <h1>{allowedApp.name} wants to use your Mistwood account</h1>
                     <p class="soft">It will be able to:</p>
                 </div>
-                <ul class="stack" style="margin:0;padding-left:20px">
+                <ul class="stack scopes">
                     {scopeLines(query.get("scope") ?? "").map((line) => (
                         <li key={line}>{line}</li>
                     ))}
@@ -57,6 +70,14 @@ export function Allow() {
                         Not now
                     </Button>
                 </div>
+                {email && (
+                    <div class="row">
+                        <div class="muted">Signed in as {email}</div>
+                        <Button small variant="quiet" disabled={busy} onClick={signOut}>
+                            Sign out
+                        </Button>
+                    </div>
+                )}
             </div>
         </main>
     );

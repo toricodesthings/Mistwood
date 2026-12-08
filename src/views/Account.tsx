@@ -1,6 +1,6 @@
 import { useState } from "preact/hooks";
 import { connectedApps } from "../apps";
-import { TOO_MANY, auth, type Consent, type DeviceSession, type SessionUser } from "../auth";
+import { TOO_MANY, auth, notifyRevoke, type Consent, type DeviceSession, type SessionUser } from "../auth";
 import { deviceLabel } from "../device";
 import { Button } from "../ui/Button";
 import { Field } from "../ui/Field";
@@ -11,6 +11,7 @@ export interface AccountData {
     linked: string[];
     sessions: DeviceSession[];
     consents: Consent[];
+    partial?: boolean;
 }
 
 const PROVIDERS = [
@@ -33,6 +34,7 @@ export async function loadAccount(): Promise<AccountData | undefined> {
         linked: (accounts.data ?? []).map((account) => account.providerId),
         sessions: sessions.data ?? [],
         consents: consents.data ?? [],
+        partial: Boolean(accounts.error || sessions.error || consents.error),
     };
 }
 
@@ -57,20 +59,55 @@ export function Account({ initial }: { initial: AccountData }) {
     const [code, setCode] = useState("");
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
-    const { user, sessionId, linked, sessions, consents } = data;
+    const [actionError, setActionError] = useState("");
+    const [failedImage, setFailedImage] = useState<string | null>(null);
+    const { user, sessionId, linked, sessions, consents, partial } = data;
 
     const refresh = async () => {
         const next = await loadAccount();
         if (next) setData(next);
         else location.replace("/sign-in");
     };
-    const run = async (action: Promise<unknown>) => {
-        await action;
+    const run = async (action: Promise<{ error: { status: number } | null }>, fallback: string) => {
+        setBusy(true);
+        setActionError("");
+        const { error: failed } = await action;
+        if (failed) {
+            setActionError(failed.status === 429 ? TOO_MANY : fallback);
+            setBusy(false);
+            return;
+        }
         await refresh();
+        setBusy(false);
     };
+
     const signOutHere = async () => {
-        await auth.signOut();
+        setBusy(true);
+        setActionError("");
+        await notifyRevoke("signed_out");
+        const { error: failed } = await auth.signOut();
+        if (failed) {
+            setActionError(failed.status === 429 ? TOO_MANY : "Couldn't sign out. Try again.");
+            setBusy(false);
+            return;
+        }
         location.replace("/sign-in");
+    };
+
+    const disconnectApp = async (key: string, consentIds: string[]) => {
+        setBusy(true);
+        setActionError("");
+        const results = await Promise.all(consentIds.map((id) => auth.oauth2.deleteConsent({ id })));
+        const failed = results.find((result) => result.error)?.error;
+        if (failed) {
+            setActionError(failed.status === 429 ? TOO_MANY : "Couldn't disconnect that app. Try again.");
+            await refresh();
+            setBusy(false);
+            return;
+        }
+        await notifyRevoke("disconnected", key);
+        await refresh();
+        setBusy(false);
     };
 
     const sendCode = async () => {
@@ -125,7 +162,7 @@ export function Account({ initial }: { initial: AccountData }) {
         <main class="page">
             <div class="door">
                 <div class="head">
-                    {user.image ? (
+                    {user.image && failedImage !== user.image ? (
                         <img
                             class="avatar"
                             src={user.image}
@@ -133,29 +170,37 @@ export function Account({ initial }: { initial: AccountData }) {
                             width="56"
                             height="56"
                             referrerpolicy="no-referrer"
+                            onError={() => setFailedImage(user.image ?? null)}
                         />
                     ) : (
                         <div class="avatar" aria-hidden="true">
                             {user.name.slice(0, 1).toUpperCase()}
                         </div>
                     )}
-                    <div class="stack" style="gap:2px;min-width:0">
+                    <div class="stack head-meta">
                         <h1>{user.name}</h1>
-                        <p class="muted" style="overflow-wrap:anywhere">
-                            {user.email}
-                        </p>
+                        <p class="muted wrap">{user.email}</p>
                     </div>
+                    <Button small variant="quiet" disabled={busy} onClick={signOutHere}>
+                        Sign out
+                    </Button>
                 </div>
+
+                {(actionError || partial) && (
+                    <p class="error" role="alert">
+                        {actionError || "Some account details couldn't load. Reload to try again."}
+                    </p>
+                )}
 
                 <form
                     class="stack"
                     onSubmit={(event) => {
                         event.preventDefault();
-                        run(auth.updateUser({ name: name.trim() }));
+                        run(auth.updateUser({ name: name.trim() }), "Couldn't save your name. Try again.");
                     }}
                 >
                     <Field id="name" label="Name" value={name} onInput={setName} autocomplete="name" required />
-                    <Button small type="submit" disabled={!name.trim() || name.trim() === user.name}>
+                    <Button small type="submit" disabled={busy || !name.trim() || name.trim() === user.name}>
                         Save name
                     </Button>
                 </form>
@@ -178,14 +223,36 @@ export function Account({ initial }: { initial: AccountData }) {
                                 <Button
                                     small
                                     variant="quiet"
-                                    onClick={() => run(auth.unlinkAccount({ providerId: id }))}
+                                    disabled={busy}
+                                    onClick={() =>
+                                        run(
+                                            auth.unlinkAccount({ providerId: id }),
+                                            `Couldn't remove ${label}. Try again.`,
+                                        )
+                                    }
                                 >
                                     Remove
                                 </Button>
                             ) : (
                                 <Button
                                     small
-                                    onClick={() => auth.linkSocial({ provider: id, callbackURL: location.href })}
+                                    disabled={busy}
+                                    onClick={async () => {
+                                        setBusy(true);
+                                        setActionError("");
+                                        const { error: failed } = await auth.linkSocial({
+                                            provider: id,
+                                            callbackURL: location.href,
+                                        });
+                                        if (failed) {
+                                            setActionError(
+                                                failed.status === 429
+                                                    ? TOO_MANY
+                                                    : `Couldn't connect ${label}. Try again.`,
+                                            );
+                                            setBusy(false);
+                                        }
+                                    }}
                                 >
                                     Connect
                                 </Button>
@@ -208,10 +275,14 @@ export function Account({ initial }: { initial: AccountData }) {
                             <Button
                                 small
                                 variant="quiet"
+                                disabled={busy}
                                 onClick={() =>
                                     session.id === sessionId
                                         ? signOutHere()
-                                        : run(auth.revokeSession({ token: session.token }))
+                                        : run(
+                                              auth.revokeSession({ token: session.token }),
+                                              "Couldn't sign out that device. Try again.",
+                                          )
                                 }
                             >
                                 Sign out
@@ -229,9 +300,8 @@ export function Account({ initial }: { initial: AccountData }) {
                             <Button
                                 small
                                 variant="quiet"
-                                onClick={() =>
-                                    run(Promise.all(app.consentIds.map((id) => auth.oauth2.deleteConsent({ id }))))
-                                }
+                                disabled={busy}
+                                onClick={() => disconnectApp(app.key, app.consentIds)}
                             >
                                 Disconnect
                             </Button>
@@ -285,7 +355,14 @@ export function Account({ initial }: { initial: AccountData }) {
                                     </Button>
                                 </form>
                             )}
-                            <Button variant="quiet" onClick={() => setPhase("idle")}>
+                            <Button
+                                variant="quiet"
+                                onClick={() => {
+                                    setPhase("idle");
+                                    setCode("");
+                                    setError("");
+                                }}
+                            >
                                 Cancel
                             </Button>
                         </div>

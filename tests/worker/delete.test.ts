@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../src/apps", () => ({
+vi.mock("../../src/apps", () => ({
     APPS: [
         {
             id: "alpha",
@@ -21,8 +21,8 @@ vi.mock("../src/apps", () => ({
     ],
 }));
 
-const { default: worker } = await import("../worker/index");
-import type { Env } from "../worker/env";
+const { default: worker } = await import("../../worker/index");
+import type { Env } from "../../worker/env";
 
 const NEON_DELETE = "https://console.neon.tech/api/v2/projects/proj/branches/br/auth/users/user-1";
 
@@ -39,10 +39,18 @@ function env(overrides: Partial<Env> = {}): Env {
     } as unknown as Env;
 }
 
-const request = (body: object = { otp: "123456" }, cookie = "__Secure-neon-auth.session_token=abc") =>
+const request = (
+    body: object = { otp: "123456" },
+    cookie = "__Secure-neon-auth.session_token=abc",
+    origin: string | null = "https://account.test",
+) =>
     new Request("https://account.test/api/account/delete", {
         method: "POST",
-        headers: { cookie, "content-type": "application/json" },
+        headers: {
+            ...(origin ? { origin } : {}),
+            cookie,
+            "content-type": "application/json",
+        },
         body: JSON.stringify(body),
     });
 
@@ -80,6 +88,22 @@ describe("POST /api/account/delete", () => {
         expect(calls).toHaveLength(0);
     });
 
+    it("rejects missing or cross-site Origin with 403 before calling Neon", async () => {
+        const calls = stubFetch();
+        expect((await worker.fetch(request({ otp: "123456" }, "", null), env())).status).toBe(403);
+        expect((await worker.fetch(request({ otp: "123456" }, "", "https://evil.example"), env())).status).toBe(403);
+        expect(calls).toHaveLength(0);
+    });
+
+    it("rate limits before calling get-session", async () => {
+        const calls = stubFetch();
+        const limited = env({
+            AUTH_SENSITIVE_LIMITER: { limit: vi.fn().mockResolvedValue({ success: false }) } as unknown as RateLimit,
+        });
+        expect((await worker.fetch(request(), limited)).status).toBe(429);
+        expect(calls).toHaveLength(0);
+    });
+
     it("answers 401 without a session", async () => {
         stubFetch({ session: new Response("{}", { status: 401 }) });
         expect((await worker.fetch(request(), env())).status).toBe(401);
@@ -106,11 +130,15 @@ describe("POST /api/account/delete", () => {
         expect(await response.json()).toEqual({ failed: ["Beta"] });
     });
 
-    it("sends the erase to ERASE_URL_<ID> when it is set", async () => {
+    it("sends the erase to ERASE_URL_<ID> when it is set and trims whitespace", async () => {
         const calls = stubFetch();
-        const response = await worker.fetch(request(), env({ ERASE_URL_ALPHA: "http://localhost:8787/erase" }));
+        const response = await worker.fetch(
+            request(),
+            env({ ERASE_URL_ALPHA: " http://localhost:8787/erase\n", ERASE_SECRET_ALPHA: "alpha-secret\n" }),
+        );
         expect(response.status).toBe(204);
-        expect(calls.some((call) => call.url === "http://localhost:8787/erase")).toBe(true);
+        const alpha = calls.find((call) => call.url === "http://localhost:8787/erase")!;
+        expect(new Headers(alpha.init!.headers).get("authorization")).toBe("Bearer alpha-secret");
         expect(calls.some((call) => call.url === "https://alpha.test/erase")).toBe(false);
     });
 
@@ -118,6 +146,7 @@ describe("POST /api/account/delete", () => {
         const calls = stubFetch();
         const response = await worker.fetch(request(), env());
         expect(response.status).toBe(204);
+        expect(response.headers.get("cache-control")).toBe("no-store");
         const alpha = calls.find((call) => call.url === "https://alpha.test/erase")!;
         const beta = calls.find((call) => call.url === "https://beta.test/erase")!;
         expect(new Headers(alpha.init!.headers).get("authorization")).toBe("Bearer alpha-secret");
@@ -125,6 +154,8 @@ describe("POST /api/account/delete", () => {
         expect(JSON.parse(alpha.init!.body as string)).toEqual({ sub: "user-1" });
         expect(calls.some((call) => call.url.includes("quiet"))).toBe(false);
         expect(calls.at(-1)).toMatchObject({ url: NEON_DELETE, init: { method: "DELETE" } });
-        expect(response.headers.get("set-cookie")).toMatch(/^__Secure-neon-auth\.session_token=; Max-Age=0/);
+        expect(response.headers.get("set-cookie")).toMatch(
+            /^__Secure-neon-auth\.session_token=; Max-Age=0; Path=\/; Secure; HttpOnly; SameSite=Lax$/,
+        );
     });
 });

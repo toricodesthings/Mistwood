@@ -14,6 +14,18 @@ export const APPS: MistwoodApp[] = [
         clientIds: ["jTwQTnwFsIpjKhVoIxIfFliLVRxRFmbe"],
         resource: "https://check.mistwood.app",
     },
+    {
+        id: "cadence",
+        name: "Cadence",
+        clientIds: [
+            "VXEfpLaTzgDAuZrNPJbJCnENPAbkgMat",
+            "xrtbTNZiUxWqaXdgwVQieepoKKkMEUNw",
+            "VEoJnyBsqaYHBpHGgdXHkOzeZqMqqlBH",
+            "VbnRwQawCjRymZjueMKpElMEIdeTOlfk",
+        ],
+        resource: "https://api.cadenceapp.cloud",
+        eraseUrl: "https://api.cadenceapp.cloud/api/v1/mistwood/erase",
+    },
 ];
 
 export function appForClient(clientId: string | null | undefined): MistwoodApp | undefined {

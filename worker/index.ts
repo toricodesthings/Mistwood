@@ -1,5 +1,6 @@
-import { AUTH_PROXY_PREFIX, callback, continueSignIn, proxyAuth } from "./auth-proxy";
+import { AUTH_PROXY_PREFIX, continueSignIn, proxyAuth } from "./auth-proxy";
 import { deleteAccount } from "./delete";
+import { revokeApps } from "./revoke";
 import type { Env } from "./env";
 
 export default {
@@ -10,8 +11,7 @@ export default {
 
         if (url.pathname === "/api/account/delete" && request.method === "POST") return deleteAccount(request, env);
 
-        const verified = callback(request, env, url);
-        if (verified) return verified;
+        if (url.pathname === "/api/account/revoke" && request.method === "POST") return revokeApps(request, env);
 
         if (url.pathname === "/sign-in" && request.method === "GET") {
             const next = await continueSignIn(request, env, url);

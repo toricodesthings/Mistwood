@@ -18,9 +18,6 @@
 	--ink-soft: #b4c0c8;
 	--ink-muted: #8c9aa5;
 
-	--glass-fill: color-mix(in oklab, var(--ground-void) 80%, transparent);
-	--glass-rim: color-mix(in oklab, white 18%, transparent);
-	--glass-edge-line: color-mix(in oklab, white 8%, transparent);
 	--border-subtle: color-mix(in oklab, white 10%, transparent);
 	--border-light: color-mix(in oklab, white 15%, transparent);
 
@@ -35,11 +32,9 @@
 	--control-tint: 45%;
 	--control-tint-up: 60%;
 	--shadow-ambient: 0 28px 70px -24px rgb(2 8 12 / 0.7);
-	--shadow-card: 0 8px 24px rgb(2 8 12 / 0.2);
 
 	--corner-shape: superellipse(1.3);
 	--ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-	--duration-fast: 150ms;
 	--duration-normal: 200ms;
 	--duration-smooth: 300ms;
 	--spring-snap: 400ms linear(0, 0.2271, 0.5535, 0.7826, 0.9088, 0.9679, 0.9918, 0.9997, 1.0015, 1.0013, 1.0008, 1, 1);
@@ -53,9 +48,6 @@
 		--ink-primary: #1b252c;
 		--ink-soft: #43515b;
 		--ink-muted: #56646e;
-		--glass-fill: color-mix(in oklab, #f1f4f6 78%, transparent);
-		--glass-rim: color-mix(in oklab, white 70%, transparent);
-		--glass-edge-line: rgb(20 40 55 / 0.12);
 		--border-subtle: rgb(20 40 55 / 0.1);
 		--border-light: rgb(20 40 55 / 0.08);
 		--feedback-error: #b3261e;
@@ -63,13 +55,11 @@
 		--accent-secondary: #3f7791;
 		--primary-foreground: #f4fafc;
 		--shadow-ambient: 0 28px 70px -26px rgb(30 55 70 / 0.35);
-		--shadow-card: 0 6px 18px rgb(30 55 70 / 0.1);
 	}
 }
 
 @media (prefers-reduced-transparency: reduce) {
 	:root {
-		--glass-fill: var(--ground-base);
 		--card-tint: 92%;
 	}
 }
@@ -101,8 +91,7 @@ body {
 }
 
 h1,
-h2,
-.display {
+h2 {
 	font-family: var(--font-display);
 	font-weight: 500;
 	letter-spacing: -0.02em;
@@ -352,6 +341,21 @@ a:hover {
 	display: flex;
 	align-items: center;
 	gap: 16px;
+}
+
+.head-meta {
+	gap: 2px;
+	min-width: 0;
+	flex: 1;
+}
+
+.wrap {
+	overflow-wrap: anywhere;
+}
+
+.scopes {
+	margin: 0;
+	padding-left: 20px;
 }
 
 .avatar {

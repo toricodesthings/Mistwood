@@ -6,10 +6,12 @@ import { Field } from "../ui/Field";
 
 const query = new URLSearchParams(location.search);
 
-export function resume() {
-    return query.has("sig") && !/\b(login|create)\b/.test(query.get("prompt") ?? "")
-        ? auth.oauth2.continue({ selected: true })
-        : location.replace("/");
+export async function resume() {
+    if (query.has("sig") && !/\b(login|create)\b/.test(query.get("prompt") ?? "")) {
+        return auth.oauth2.continue({ selected: true });
+    }
+    location.replace("/");
+    return undefined;
 }
 
 export function SignIn() {
@@ -48,7 +50,12 @@ export function SignIn() {
         setError("");
         const { data, error: failed } = await auth.signIn.emailOtp({ email, otp: code });
         if (failed) return fail(failed.status, "That code isn't right or has expired. Check it or ask for a new one.");
-        if (!(data as { redirect?: boolean } | null)?.redirect) await resume();
+        if (!(data as { redirect?: boolean } | null)?.redirect) {
+            const next = await resume();
+            if (next?.error) {
+                return fail(next.error.status, "Couldn't finish signing in. Go back to the app and try again.");
+            }
+        }
     };
 
     return (

@@ -56,6 +56,7 @@ try {
             ...c,
             scopes: target.json(SCOPES),
             resources: target.json([RESOURCE]),
+            requestedUserInfoClaims: target.json([]),
             createdAt: now,
             updatedAt: now,
         }));
@@ -66,7 +67,7 @@ try {
             if (plan.accounts.length)
                 await sql`insert into neon_auth.account ${sql(plan.accounts, "id", "accountId", "providerId", "userId", "createdAt", "updatedAt")}`;
             if (consentRows.length)
-                await sql`insert into neon_auth."oauthConsent" ${sql(consentRows, "id", "clientId", "userId", "scopes", "resources", "createdAt", "updatedAt")}`;
+                await sql`insert into neon_auth."oauthConsent" ${sql(consentRows, "id", "clientId", "userId", "scopes", "resources", "requestedUserInfoClaims", "createdAt", "updatedAt")}`;
         });
         const after = new Map((await readUsers(target)).map((u) => [u.id, u.email.toLowerCase()]));
         const missing = users.filter((u) => after.get(u.id) !== u.email.toLowerCase());

@@ -64,3 +64,11 @@ function settle<T extends object>(target: T): T {
 export const auth = settle(createAuthClient(`${location.origin}/api/auth`)) as unknown as Auth;
 
 export const TOO_MANY = "Too many tries. Wait a minute and try again.";
+
+export function notifyRevoke(reason: "disconnected" | "signed_out", appId?: string) {
+    return fetch("/api/account/revoke", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ reason, ...(appId ? { appId } : {}) }),
+    }).catch(() => undefined);
+}

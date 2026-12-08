@@ -9,4 +9,5 @@ export interface Env {
     NEON_BRANCH_ID?: string;
     [erase: `ERASE_SECRET_${string}`]: string | undefined;
     [eraseUrl: `ERASE_URL_${string}`]: string | undefined;
+    [revokeUrl: `REVOKE_URL_${string}`]: string | undefined;
 }

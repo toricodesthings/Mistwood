@@ -1,12 +1,10 @@
-// Adapted from Cadence apps/frontend/worker.ts (proxy, cookies, limits, verifier exchange).
+// Adapted from Cadence apps/frontend/worker.ts (proxy, cookies, limits).
 import type { Env } from "./env";
 
 export const AUTH_PROXY_PREFIX = "/api/auth/";
-export const AUTH_CALLBACK_PATH = "/auth/callback";
+export const NO_STORE = { "cache-control": "no-store", "x-content-type-options": "nosniff" };
 const NEON_COOKIE_PREFIX = "__Secure-neon-auth.";
-const CHALLENGE_COOKIE_NAMES = [`${NEON_COOKIE_PREFIX}session_challenge`, `${NEON_COOKIE_PREFIX}session_challange`];
-const VERIFIER_PARAM = "neon_auth_session_verifier";
-const AUTH_ERROR_PARAM = "auth_error";
+const MAX_BODY_BYTES = 16_384;
 const REQUEST_HEADERS = ["authorization", "content-type", "referer", "user-agent"];
 const RESPONSE_HEADERS = ["content-type", "location", "set-auth-jwt", "set-auth-token", "x-neon-ret-request-id"];
 
@@ -22,7 +20,7 @@ function firstPartyCookie(setCookie: string): string {
         .split(";")
         .map((part) => part.trim())
         .filter((part) => !/^(partitioned|domain=|samesite=|secure$)/i.test(part));
-    return [...parts, "Secure", "SameSite=None"].join("; ");
+    return [...parts, "Secure", "SameSite=Lax"].join("; ");
 }
 
 export async function fetchNeonAuth(
@@ -55,7 +53,21 @@ export async function fetchNeonAuth(
     });
 }
 
-export function appendCookies(target: Headers, upstream: Response) {
+export async function sessionUser(
+    request: Request,
+    env: Env,
+    origin: string,
+): Promise<{ user?: { id?: string; email?: string }; status: number | "network_error" }> {
+    const lookup = new Request(request.url, { method: "GET", headers: request.headers });
+    const session = await fetchNeonAuth(env, lookup, "get-session", "", origin).catch(() => undefined);
+    if (!session) return { status: "network_error" };
+    const user = session.ok
+        ? ((await session.json().catch(() => null)) as { user?: { id?: string; email?: string } } | null)?.user
+        : undefined;
+    return { user, status: session.status };
+}
+
+function appendCookies(target: Headers, upstream: Response) {
     for (const setCookie of upstream.headers.getSetCookie()) {
         target.append("set-cookie", firstPartyCookie(setCookie));
     }
@@ -67,10 +79,7 @@ const MAIL_PATHS = ["email-otp/send-verification-otp"];
 export function tooManyTries(): Response {
     return Response.json(
         { code: "RATE_LIMITED", message: "Too many tries. Wait a minute and try again." },
-        {
-            status: 429,
-            headers: { "retry-after": "60", "cache-control": "no-store", "x-content-type-options": "nosniff" },
-        },
+        { status: 429, headers: { "retry-after": "60", ...NO_STORE } },
     );
 }
 
@@ -88,29 +97,43 @@ function emailOf(body: ArrayBuffer): string | undefined {
     }
 }
 
-export async function withinAuthLimits(
-    env: Env,
-    request: Request,
-    path: string,
-    body: ArrayBuffer | undefined,
-): Promise<boolean> {
+async function withinIpLimits(env: Env, request: Request, path: string): Promise<boolean> {
     const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
     const checks = [env.AUTH_LIMITER?.limit({ key: ip })];
     if (request.method === "POST" && SENSITIVE_PATHS.some((prefix) => path.startsWith(prefix))) {
         checks.push(env.AUTH_SENSITIVE_LIMITER?.limit({ key: ip }));
-        const email = body && MAIL_PATHS.some((prefix) => path.startsWith(prefix)) ? emailOf(body) : undefined;
-        if (email) checks.push(env.AUTH_EMAIL_LIMITER?.limit({ key: await sha256Hex(email) }));
     }
     return (await Promise.all(checks)).every((result) => !result || result.success);
 }
 
+async function readBoundedBody(request: Request): Promise<ArrayBuffer | undefined> {
+    const declared = Number(request.headers.get("content-length"));
+    if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) return undefined;
+    const body = await request.arrayBuffer();
+    return body.byteLength <= MAX_BODY_BYTES ? body : undefined;
+}
+
 export async function proxyAuth(request: Request, env: Env, url: URL): Promise<Response> {
-    const origin = request.headers.get("origin") ?? url.origin;
+    const hasBody = request.method !== "GET" && request.method !== "HEAD";
+    if (hasBody && request.headers.get("origin") !== url.origin) {
+        return new Response(null, { status: 403, headers: NO_STORE });
+    }
     const path = url.pathname.slice(AUTH_PROXY_PREFIX.length);
-    const body = request.method === "GET" || request.method === "HEAD" ? undefined : await request.arrayBuffer();
-    if (!(await withinAuthLimits(env, request, path, body))) return tooManyTries();
-    const upstream = await fetchNeonAuth(env, request, path, url.search, origin, body);
-    const headers = new Headers({ "cache-control": "no-store", "x-content-type-options": "nosniff" });
+    if (!(await withinIpLimits(env, request, path))) return tooManyTries();
+
+    let body: ArrayBuffer | undefined;
+    if (hasBody) {
+        body = await readBoundedBody(request);
+        if (!body) return new Response(null, { status: 413, headers: NO_STORE });
+        if (request.method === "POST" && MAIL_PATHS.some((prefix) => path.startsWith(prefix))) {
+            const email = emailOf(body);
+            const limit = email ? await env.AUTH_EMAIL_LIMITER?.limit({ key: await sha256Hex(email) }) : undefined;
+            if (limit && !limit.success) return tooManyTries();
+        }
+    }
+
+    const upstream = await fetchNeonAuth(env, request, path, url.search, url.origin, body);
+    const headers = new Headers(NO_STORE);
     for (const name of RESPONSE_HEADERS) {
         const value = upstream.headers.get(name);
         if (value) headers.set(name, value);
@@ -119,58 +142,21 @@ export async function proxyAuth(request: Request, env: Env, url: URL): Promise<R
     return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers });
 }
 
-function continueTo(target: string, headers: Headers): Response {
-    const href = JSON.stringify(target).replace(/</g, "\\u003c");
-    const nonce = crypto.randomUUID().replace(/-/g, "");
-    headers.set("content-type", "text/html; charset=utf-8");
-    headers.set("referrer-policy", "no-referrer");
-    headers.set("x-content-type-options", "nosniff");
-    headers.set(
-        "content-security-policy",
-        `default-src 'none'; script-src 'nonce-${nonce}'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
-    );
-    return new Response(
-        `<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Signing in…</title>` +
-            `<script nonce="${nonce}">location.replace(${href})</script>` +
-            `<noscript><a href=${href}>Continue to Mistwood</a></noscript>`,
-        { status: 200, headers },
-    );
-}
-
-async function exchangeVerifier(request: Request, env: Env, url: URL): Promise<Response> {
-    const upstream = await fetchNeonAuth(env, request, "get-session", url.search, url.origin);
-    const cleanUrl = new URL(url);
-    cleanUrl.searchParams.delete(VERIFIER_PARAM);
-    const headers = new Headers({ "cache-control": "no-store" });
-
-    if (upstream.ok) {
-        appendCookies(headers, upstream);
-    } else {
-        const body = await upstream.text();
-        const code = /"code"\s*:\s*"([A-Z_]+)"/.exec(body)?.[1] ?? `HTTP_${upstream.status}`;
-        console.warn({ event: "auth_callback_failed", source: "auth", status: upstream.status, code });
-        cleanUrl.searchParams.set(AUTH_ERROR_PARAM, code);
-    }
-
-    return continueTo(`${cleanUrl.pathname}${cleanUrl.search}`, headers);
-}
-
-// Returns undefined when the request is not a verifier callback, so the caller falls through to the page.
-export function callback(request: Request, env: Env, url: URL): Promise<Response> | undefined {
-    if (url.pathname !== AUTH_CALLBACK_PATH || !url.searchParams.has(VERIFIER_PARAM)) return undefined;
-    const hasChallenge = neonCookies(request).some((cookie) =>
-        CHALLENGE_COOKIE_NAMES.some((name) => cookie.startsWith(`${name}=`)),
-    );
-    if (hasChallenge) return exchangeVerifier(request, env, url);
-    console.warn({ event: "auth_callback_no_challenge", source: "auth" });
-    return undefined;
-}
-
 // A returning person is sent straight back to the app: one upstream call, no page.
 // Any other outcome returns undefined and the page handles it.
 export async function continueSignIn(request: Request, env: Env, url: URL): Promise<Response | undefined> {
     const query = url.search.slice(1);
-    if (!query || neonCookies(request).length === 0) return undefined;
+    if (
+        !query ||
+        !url.searchParams.has("sig") ||
+        /\b(login|create)\b/.test(url.searchParams.get("prompt") ?? "") ||
+        neonCookies(request).length === 0
+    ) {
+        return undefined;
+    }
+    const limit = await env.AUTH_LIMITER?.limit({ key: request.headers.get("cf-connecting-ip") ?? "unknown" });
+    if (limit && !limit.success) return undefined;
+
     const call = new Request(request.url, {
         method: "POST",
         headers: { cookie: request.headers.get("cookie") ?? "", "content-type": "application/json" },
@@ -186,7 +172,7 @@ export async function continueSignIn(request: Request, env: Env, url: URL): Prom
     if (!upstream?.ok) return undefined;
     const target = ((await upstream.json().catch(() => null)) as { url?: unknown } | null)?.url;
     if (typeof target !== "string") return undefined;
-    const headers = new Headers({ location: target, "cache-control": "no-store" });
+    const headers = new Headers({ location: target, ...NO_STORE });
     appendCookies(headers, upstream);
     return new Response(null, { status: 302, headers });
 }

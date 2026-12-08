@@ -1,38 +1,52 @@
-# Mistwood — Repo Rules for Agents
+# Mistwood — repo rules for agents
 
-Mistwood is the one account shared by every app in the family (Cadence, Wisp, Mixlog, …). `developer-docs/MANIFESTO.md` holds the golden rules and must be followed. Read it before any breaking change or user-visible change (UI, copy, sign-in, consent, deletion). If a request conflicts with it, stop and name the rule.
+Shared account for the app family (Cadence, Wisp, Mixlog, …) — Preact site (`src/`) behind a Cloudflare Worker (`worker/`), backed by Neon Managed Better Auth. `developer-docs/MANIFESTO.md` holds the golden rules; read it before any breaking or user-visible change, and stop if a request conflicts with it.
 
-## Layout
+## Where to go
 
-- One package, no monorepo. `src/`: the Preact account site at `accounts.mistwood.link`. `worker/`: the Cloudflare Worker in front of it (Neon Auth proxy, account deletion). `scripts/`: Neon setup, the sign-in check, and the one-way Cadence identity import (inserts into Neon's `neon_auth` tables with unchanged user IDs; the only code that writes them). `tests/`: Vitest. `public/`: static files served as-is.
-- Identity lives in the Neon project `mistwood` (Managed Better Auth); its tables are Neon's, never ours. Mistwood stores no app data and has no database tables of its own.
-- Skills live in `.agents/skills/`, each symlinked from `.claude/skills/`. Tori Design (`tori-design`, `tori-review`) is the `tori-design@toricodesthings` plugin, with `.agents/skills/` symlinks into `../Toris Design`; edit it only in that repo.
-- Sibling repos `../Cadence` and `../Wisp` are read-only references. Never import from them; copy what you reuse and say where it came from in the commit.
+| Task | Read first |
+| --- | --- |
+| Plans, releasing, app registry (`APPS.md`) | `developer-docs/AGENTS.md` |
+| Wireframes and design iterations | `developer-docs/design/AGENTS.md` |
 
-## Design
+## Principles
 
-- All UI follows Tori Design: load the `tori-design` skill before any UI, styling, copy or motion work.
-- Performance means added latency in the sign-in flow, not bundle size (manifesto §4): no extra redirects, round trips or request waterfalls. The site is three views, so it has no router, state, UI-kit or CSS-framework library; plain CSS with Tori tokens.
-- `useEffect` is essentially banned. Use derived values, event handlers, `key`, or refs. Allowed only for a browser subscription or a third-party imperative API; say why in a one-line comment.
-- Fonts: Outfit (display) and Sora (text) via `@fontsource-variable`, bundled. No font or script from a third-party origin.
+- **Tori Design:** load `tori-design` before UI, styling, copy, or motion work.
+- **Zero-latency sign-in:** no extra redirects, round trips, or waterfalls (manifesto §4). Three views, so no router, state, UI-kit, or CSS library — plain CSS with Tori tokens.
+- **`useEffect` is banned** except for a browser subscription or third-party imperative API (one-line why comment); use derived values, event handlers, `key`, or refs.
+- **Fonts & origins:** bundle Outfit (display) and Sora (text) via `@fontsource-variable`; no third-party fonts or scripts.
+- **No app data:** identity lives in Neon `mistwood` (`neon_auth` is Neon's); no tables of our own.
+
+## Gotchas
+
+- **Layout:** `src/` is `accounts.mistwood.link`; `worker/` proxies Neon Auth and handles deletion and app revocation; `scripts/` holds Neon setup, sign-in check, and the one-way Cadence import (only writer to `neon_auth`).
+- **Secrets:** never in repo, logs, or client bundle; use `wrangler secret`, `.dev.vars`, or env vars.
+- **Skills & siblings:** `tori-design`, `tori-review`, `tori-repo` symlink to `../Toris Design`. `../Cadence` and `../Wisp` are read-only references.
+
+## Commands and gates
+
+- `pnpm dev`: Vite + Worker dev; `pnpm deploy`: `vite build && wrangler deploy`.
+- Gates: `pnpm typecheck`, `pnpm lint` (`oxlint && oxfmt --check`), `pnpm test` (`vitest run`).
 
 ## Before planning, coding or fixing
 
 - **Think first:** trace the flow and state your assumptions. Ask before writing the plan, not inside it.
-- **Simplest thing:** skip it if unneeded (name skipped extras in one line), then existing code, platform feature, installed dependency, then minimum new code. Never add a dependency for a few lines. No wrapper, option, config or "for later" code.
-- **Surgical:** every changed line traces to the request. List every place the change must reach (callers, tests, config) and finish all of them.
-- **Verifiable:** for a bug, write a failing test in `tests/`, then fix the root cause. New non-trivial logic (branch, parser, security) gets one small test.
-- **Never cut:** validation at trust boundaries, presence checks before destructive actions, security, accessibility.
-- **Secrets:** never in the repo, logs or client bundle. Worker secrets via `wrangler secret`, local ones in `.dev.vars`; script secrets from the environment.
-- **Comments:** default none; one line for a non-obvious why. A shortcut with a known limit: `shortcut: <the limit>, <when to upgrade>`.
+- **Simplest thing:** reuse what exists and add nothing speculative. Order: skip it if unneeded (name skipped extras in one line), existing code, platform feature, installed dependency, then minimum new code. Never add a dependency for a few lines. No wrapper, option, config or "for later" code; deletion beats addition; keep the existing layers and conventions.
+- **Surgical:** every changed line traces to the request. Tests, the CHANGELOG bullet and stale `AGENTS.md` lines count as part of it. List every place the change must reach (callers, tests, fixtures, config, exports) and finish all of them. Code you move or merge keeps its error handling and validation.
+- **Verifiable:** for a bug, grep every caller of the function you touch, write a failing test, then fix the root cause once in the shared code. New non-trivial logic (branch, loop, parser, security) gets one small test. Tests live in the area's `tests/`, mirroring its source tree, never beside source.
+- **Never cut:** validation at trust boundaries, error handling that prevents data loss, security, accessibility.
+- **Deterministic first:** a convention a script can check becomes a lint rule or a test with a failing fixture, never a new `AGENTS.md` line. Typecheck, lint and tests outrank your own review.
+- **Comments:** default is none. Write one only for a non-obvious why the code can't show (hidden constraint, workaround, surprising invariant), one line. Never restate the code, narrate history or put rules in comments. A shortcut with a known limit is the exception: `shortcut: <the limit>, <when to upgrade>`.
 - **Report:** end the reply with one or two lines: what you skipped or didn't check, and any risk the user must know.
+
+## Agent files and docs
+
+- `AGENTS.md` is the source of truth and is for agents only. `README.md` is for humans only. Never read a README for context, never link one from the other, and edit a README only when the user asks or your change makes a line in it wrong.
+- Every `AGENTS.md` has a `CLAUDE.md` beside it holding `@AGENTS.md`. Content goes in `AGENTS.md`, never the pointer.
+- Read every `AGENTS.md` from the root down to the files you touch. Each describes the code as it is now: fix any line your change makes wrong; edit, don't append; no history or plans. One fact, one home: the nearest `AGENTS.md` to the code it describes.
+- `developer-docs/` is private (git-ignored) and holds every doc: manifesto, plans, design, map. Start at `developer-docs/AGENTS.md` and read it by explicit path, since search tools skip it. Never commit it, never write docs anywhere else, and name its paths in backticks only, never as links.
 
 ## Versions and changelog
 
-- The version lives only in `package.json`. A user-visible change gets one plain-language bullet (≤120 chars) under `## [Unreleased]` in `CHANGELOG.md`.
-
-## AGENTS.md, README.md and `developer-docs/`
-
-- `AGENTS.md` is for agents only and describes the code as it is now: fix lines your change makes wrong; edit, don't append. `README.md` is for humans; never read it for rules.
-- `developer-docs/` is git-ignored but always present; read it by explicit path. It holds `MANIFESTO.md` and one plan per version at `developer-docs/X.Y.Z.md`. Every plan goes there, implementation-ready: decisions made, each step names files, symbols, the exact change and its test.
-- Never link to `developer-docs/` from committed files.
+- The version lives only in root `package.json`. Never type it elsewhere, and never bump or tag by hand. Run `pnpm release` only when the user asks.
+- A user-visible change gets one plain-language bullet (≤120 chars) under `## [Unreleased]` in root `CHANGELOG.md`. Internal-only work gets none. Word security fixes vaguely until they ship.

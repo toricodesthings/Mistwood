@@ -44,6 +44,9 @@ export function planImport(
     clientIds: string[],
 ): ImportPlan {
     const targetById = new Map(target.users.map((user) => [user.id, user]));
+    const targetEmails = new Set(target.users.map((user) => user.email.toLowerCase()));
+    const targetAccounts = new Map(target.accounts.map((a) => [`${a.providerId}\0${a.accountId}`, a]));
+    const targetConsents = new Set(target.consents.map((c) => `${c.userId}\0${c.clientId}`));
     const conflicts: string[] = [];
     const users: AuthUser[] = [];
     const kept = new Set<string>();
@@ -56,7 +59,7 @@ export function planImport(
             kept.add(user.id);
         } else if (sameId) {
             conflicts.push(`${user.id}: this ID belongs to a different email in Mistwood`);
-        } else if (target.users.some((other) => sameEmail(other.email, user.email))) {
+        } else if (targetEmails.has(user.email.toLowerCase())) {
             conflicts.push(`${user.id}: this email already has a different Mistwood account`);
         } else {
             users.push(user);
@@ -67,9 +70,7 @@ export function planImport(
     const accounts: AuthAccount[] = [];
     for (const account of source.accounts) {
         if (!kept.has(account.userId) || !SIGN_IN_PROVIDERS.includes(account.providerId)) continue;
-        const owner = target.accounts.find(
-            (other) => other.providerId === account.providerId && other.accountId === account.accountId,
-        );
+        const owner = targetAccounts.get(`${account.providerId}\0${account.accountId}`);
         if (!owner) accounts.push(account);
         else if (owner.userId !== account.userId) {
             conflicts.push(`${account.userId}: its ${account.providerId} sign-in belongs to another Mistwood account`);
@@ -78,7 +79,7 @@ export function planImport(
 
     const consents = [...kept].flatMap((userId) =>
         clientIds
-            .filter((clientId) => !target.consents.some((c) => c.userId === userId && c.clientId === clientId))
+            .filter((clientId) => !targetConsents.has(`${userId}\0${clientId}`))
             .map((clientId) => ({ userId, clientId })),
     );
 
