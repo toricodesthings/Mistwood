@@ -12,3 +12,4 @@ vite.config.ts.timestamp-*
 /.agents/skills/tori-design
 /.agents/skills/tori-review
 /.agents/skills/tori-repo
+coverage

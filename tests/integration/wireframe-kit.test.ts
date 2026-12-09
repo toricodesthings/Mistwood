@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const kit = new URL("../developer-docs/design/wireframes/app-kit/", import.meta.url);
+const kit = new URL("../../developer-docs/design/wireframes/app-kit/", import.meta.url);
 const read = (url: URL | string) => readFileSync(url, "utf8");
 const names = (source: string, pattern: RegExp) => [...source.matchAll(pattern)].map((match) => match[1]);
 
@@ -10,13 +10,13 @@ describe.skipIf(!existsSync(kit))("wireframe app-kit", () => {
     const catalogue = existsSync(kit) ? read(new URL("components.tsx", kit)) : "";
 
     it("shows every primitive and shared component", () => {
-        const index = read(new URL("../src/ui/primitives/index.ts", import.meta.url));
+        const index = read(new URL("../../src/ui/primitives/index.ts", import.meta.url));
         const exported = names(index, /export \* as (\w+)/g).concat(
             ...[...index.matchAll(/export \{([^}]+)\}/g)].map((match) =>
                 match[1].split(",").map((part) => part.trim().split(" as ").pop()!),
             ),
         );
-        const shared = readdirSync(new URL("../src/ui/", import.meta.url))
+        const shared = readdirSync(new URL("../../src/ui/", import.meta.url))
             .filter((file) => file.endsWith(".tsx"))
             .map((file) => file.replace(".tsx", ""));
         for (const name of [...exported, ...shared].filter((n) => n !== "TooltipProvider" && n !== "Tip")) {
@@ -25,7 +25,7 @@ describe.skipIf(!existsSync(kit))("wireframe app-kit", () => {
     });
 
     it("lists every icon", () => {
-        const icons = read(new URL("../src/ui/Icon.tsx", import.meta.url));
+        const icons = read(new URL("../../src/ui/Icon.tsx", import.meta.url));
         const start = icons.indexOf("type IconName");
         const union = icons.slice(start, icons.indexOf(";", start));
         const declared = names(union, /"(\w+)"/g).sort();

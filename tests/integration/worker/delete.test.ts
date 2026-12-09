@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../../src/apps", () => ({
+vi.mock("../../../src/apps", () => ({
     APPS: [
         {
             id: "alpha",
@@ -29,8 +29,8 @@ vi.mock("../../src/apps", () => ({
     ],
 }));
 
-const { default: worker } = await import("../../worker/index");
-import type { Env } from "../../worker/env";
+const { default: worker } = await import("../../../worker/index");
+import type { Env } from "../../../worker/env";
 
 const NEON_DELETE = "https://console.neon.tech/api/v2/projects/proj/branches/br/auth/users/user-1";
 

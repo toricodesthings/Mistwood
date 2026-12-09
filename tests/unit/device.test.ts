@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deviceKind, deviceLabel } from "../src/device";
+import { deviceKind, deviceLabel } from "../../src/device";
 
 describe("deviceLabel", () => {
     it.each([

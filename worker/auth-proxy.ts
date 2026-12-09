@@ -143,7 +143,8 @@ export async function proxyAuth(request: Request, env: Env, url: URL): Promise<R
         }
     }
 
-    const upstream = await fetchNeonAuth(env, request, path, url.search, url.origin, body);
+    const upstream = await fetchNeonAuth(env, request, path, url.search, url.origin, body).catch(() => undefined);
+    if (!upstream) return new Response(null, { status: 502, headers: NO_STORE });
     const headers = new Headers(NO_STORE);
     for (const name of RESPONSE_HEADERS) {
         const value = upstream.headers.get(name);

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Env } from "../../worker/env";
-import worker from "../../worker/index";
+import type { Env } from "../../../worker/env";
+import worker from "../../../worker/index";
 
 const COOKIE = "__Secure-neon-auth.session_token=abc";
 

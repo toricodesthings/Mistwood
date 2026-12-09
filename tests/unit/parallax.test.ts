@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { approach } from "../src/parallax";
+import { approach } from "../../src/parallax";
 
 describe("approach", () => {
     it("stays put at the target", () => {

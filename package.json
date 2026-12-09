@@ -12,7 +12,8 @@
         "test": "vitest run",
         "typecheck": "tsc --noEmit",
         "lint": "oxlint && oxfmt --check",
-        "format": "oxfmt"
+        "format": "oxfmt",
+        "test:coverage": "vitest run --coverage"
     },
     "dependencies": {
         "@fontsource-variable/outfit": "^5.3.0",
@@ -33,6 +34,7 @@
         "@cloudflare/workers-types": "^5.20261201.1",
         "@preact/preset-vite": "^2.10.6",
         "@release-it/keep-a-changelog": "^8.0.1",
+        "@vitest/coverage-v8": "5.1.2",
         "oxfmt": "0.80.0",
         "oxlint": "^1.96.0",
         "postgres": "^4.2.0",

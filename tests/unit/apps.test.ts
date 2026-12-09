@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { APPS, appForClient, connectedApps } from "../src/apps";
+import { APPS, appForClient, connectedApps } from "../../src/apps";
 
 describe("appForClient", () => {
     it("finds an app by any of its branch client IDs", () => {

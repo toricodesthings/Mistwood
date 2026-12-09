@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanCode } from "../src/ui/CodeField";
+import { cleanCode } from "../../../src/ui/CodeField";
 
 describe("cleanCode", () => {
     it("strips non-digits and keeps at most six digits", () => {

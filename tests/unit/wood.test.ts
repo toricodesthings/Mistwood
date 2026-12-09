@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { COMPOSITION, paint } from "../src/wood";
+import { COMPOSITION, paint } from "../../src/wood";
 
 describe("paint", () => {
     it("is deterministic for a seed", () => {

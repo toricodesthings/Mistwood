@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planImport, type AuthAccount, type AuthUser } from "../../scripts/import-plan";
+import { planImport, type AuthAccount, type AuthUser } from "../../../scripts/import-plan";
 
 const at = new Date("2026-11-22T00:00:00Z");
 const user = (id: string, email: string): AuthUser => ({

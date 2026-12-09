@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import worker from "../../worker/index";
-import type { Env } from "../../worker/env";
+import worker from "../../../worker/index";
+import type { Env } from "../../../worker/env";
 
 const USER_ID = "11111111-1111-4111-8111-111111111111";
 
