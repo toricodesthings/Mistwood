@@ -6,6 +6,7 @@ import { AppChip } from "../ui/AppChip";
 import { Button } from "../ui/primitives/Button";
 import { CodeField } from "../ui/CodeField";
 import { Icon, Mark, type IconName } from "../ui/Icon";
+import { Notice } from "../ui/Notice";
 
 export interface AccountData {
     user: SessionUser;
@@ -99,15 +100,11 @@ export function Account({ initial }: { initial: AccountData }) {
     const disconnectApp = async (key: string, consentIds: string[]) => {
         setBusy(true);
         setActionError("");
-        const results = await Promise.all(consentIds.map((id) => auth.oauth2.deleteConsent({ id })));
-        const failed = results.find((result) => result.error)?.error;
-        if (failed) {
-            setActionError(failed.status === 429 ? TOO_MANY : "Couldn't disconnect that app. Try again.");
-            await refresh();
-            setBusy(false);
-            return;
-        }
-        await notifyRevoke("disconnected", key);
+        // The app ends its sessions first, so a failure keeps the row for a retry.
+        const failed = (await notifyRevoke("disconnected", key))
+            ? (await Promise.all(consentIds.map((id) => auth.oauth2.deleteConsent({ id })))).find((r) => r.error)?.error
+            : { status: 0 };
+        if (failed) setActionError(failed.status === 429 ? TOO_MANY : "Couldn't disconnect that app. Try again.");
         await refresh();
         setBusy(false);
     };
@@ -137,6 +134,7 @@ export function Account({ initial }: { initial: AccountData }) {
         }).catch(() => undefined);
         setBusy(false);
         if (response?.status === 204) return setPhase("gone");
+        if (response?.status === 401) return location.replace("/sign-in");
         if (response?.status === 429) {
             setError(TOO_MANY);
             return;
@@ -198,12 +196,7 @@ export function Account({ initial }: { initial: AccountData }) {
 
                     {phase === "confirm" && (
                         <>
-                            {error && (
-                                <div class="notice" role="alert">
-                                    <Icon name="alert" />
-                                    <span>{error}</span>
-                                </div>
-                            )}
+                            {error && <Notice>{error}</Notice>}
                             <Button variant="lit danger" wide disabled={busy} onClick={sendCode}>
                                 Send me a code
                             </Button>
@@ -228,12 +221,7 @@ export function Account({ initial }: { initial: AccountData }) {
 
                     {phase === "failed" && (
                         <>
-                            {error && (
-                                <div class="notice" role="alert">
-                                    <Icon name="alert" />
-                                    <span>{error}</span>
-                                </div>
-                            )}
+                            {error && <Notice>{error}</Notice>}
                             <Button variant="lit danger" wide disabled={busy} onClick={runDelete}>
                                 Try again
                             </Button>
@@ -278,10 +266,7 @@ export function Account({ initial }: { initial: AccountData }) {
                 </div>
 
                 {(actionError || partial) && (
-                    <div class="notice" role="alert">
-                        <Icon name="alert" />
-                        <span>{actionError || "Some account details couldn't load. Reload to try again."}</span>
-                    </div>
+                    <Notice>{actionError || "Some account details couldn't load. Reload to try again."}</Notice>
                 )}
 
                 <form

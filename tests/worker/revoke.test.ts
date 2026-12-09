@@ -100,4 +100,24 @@ describe("POST /api/account/revoke", () => {
             }),
         );
     });
+
+    it("answers 502 when an app doesn't confirm, so the page keeps it connected", async () => {
+        vi.spyOn(globalThis, "fetch")
+            .mockResolvedValueOnce(Response.json({ user: { id: USER_ID } }))
+            .mockResolvedValueOnce(new Response(null, { status: 500 }));
+        const res = await worker.fetch(
+            new Request("http://localhost:5173/api/account/revoke", {
+                method: "POST",
+                headers: {
+                    origin: "http://localhost:5173",
+                    "content-type": "application/json",
+                    cookie: "__Secure-neon-auth.session_token=abc",
+                },
+                body: JSON.stringify({ appId: "cadence", reason: "disconnected" }),
+            }),
+            env,
+        );
+        expect(res.status).toBe(502);
+        expect(await res.json()).toEqual({ results: [{ app: "cadence", ok: false, status: 500 }] });
+    });
 });

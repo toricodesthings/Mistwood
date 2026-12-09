@@ -1,16 +1,18 @@
 import { useState } from "preact/hooks";
 import { appForClient } from "../apps";
 import { TOO_MANY, auth } from "../auth";
+import { canContinue } from "../consent";
 import { Button } from "../ui/primitives/Button";
 import { CodeField } from "../ui/CodeField";
 import { Field } from "../ui/Field";
-import { Icon, Mark } from "../ui/Icon";
+import { Mark } from "../ui/Icon";
+import { Notice } from "../ui/Notice";
 import { Trail } from "../ui/Trail";
 
 const query = new URLSearchParams(location.search);
 
 export async function resume() {
-    if (query.has("sig") && !/\b(login|create)\b/.test(query.get("prompt") ?? "")) {
+    if (canContinue(query)) {
         return auth.oauth2.continue({ selected: true });
     }
     location.replace("/");
@@ -123,12 +125,7 @@ export function SignIn() {
                             )}
                         </div>
 
-                        {error && errorAt === "social" && (
-                            <div class="notice" role="alert">
-                                <Icon name="alert" />
-                                <span>{error}</span>
-                            </div>
-                        )}
+                        {error && errorAt === "social" && <Notice>{error}</Notice>}
 
                         <div class="stack-lg">
                             <div class="stack">

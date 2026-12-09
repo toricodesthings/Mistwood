@@ -1,4 +1,5 @@
 // Adapted from Cadence apps/frontend/worker.ts (proxy, cookies, limits).
+import { canContinue } from "../src/consent";
 import type { Env } from "./env";
 
 export const AUTH_PROXY_PREFIX = "/api/auth/";
@@ -23,7 +24,7 @@ function firstPartyCookie(setCookie: string): string {
     return [...parts, "Secure", "SameSite=Lax"].join("; ");
 }
 
-export async function fetchNeonAuth(
+export function fetchNeonAuth(
     env: Env,
     request: Request,
     path: string,
@@ -41,14 +42,13 @@ export async function fetchNeonAuth(
     const cookies = neonCookies(request);
     if (cookies.length > 0) headers.set("cookie", cookies.join("; "));
 
-    const upstream = new URL(`${env.NEON_AUTH_BASE_URL.replace(/\/$/, "")}/${path}`);
+    const upstream = new URL(`${env.NEON_AUTH_BASE_URL}/${path}`);
     upstream.search = search;
-    const hasBody = request.method !== "GET" && request.method !== "HEAD";
 
     return fetch(upstream, {
         method: request.method,
         headers,
-        body: hasBody ? (body ?? (await request.arrayBuffer())) : undefined,
+        body,
         redirect: "manual",
     });
 }
@@ -157,14 +157,7 @@ export async function proxyAuth(request: Request, env: Env, url: URL): Promise<R
 // Any other outcome returns undefined and the page handles it.
 export async function continueSignIn(request: Request, env: Env, url: URL): Promise<Response | undefined> {
     const query = url.search.slice(1);
-    if (
-        !query ||
-        !url.searchParams.has("sig") ||
-        /\b(login|create)\b/.test(url.searchParams.get("prompt") ?? "") ||
-        neonCookies(request).length === 0
-    ) {
-        return undefined;
-    }
+    if (!canContinue(url.searchParams) || neonCookies(request).length === 0) return undefined;
     const limit = await env.AUTH_LIMITER?.limit({ key: request.headers.get("cf-connecting-ip") ?? "unknown" });
     if (limit && !limit.success) return undefined;
 

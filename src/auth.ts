@@ -70,5 +70,8 @@ export function notifyRevoke(reason: "disconnected" | "signed_out", appId?: stri
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ reason, ...(appId ? { appId } : {}) }),
-    }).catch(() => undefined);
+    }).then(
+        (response) => response.ok,
+        () => false,
+    );
 }

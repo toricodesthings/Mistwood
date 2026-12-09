@@ -2,6 +2,7 @@
 import { APPS, type MistwoodApp } from "../src/apps";
 import { NO_STORE, neonCookies, sessionUser, tooManyTries } from "./auth-proxy";
 import type { Env } from "./env";
+import { eraseUrlFor, secretFor } from "./revoke";
 
 const ERASE_TIMEOUT_MS = 10_000;
 
@@ -9,8 +10,8 @@ const reply = (status: number, body?: object) =>
     body ? Response.json(body, { status, headers: NO_STORE }) : new Response(null, { status, headers: NO_STORE });
 
 async function eraseApp(env: Env, app: MistwoodApp, sub: string): Promise<boolean> {
-    const secret = env[`ERASE_SECRET_${app.id.toUpperCase()}`]?.trim();
-    const url = (env[`ERASE_URL_${app.id.toUpperCase()}`] ?? app.eraseUrl)?.trim();
+    const secret = secretFor(env, app);
+    const url = eraseUrlFor(env, app);
     if (!url || !secret) return false;
     try {
         const res = await fetch(url, {
@@ -51,7 +52,7 @@ export async function deleteAccount(request: Request, env: Env): Promise<Respons
     const otp = ((await request.json().catch(() => null)) as { otp?: unknown } | null)?.otp;
     const check =
         typeof otp === "string"
-            ? await fetch(`${env.NEON_AUTH_BASE_URL.replace(/\/$/, "")}/email-otp/check-verification-otp`, {
+            ? await fetch(`${env.NEON_AUTH_BASE_URL}/email-otp/check-verification-otp`, {
                   method: "POST",
                   headers: { "content-type": "application/json" },
                   body: JSON.stringify({ email: user.email, type: "sign-in", otp }),

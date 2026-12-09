@@ -1,4 +1,4 @@
-import { Icon } from "./Icon";
+import { Notice } from "./Notice";
 
 interface Props {
     id: string;
@@ -28,12 +28,7 @@ export function Field({ id, label, error, onInput, type = "text", ...input }: Pr
                 onInput={(event) => onInput(event.currentTarget.value)}
                 {...input}
             />
-            {error && (
-                <div id={`${id}-error`} class="notice" role="alert">
-                    <Icon name="alert" />
-                    <span>{error}</span>
-                </div>
-            )}
+            {error && <Notice id={`${id}-error`}>{error}</Notice>}
         </div>
     );
 }

@@ -6,11 +6,15 @@ const REVOKE_TIMEOUT_MS = 5_000;
 
 export type RevokeReason = "disconnected" | "signed_out";
 
+export const secretFor = (env: Env, app: MistwoodApp) => env[`ERASE_SECRET_${app.id.toUpperCase()}`]?.trim();
+
+export const eraseUrlFor = (env: Env, app: MistwoodApp) =>
+    (env[`ERASE_URL_${app.id.toUpperCase()}`] ?? app.eraseUrl)?.trim().replace(/\/+$/, "");
+
 function revokeUrlFor(env: Env, app: MistwoodApp): string | undefined {
-    const id = app.id.toUpperCase();
-    const explicit = env[`REVOKE_URL_${id}`]?.trim().replace(/\/+$/, "");
+    const explicit = env[`REVOKE_URL_${app.id.toUpperCase()}`]?.trim().replace(/\/+$/, "");
     if (explicit) return explicit;
-    const erase = (env[`ERASE_URL_${id}`] ?? app.eraseUrl)?.trim().replace(/\/+$/, "");
+    const erase = eraseUrlFor(env, app);
     return erase?.endsWith("/erase") ? `${erase.slice(0, -"/erase".length)}/revoke` : undefined;
 }
 
@@ -21,7 +25,7 @@ interface RevokeResult {
 }
 
 async function revokeApp(env: Env, app: MistwoodApp, sub: string, reason: RevokeReason): Promise<RevokeResult> {
-    const secret = env[`ERASE_SECRET_${app.id.toUpperCase()}`]?.trim();
+    const secret = secretFor(env, app);
     const url = revokeUrlFor(env, app);
     if (!url || !secret) {
         console.warn({ event: "revoke_skipped", app: app.id, hasUrl: Boolean(url), hasSecret: Boolean(secret) });
@@ -73,5 +77,5 @@ export async function revokeApps(request: Request, env: Env): Promise<Response> 
     const targets = appId ? APPS.filter((app) => app.id === appId && app.eraseUrl) : APPS.filter((app) => app.eraseUrl);
 
     const results = await Promise.all(targets.map((app) => revokeApp(env, app, user.id!, reason)));
-    return Response.json({ results }, { status: 200, headers: NO_STORE });
+    return Response.json({ results }, { status: results.every((r) => r.ok) ? 200 : 502, headers: NO_STORE });
 }

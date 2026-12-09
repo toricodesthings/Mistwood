@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import { Icon } from "./Icon";
+import { Notice } from "./Notice";
 
 const CELLS = [0, 1, 2, 3, 4, 5];
 
@@ -59,12 +59,7 @@ export function CodeField({ id, label, hideLabel, value, onInput, autofocus, err
                     })}
                 </div>
             </div>
-            {error && (
-                <div id={`${id}-error`} class="notice" role="alert">
-                    <Icon name="alert" />
-                    <span>{error}</span>
-                </div>
-            )}
+            {error && <Notice id={`${id}-error`}>{error}</Notice>}
         </div>
     );
 }

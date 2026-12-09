@@ -7,6 +7,11 @@ const LINES: [scope: Scope, line: string][] = [
     ["offline_access", "Stay signed in"],
 ];
 
+/** A signed OAuth request may skip the sign-in page unless the app asked for a fresh sign-in. */
+export function canContinue(query: URLSearchParams): boolean {
+    return query.has("sig") && !/\b(login|create)\b/.test(query.get("prompt") ?? "");
+}
+
 export function scopeLines(scope: string): [Scope, string][] {
     const asked = new Set(scope.split(/\s+/));
     return LINES.filter(([name]) => asked.has(name));

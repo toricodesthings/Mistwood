@@ -4,6 +4,7 @@ import { auth, notifyRevoke } from "../auth";
 import { scopeLines, type Scope } from "../consent";
 import { Button } from "../ui/primitives/Button";
 import { Icon, Mark, type IconName } from "../ui/Icon";
+import { Notice } from "../ui/Notice";
 import { Trail } from "../ui/Trail";
 
 const query = new URLSearchParams(location.search);
@@ -80,12 +81,7 @@ export function Allow({ email }: { email?: string }) {
                     </ul>
                 </div>
 
-                {error && (
-                    <div class="notice" role="alert">
-                        <Icon name="alert" />
-                        <span>{error}</span>
-                    </div>
-                )}
+                {error && <Notice>{error}</Notice>}
 
                 <div class="stack">
                     <Button variant="lit" wide disabled={busy} onClick={() => answer(true)}>

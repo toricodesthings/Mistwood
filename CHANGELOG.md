@@ -15,3 +15,5 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 - The wood moves smoothly, without flicker, and rests while you look at another window or tab.
 - Lighter, softer snowfall, and the card is a plain frosted pane in every browser.
 - The night meadow no longer shows bright patches of light with no source.
+- Disconnecting an app now keeps it listed if the app didn't confirm, so you can try again.
+- Deleting your account after your session expired now takes you back to sign in.

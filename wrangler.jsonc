@@ -9,7 +9,7 @@
     },
     "observability": {
         "enabled": true,
-        "traces": { "enabled": true },
+        "traces": { "enabled": false },
     },
     "routes": [{ "pattern": "accounts.mistwood.link", "custom_domain": true }],
     "vars": {
