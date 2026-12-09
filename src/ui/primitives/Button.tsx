@@ -2,7 +2,7 @@ import type { ComponentChildren } from "preact";
 import { Icon, type IconName } from "../Icon";
 
 interface Props {
-    variant?: "lit" | "quiet" | "danger" | "lit danger";
+    variant?: "lit" | "quiet" | "danger" | "lit danger" | "provider";
     icon?: IconName;
     small?: boolean;
     wide?: boolean;

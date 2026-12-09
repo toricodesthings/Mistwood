@@ -99,7 +99,7 @@ function paths(name: IconName): JSX.Element {
 
 export function Icon({ name }: { name: IconName }) {
     return (
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+        <svg class={`icon icon-${name}`} viewBox="0 0 24 24" aria-hidden="true">
             {paths(name)}
         </svg>
     );

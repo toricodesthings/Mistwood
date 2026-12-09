@@ -68,10 +68,17 @@
     --control-fill: color-mix(in oklab, white 5.5%, transparent);
     --control-catch: color-mix(in oklab, white 12%, transparent);
     --border-subtle: color-mix(in oklab, white 9%, transparent);
+    /* Hover: a surface must change by at least 2x its resting alpha, plus a ring. */
+    --hover-fill: color-mix(in oklab, white 12%, transparent);
+    --hover-ring: color-mix(in oklab, white 22%, transparent);
 
-    --accent-primary: #e2704f;
-    --accent-soft: color-mix(in oklab, #e2704f 16%, transparent);
-    --primary-foreground: #210d07;
+    --accent-primary: #b43c32;
+    --accent-soft: color-mix(in oklab, #b43c32 22%, transparent);
+    --primary-foreground: #f6e7de;
+    --on-feedback: #210d07;
+    --lit-lift: 7%;
+    /* Berry for icons and text on dark glass: lighter than the button fill so it stays visible. */
+    --accent-ink: #e0614f;
     --feedback-error: #e0b25a;
     --feedback-error-soft: color-mix(in oklab, #e0b25a 13%, transparent);
 
@@ -87,12 +94,12 @@
     --corner: superellipse(1.3);
 
     --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-    --spring-snap: 400ms linear(0, 0.2271, 0.5535, 0.7826, 0.9088, 0.9679, 0.9918, 0.9997, 1.0015, 1.0013, 1.0008, 1, 1);
-    --spring-glide: 500ms linear(0, 0.0953, 0.2805, 0.4696, 0.6291, 0.7511, 0.8386, 0.8986, 0.9383, 0.9636, 0.9792, 0.9886, 0.9941, 0.9972, 0.9988, 0.9996, 1);
+    --spring-snap: 320ms linear(0, 0.2271, 0.5535, 0.7826, 0.9088, 0.9679, 0.9918, 0.9997, 1.0015, 1.0013, 1.0008, 1, 1);
+    --spring-glide: 400ms linear(0, 0.0953, 0.2805, 0.4696, 0.6291, 0.7511, 0.8386, 0.8986, 0.9383, 0.9636, 0.9792, 0.9886, 0.9941, 0.9972, 0.9988, 0.9996, 1);
 }
 
-@media (prefers-color-scheme: light) {
-    :root {
+:root[data-theme="light"] {
+    & {
         color-scheme: light;
         --ground-void: #ece6de;
         --ground-deep: #e4ddd3;
@@ -145,10 +152,15 @@
         --control-fill: color-mix(in oklab, white 58%, transparent);
         --control-catch: rgb(255 255 255 / 0.8);
         --border-subtle: rgb(60 40 25 / 0.1);
+        --hover-fill: color-mix(in oklab, white 88%, transparent);
+        --hover-ring: rgb(60 40 25 / 0.22);
 
         --accent-primary: #a23b22;
         --accent-soft: color-mix(in oklab, #a23b22 12%, transparent);
         --primary-foreground: #fff6f0;
+        --on-feedback: #fff6f0;
+        --lit-lift: 16%;
+        --accent-ink: var(--accent-primary);
         --feedback-error: #7c4e05;
         --feedback-error-soft: color-mix(in oklab, #b98a2a 14%, transparent);
 
@@ -291,7 +303,7 @@ a:hover {
     flex-direction: column;
     gap: 24px;
     font-size: var(--t-body);
-    animation: card-in 600ms var(--ease-out-expo) 120ms backwards;
+    animation: card-in 380ms var(--ease-out-expo) 40ms backwards;
 }
 
 @media (max-width: 767px) {
@@ -418,8 +430,8 @@ a:hover {
 
 /* Every child of the card rises once, in reading order. */
 .door > * {
-    animation: rise 500ms var(--ease-out-expo) backwards;
-    animation-delay: calc(220ms + var(--i, 0) * 50ms);
+    animation: rise 300ms var(--ease-out-expo) backwards;
+    animation-delay: calc(100ms + var(--i, 0) * 35ms);
 }
 
 .door > :nth-child(1) { --i: 0; }
@@ -433,15 +445,15 @@ a:hover {
 .door > :nth-child(9) { --i: 8; }
 
 .step-enter {
-    animation: rise 400ms var(--ease-out-expo) backwards;
+    animation: rise 240ms var(--ease-out-expo) backwards;
 }
 
 @keyframes card-in {
     from {
         opacity: 0;
-        translate: 0 26px;
-        scale: 0.975;
-        filter: blur(6px);
+        translate: 0 18px;
+        scale: 0.98;
+        filter: blur(4px);
     }
 }
 
@@ -476,9 +488,11 @@ a:hover {
         0 6px 14px -8px var(--shadow-control);
     transition:
         scale var(--spring-snap),
-        background-color 160ms ease,
-        box-shadow 160ms ease,
-        filter 150ms ease;
+        translate 140ms var(--ease-out-expo),
+        background-color 120ms ease-out,
+        color 120ms ease-out,
+        box-shadow 120ms ease-out,
+        filter 120ms ease-out;
 }
 
 .btn:not(:disabled) {
@@ -486,13 +500,19 @@ a:hover {
 }
 
 @media (hover: hover) {
-    .btn:not(:disabled):hover {
-        background: var(--item-fill-up);
+    .btn:not(:disabled, .lit, .quiet):hover {
+        background: var(--hover-fill);
+        box-shadow:
+            inset 0 1px 0 var(--control-catch),
+            inset 0 0 0 1px var(--hover-ring),
+            0 10px 22px -10px var(--shadow-control),
+            0 6px 18px -12px color-mix(in oklab, var(--accent-ink) 40%, transparent);
     }
 }
 
 .btn:active:not(:disabled) {
-    scale: 0.98;
+    scale: 0.97;
+    translate: 0;
 }
 
 .btn.wide {
@@ -504,19 +524,24 @@ a:hover {
     color: var(--primary-foreground);
     background: linear-gradient(
         180deg,
-        color-mix(in oklab, var(--tone), white 16%),
+        color-mix(in oklab, var(--tone), white var(--lit-lift)),
         var(--tone) 58%,
         color-mix(in oklab, var(--tone), black 8%)
     );
     box-shadow:
-        inset 0 1px 0 rgb(255 255 255 / 0.34),
+        inset 0 1px 0 rgb(255 255 255 / 0.22),
         inset 0 -1px 0 rgb(0 0 0 / 0.16),
-        0 12px 26px -12px color-mix(in oklab, var(--tone) 70%, transparent);
+        0 12px 26px -12px color-mix(in oklab, var(--tone) 55%, transparent);
 }
 
 @media (hover: hover) {
     .btn.lit:not(:disabled):hover {
-        filter: brightness(1.06);
+        filter: brightness(1.05) saturate(1.03);
+        translate: 0 -0.5px;
+        box-shadow:
+            inset 0 1px 0 rgb(255 255 255 / 0.3),
+            inset 0 -1px 0 rgb(0 0 0 / 0.16),
+            0 14px 26px -12px color-mix(in oklab, var(--tone) 65%, transparent);
     }
 }
 
@@ -528,7 +553,7 @@ a:hover {
 
 @media (hover: hover) {
     .btn.quiet:not(:disabled):hover {
-        background: var(--item-fill);
+        background: var(--hover-fill);
         color: var(--ink-primary);
     }
 }
@@ -539,7 +564,7 @@ a:hover {
 
 .btn.lit.danger {
     --tone: var(--feedback-error);
-    color: var(--primary-foreground);
+    color: var(--on-feedback);
 }
 
 .btn.small {
@@ -561,6 +586,83 @@ a:hover {
 
 .btn.quiet .icon {
     color: var(--ink-muted);
+}
+
+/* Provider group: one highlight slides between the buttons (index set by slideTo in SignIn).
+   shortcut: --step assumes 48px buttons with a 12px gap, update it if either changes. */
+.provider-group {
+    --step: 60px;
+    position: relative;
+    isolation: isolate;
+}
+
+.provider-group::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 48px;
+    border-radius: var(--r-control);
+    corner-shape: var(--corner);
+    background: var(--hover-fill);
+    translate: 0 calc(var(--i, 0) * var(--step));
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 160ms ease-out;
+}
+
+.provider-group[data-live]::before {
+    opacity: 1;
+    transition:
+        opacity 160ms ease-out,
+        translate 300ms var(--ease-out-expo);
+}
+
+.btn.provider {
+    background: transparent;
+}
+
+/* Resting fill sits under the sliding highlight. */
+.btn.provider::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    corner-shape: inherit;
+    background: var(--control-fill);
+}
+
+/* Extends each hit area across the gap so the highlight never loses the pointer between buttons. */
+.btn.provider::after {
+    content: "";
+    position: absolute;
+    inset: -6px 0;
+}
+
+@media (hover: hover) {
+    .btn.provider:not(:disabled):hover {
+        background: transparent;
+    }
+}
+
+/* Provider icons light up in rowan berry, shifted a touch toward each brand so they stay berry-red. */
+.btn .icon {
+    transition: color 120ms ease-out;
+}
+
+.btn:hover .icon-google {
+    --brand: #4285f4;
+}
+
+.btn:hover .icon-github {
+    --brand: #a371f7;
+}
+
+@media (hover: hover) {
+    .btn:not(:disabled):hover .icon-google,
+    .btn:not(:disabled):hover .icon-github {
+        color: color-mix(in oklch, var(--accent-ink) 82%, var(--brand));
+    }
 }
 
 .field {
@@ -593,7 +695,7 @@ a:hover {
     transition: box-shadow 160ms ease;
 }
 
-@media (prefers-color-scheme: light) {
+:where(:root[data-theme="light"]) {
     .input {
         background: color-mix(in oklab, white 55%, transparent);
         box-shadow:
@@ -660,7 +762,7 @@ a:hover {
 }
 
 .code .input.filled {
-    animation: rise 300ms var(--ease-out-expo) backwards;
+    animation: rise 180ms var(--ease-out-expo) backwards;
 }
 
 .caret {
@@ -687,7 +789,7 @@ a:hover {
     color: var(--ink-primary);
     background: var(--feedback-error-soft);
     box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--feedback-error) 26%, transparent);
-    animation: rise 400ms var(--ease-out-expo) backwards;
+    animation: rise 240ms var(--ease-out-expo) backwards;
 }
 
 .notice .icon {
@@ -721,7 +823,7 @@ a:hover {
     margin-bottom: 8px;
 }
 
-@media (prefers-color-scheme: light) {
+:where(:root[data-theme="light"]) {
     .pair {
         --trail-from: var(--ink-muted);
     }
@@ -764,7 +866,7 @@ a:hover {
 
 .trail path {
     stroke-dasharray: 1;
-    animation: trail-draw 1100ms var(--ease-out-expo) 380ms backwards;
+    animation: trail-draw 700ms var(--ease-out-expo) 160ms backwards;
 }
 
 .trail-line {
@@ -906,12 +1008,15 @@ a:hover {
     corner-shape: var(--corner);
     background: var(--item-fill);
     box-shadow: var(--shadow-item);
-    transition: background-color 140ms ease;
+    transition: background-color 120ms ease-out, box-shadow 120ms ease-out;
 }
 
 @media (hover: hover) {
     .item:hover {
-        background: var(--item-fill-up);
+        background: var(--hover-fill);
+        box-shadow:
+            var(--shadow-item),
+            inset 0 0 0 1px var(--hover-ring);
     }
 }
 
@@ -1047,27 +1152,27 @@ a:hover {
 
 .sky,
 .stars {
-    animation: wood-fade 1400ms ease-out backwards;
+    animation: wood-fade 800ms ease-out backwards;
 }
 
 .ridge {
-    animation: wood-surface 1600ms var(--ease-out-expo) 100ms backwards;
+    animation: wood-surface 900ms var(--ease-out-expo) 60ms backwards;
 }
 
 .midwood {
-    animation: wood-surface 1600ms var(--ease-out-expo) 220ms backwards;
+    animation: wood-surface 900ms var(--ease-out-expo) 120ms backwards;
 }
 
 .floor {
-    animation: wood-surface 1600ms var(--ease-out-expo) 320ms backwards;
+    animation: wood-surface 900ms var(--ease-out-expo) 180ms backwards;
 }
 
 .trunk-l {
-    animation: part-l 1800ms var(--ease-out-expo) 120ms backwards;
+    animation: part-l 1000ms var(--ease-out-expo) 60ms backwards;
 }
 
 .trunk-r {
-    animation: part-r 1800ms var(--ease-out-expo) 120ms backwards;
+    animation: part-r 1000ms var(--ease-out-expo) 60ms backwards;
 }
 
 @keyframes wood-fade {
@@ -1188,7 +1293,7 @@ a:hover {
 }
 
 .canopy {
-    animation: wood-surface 1800ms var(--ease-out-expo) 160ms backwards;
+    animation: wood-surface 1000ms var(--ease-out-expo) 80ms backwards;
 }
 
 @keyframes sway {
@@ -1388,7 +1493,7 @@ a:hover {
     }
 }
 
-@media (prefers-color-scheme: light) {
+:where(:root[data-theme="light"]) {
     .moon {
         display: none;
     }
@@ -1470,7 +1575,7 @@ a:hover {
     inset: 0;
     z-index: 40;
     background: rgb(0 0 0 / 0.5);
-    animation: fade-in 200ms ease;
+    animation: fade-in 150ms ease-out;
 }
 .dialog,
 .menu,
@@ -1486,7 +1591,7 @@ a:hover {
         inset 0 1px 0 var(--lens-top),
         inset 0 0 0 1px var(--glass-edge-line),
         var(--shadow-ambient);
-    animation: pop-in 220ms var(--ease-out-expo);
+    animation: pop-in 180ms var(--ease-out-expo);
 }
 .dialog {
     position: fixed;
@@ -1518,7 +1623,7 @@ a:hover {
 }
 .dialog-x:hover {
     color: var(--ink-primary);
-    background: var(--item-fill);
+    background: var(--hover-fill);
 }
 .dialog-header {
     display: grid;
@@ -1578,7 +1683,7 @@ a:hover {
 }
 .menu-item[data-highlighted] {
     color: var(--ink-primary);
-    background: var(--item-fill-up);
+    background: var(--hover-fill);
 }
 .menu-item[data-disabled] {
     opacity: 0.5;
@@ -1753,7 +1858,7 @@ a:hover {
 .rail-link:hover,
 .rail-link[aria-current="page"] {
     color: var(--ink-primary);
-    background: var(--item-fill-up);
+    background: var(--hover-fill);
 }
 .rail-link[aria-current="page"] .icon {
     color: var(--accent-primary);
@@ -1783,5 +1888,55 @@ a:hover {
 @media (forced-colors: active) {
     .wood {
         display: none;
+    }
+}
+
+/* ---------- Theme toggle ---------- */
+.theme-toggle {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: 5;
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border-radius: 50%;
+    animation: rise 300ms var(--ease-out-expo) 240ms backwards;
+}
+
+.theme-toggle .icon {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    transition:
+        rotate 420ms var(--ease-out-expo),
+        scale 320ms var(--ease-out-expo),
+        opacity 160ms ease-out,
+        color 120ms ease-out;
+}
+
+.theme-toggle .sun,
+:root[data-theme="light"] .theme-toggle .moon {
+    rotate: -80deg;
+    scale: 0.3;
+    opacity: 0;
+}
+
+:root[data-theme="light"] .theme-toggle .sun {
+    rotate: 0deg;
+    scale: 1;
+    opacity: 1;
+}
+
+/* Circle reveal from the toggle (see ThemeToggle): the new theme paints over the old one. */
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .theme-toggle .icon {
+        transition: none;
     }
 }

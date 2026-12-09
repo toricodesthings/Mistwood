@@ -7,6 +7,7 @@ import { CodeField } from "../ui/CodeField";
 import { Field } from "../ui/Field";
 import { Mark } from "../ui/Icon";
 import { Notice } from "../ui/Notice";
+import { ThemeToggle } from "../ui/ThemeToggle";
 import { Trail } from "../ui/Trail";
 
 const query = new URLSearchParams(location.search);
@@ -18,6 +19,19 @@ export async function resume() {
     location.replace("/");
     return undefined;
 }
+
+// The first touch of the group places the highlight with no slide; moves between buttons glide.
+function slideTo(event: PointerEvent) {
+    if (event.pointerType === "touch") return;
+    const group = event.currentTarget as HTMLElement;
+    const index = [...group.children].indexOf((event.target as Element).closest(".provider")!);
+    if (index < 0) return;
+    group.style.setProperty("--i", String(index));
+    if (!group.hasAttribute("data-live")) void group.offsetWidth;
+    group.setAttribute("data-live", "");
+}
+
+const leaveGroup = (event: PointerEvent) => (event.currentTarget as HTMLElement).removeAttribute("data-live");
 
 export function SignIn() {
     const app = appForClient(query.get("client_id"));
@@ -70,6 +84,7 @@ export function SignIn() {
 
     return (
         <main class="page">
+            <ThemeToggle />
             <div class="door">
                 {sent ? (
                     <div key="code" class="stack-lg step-enter" style={{ gap: "24px" }}>
@@ -128,11 +143,23 @@ export function SignIn() {
                         {error && errorAt === "social" && <Notice>{error}</Notice>}
 
                         <div class="stack-lg">
-                            <div class="stack">
-                                <Button icon="google" wide disabled={busy} onClick={() => social("google")}>
+                            <div class="stack provider-group" onPointerOver={slideTo} onPointerLeave={leaveGroup}>
+                                <Button
+                                    variant="provider"
+                                    icon="google"
+                                    wide
+                                    disabled={busy}
+                                    onClick={() => social("google")}
+                                >
                                     Continue with Google
                                 </Button>
-                                <Button icon="github" wide disabled={busy} onClick={() => social("github")}>
+                                <Button
+                                    variant="provider"
+                                    icon="github"
+                                    wide
+                                    disabled={busy}
+                                    onClick={() => social("github")}
+                                >
                                     Continue with GitHub
                                 </Button>
                             </div>

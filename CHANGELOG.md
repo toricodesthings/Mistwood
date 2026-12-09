@@ -4,6 +4,15 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Added
+
+- A light/dark switch on the sign-in page, with a soft reveal when you flip it.
+
+### Changed
+
+- Buttons and rows now show a clear hover state, and provider icons glow on hover.
+- Pages and the wood settle in faster on load.
+
 ## [1.0.1] - 2026-12-09
 
 ### Fixed
