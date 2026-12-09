@@ -23,7 +23,7 @@ describe("connectedApps", () => {
                 { id: "c1", clientId: known },
                 { id: "c2", clientId: known },
             ]),
-        ).toEqual([{ key: check.id, name: check.name, consentIds: ["c1", "c2"] }]);
+        ).toEqual([{ key: check.id, name: check.name, color: check.color, consentIds: ["c1", "c2"] }]);
     });
 
     it("keeps unknown clients apart under a neutral name", () => {

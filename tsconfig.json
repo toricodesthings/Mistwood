@@ -12,7 +12,8 @@
         "skipLibCheck": true,
         "isolatedModules": true,
         "verbatimModuleSyntax": true,
-        "allowImportingTsExtensions": true
+        "allowImportingTsExtensions": true,
+        "paths": { "react": ["./node_modules/preact/compat"], "react-dom": ["./node_modules/preact/compat"] }
     },
     "include": ["src", "worker", "tests", "scripts", "vite.config.ts", "vitest.config.ts"]
 }

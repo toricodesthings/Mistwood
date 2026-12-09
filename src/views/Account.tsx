@@ -1,9 +1,11 @@
 import { useState } from "preact/hooks";
 import { connectedApps } from "../apps";
 import { TOO_MANY, auth, notifyRevoke, type Consent, type DeviceSession, type SessionUser } from "../auth";
-import { deviceLabel } from "../device";
-import { Button } from "../ui/Button";
-import { Field } from "../ui/Field";
+import { deviceKind, deviceLabel } from "../device";
+import { AppChip } from "../ui/AppChip";
+import { Button } from "../ui/primitives/Button";
+import { CodeField } from "../ui/CodeField";
+import { Icon, Mark, type IconName } from "../ui/Icon";
 
 export interface AccountData {
     user: SessionUser;
@@ -14,9 +16,9 @@ export interface AccountData {
     partial?: boolean;
 }
 
-const PROVIDERS = [
-    { id: "google", name: "Google" },
-    { id: "github", name: "GitHub" },
+const PROVIDERS: { id: "google" | "github"; name: string; icon: IconName }[] = [
+    { id: "google", name: "Google", icon: "google" },
+    { id: "github", name: "GitHub", icon: "github" },
 ];
 
 // All four reads start together; nothing waits on another.
@@ -50,7 +52,7 @@ function activeAgo(time: string | Date): string {
     return `Active ${new Intl.RelativeTimeFormat("en", { numeric: "auto" }).format(Math.round(elapsed / size), unit)}`;
 }
 
-type Phase = "idle" | "confirm" | "sent" | "gone";
+type Phase = "idle" | "confirm" | "sent" | "failed" | "gone";
 
 export function Account({ initial }: { initial: AccountData }) {
     const [data, setData] = useState(initial);
@@ -110,6 +112,12 @@ export function Account({ initial }: { initial: AccountData }) {
         setBusy(false);
     };
 
+    const cancelDelete = () => {
+        setPhase("idle");
+        setCode("");
+        setError("");
+    };
+
     const sendCode = async () => {
         setBusy(true);
         setError("");
@@ -119,8 +127,7 @@ export function Account({ initial }: { initial: AccountData }) {
         setPhase("sent");
     };
 
-    const deleteAccount = async (event: SubmitEvent) => {
-        event.preventDefault();
+    const runDelete = async () => {
         setBusy(true);
         setError("");
         const response = await fetch("/api/account/delete", {
@@ -130,45 +137,129 @@ export function Account({ initial }: { initial: AccountData }) {
         }).catch(() => undefined);
         setBusy(false);
         if (response?.status === 204) return setPhase("gone");
-        if (response?.status === 429) return setError(TOO_MANY);
-        if (response?.status === 403)
-            return setError("That code isn't right or has expired. Check it or ask for a new one.");
+        if (response?.status === 429) {
+            setError(TOO_MANY);
+            return;
+        }
+        if (response?.status === 403) {
+            setPhase("sent");
+            setError("That code isn't right or has expired. Check it or ask for a new one.");
+            return;
+        }
         if (response?.status === 502) {
             const { failed = [] } = (await response.json().catch(() => ({}))) as { failed?: string[] };
-            return setError(
+            setError(
                 failed.length > 0
                     ? `${failed.join(", ")} didn't finish erasing. Nothing was deleted from Mistwood. Try again in a minute.`
                     : "Mistwood couldn't finish deleting your account. Try again in a minute.",
             );
+            setPhase("failed");
+            return;
         }
         setError("Deleting isn't available right now. Try again in a minute.");
+        setPhase("failed");
     };
+
+    const deleteAccount = async (event: SubmitEvent) => {
+        event.preventDefault();
+        await runDelete();
+    };
+
+    const connected = connectedApps(consents);
+    const connectedNames = connected.map((app) => app.name);
 
     if (phase === "gone") {
         return (
             <main class="page">
                 <div class="door">
-                    <h1>Your Mistwood account is deleted</h1>
-                    <p class="soft">Every app erased your data first, then Mistwood forgot you. Take care.</p>
+                    <div class="stack center">
+                        <Mark />
+                        <h1>Your Mistwood account is deleted</h1>
+                        <p class="soft">Every app erased your data first, then Mistwood forgot you. Take care.</p>
+                    </div>
+                    <i class="door-frost" aria-hidden="true" />
                 </div>
             </main>
         );
     }
 
-    const connected = connectedApps(consents);
-    const connectedNames = connected.map((app) => app.name);
+    if (phase !== "idle") {
+        return (
+            <main class="page">
+                <div class="door">
+                    <div class="stack center">
+                        <Mark />
+                        <h1>Delete your Mistwood account</h1>
+                        <p class="soft">
+                            {connectedNames.length > 0 ? `${connectedNames.join(", ")} will erase your data. ` : ""}
+                            Each app erases your data, then Mistwood forgets you. This can't be undone.
+                        </p>
+                    </div>
+
+                    {phase === "confirm" && (
+                        <>
+                            {error && (
+                                <div class="notice" role="alert">
+                                    <Icon name="alert" />
+                                    <span>{error}</span>
+                                </div>
+                            )}
+                            <Button variant="lit danger" wide disabled={busy} onClick={sendCode}>
+                                Send me a code
+                            </Button>
+                        </>
+                    )}
+
+                    {phase === "sent" && (
+                        <form class="danger-zone" onSubmit={deleteAccount}>
+                            <CodeField
+                                id="delete-code"
+                                label={`Enter the code we sent to ${user.email}`}
+                                value={code}
+                                onInput={setCode}
+                                autofocus
+                                error={error}
+                            />
+                            <Button variant="lit danger" type="submit" wide disabled={busy || code.length < 6}>
+                                Delete account
+                            </Button>
+                        </form>
+                    )}
+
+                    {phase === "failed" && (
+                        <>
+                            {error && (
+                                <div class="notice" role="alert">
+                                    <Icon name="alert" />
+                                    <span>{error}</span>
+                                </div>
+                            )}
+                            <Button variant="lit danger" wide disabled={busy} onClick={runDelete}>
+                                Try again
+                            </Button>
+                        </>
+                    )}
+
+                    <Button icon="back" wide disabled={busy} onClick={cancelDelete}>
+                        Keep my account
+                    </Button>
+                    <i class="door-frost" aria-hidden="true" />
+                </div>
+            </main>
+        );
+    }
 
     return (
         <main class="page">
-            <div class="door">
+            <div class="door account">
                 <div class="head">
                     {user.image && failedImage !== user.image ? (
                         <img
                             class="avatar"
                             src={user.image}
                             alt=""
-                            width="56"
-                            height="56"
+                            width="64"
+                            height="64"
                             referrerpolicy="no-referrer"
                             onError={() => setFailedImage(user.image ?? null)}
                         />
@@ -187,35 +278,54 @@ export function Account({ initial }: { initial: AccountData }) {
                 </div>
 
                 {(actionError || partial) && (
-                    <p class="error" role="alert">
-                        {actionError || "Some account details couldn't load. Reload to try again."}
-                    </p>
+                    <div class="notice" role="alert">
+                        <Icon name="alert" />
+                        <span>{actionError || "Some account details couldn't load. Reload to try again."}</span>
+                    </div>
                 )}
 
                 <form
-                    class="stack"
+                    class="field"
                     onSubmit={(event) => {
                         event.preventDefault();
                         run(auth.updateUser({ name: name.trim() }), "Couldn't save your name. Try again.");
                     }}
                 >
-                    <Field id="name" label="Name" value={name} onInput={setName} autocomplete="name" required />
-                    <Button small type="submit" disabled={busy || !name.trim() || name.trim() === user.name}>
-                        Save name
-                    </Button>
+                    <label for="name">Name</label>
+                    <div class="row">
+                        <input
+                            id="name"
+                            type="text"
+                            class="input"
+                            style={{ flex: 1 }}
+                            value={name}
+                            onInput={(event) => setName(event.currentTarget.value)}
+                            autocomplete="name"
+                            required
+                        />
+                        <Button small type="submit" disabled={busy || !name.trim() || name.trim() === user.name}>
+                            Save name
+                        </Button>
+                    </div>
                 </form>
 
                 <section class="section">
                     <h2>Ways to sign in</h2>
-                    <div class="row">
-                        <div>
+                    <div class="item">
+                        <span class="lead">
+                            <Icon name="mail" />
+                        </span>
+                        <div class="grow">
                             <b>Email code</b>
                             <p class="muted">Always on</p>
                         </div>
                     </div>
-                    {PROVIDERS.map(({ id, name: label }) => (
-                        <div class="row" key={id}>
-                            <div>
+                    {PROVIDERS.map(({ id, name: label, icon }) => (
+                        <div class="item" key={id}>
+                            <span class="lead">
+                                <Icon name={icon} />
+                            </span>
+                            <div class="grow">
                                 <b>{label}</b>
                                 <p class="muted">{linked.includes(id) ? "Connected" : "Not connected"}</p>
                             </div>
@@ -264,12 +374,18 @@ export function Account({ initial }: { initial: AccountData }) {
                 <section class="section">
                     <h2>Devices</h2>
                     {sessions.map((session) => (
-                        <div class="row" key={session.id}>
-                            <div>
+                        <div class="item" key={session.id}>
+                            <span class="lead">
+                                <Icon name={deviceKind(session.userAgent ?? "")} />
+                            </span>
+                            <div class="grow">
                                 <b>{deviceLabel(session.userAgent ?? "")}</b>
                                 <p class="muted">
-                                    {session.id === sessionId ? "This device · " : ""}
-                                    {activeAgo(session.updatedAt)}
+                                    {session.id === sessionId ? (
+                                        <span class="here">This device</span>
+                                    ) : (
+                                        activeAgo(session.updatedAt)
+                                    )}
                                 </p>
                             </div>
                             <Button
@@ -295,8 +411,11 @@ export function Account({ initial }: { initial: AccountData }) {
                     <h2>Connected apps</h2>
                     {connected.length === 0 && <p class="muted">No apps are connected.</p>}
                     {connected.map((app) => (
-                        <div class="row" key={app.key}>
-                            <b>{app.name}</b>
+                        <div class="item" key={app.key}>
+                            <AppChip app={app} />
+                            <div class="grow">
+                                <b>{app.name}</b>
+                            </div>
                             <Button
                                 small
                                 variant="quiet"
@@ -311,62 +430,14 @@ export function Account({ initial }: { initial: AccountData }) {
 
                 <section class="section">
                     <h2>Delete account</h2>
-                    {phase === "idle" && (
-                        <>
+                    <div class="item">
+                        <div class="grow">
                             <p class="muted">Each app erases your data, then Mistwood forgets you.</p>
-                            <Button variant="danger" onClick={() => setPhase("confirm")}>
-                                Delete account
-                            </Button>
-                        </>
-                    )}
-                    {phase !== "idle" && (
-                        <div class="stack">
-                            <p class="soft">
-                                {connectedNames.length > 0 ? `${connectedNames.join(", ")} will erase your data. ` : ""}
-                                Each app erases your data, then Mistwood forgets you. This can't be undone.
-                            </p>
-                            {phase === "confirm" && (
-                                <>
-                                    <Button variant="danger" disabled={busy} onClick={sendCode}>
-                                        Send me a code
-                                    </Button>
-                                    {error && (
-                                        <p class="error" role="alert">
-                                            {error}
-                                        </p>
-                                    )}
-                                </>
-                            )}
-                            {phase === "sent" && (
-                                <form class="stack" onSubmit={deleteAccount}>
-                                    <Field
-                                        id="delete-code"
-                                        label={`Enter the code we sent to ${user.email}`}
-                                        value={code}
-                                        onInput={(value) => setCode(value.replace(/\D/g, "").slice(0, 6))}
-                                        autocomplete="one-time-code"
-                                        inputmode="numeric"
-                                        maxLength={6}
-                                        required
-                                        error={error}
-                                    />
-                                    <Button variant="danger" type="submit" disabled={busy || code.length < 6}>
-                                        Delete account
-                                    </Button>
-                                </form>
-                            )}
-                            <Button
-                                variant="quiet"
-                                onClick={() => {
-                                    setPhase("idle");
-                                    setCode("");
-                                    setError("");
-                                }}
-                            >
-                                Cancel
-                            </Button>
                         </div>
-                    )}
+                        <Button small variant="danger" onClick={() => setPhase("confirm")}>
+                            Delete account
+                        </Button>
+                    </div>
                 </section>
 
                 <p class="muted">That's everything Mistwood keeps about you.</p>
@@ -374,6 +445,7 @@ export function Account({ initial }: { initial: AccountData }) {
                     <a href="/terms">Terms</a>
                     <a href="/privacy">Privacy</a>
                 </div>
+                <i class="door-frost" aria-hidden="true" />
             </div>
         </main>
     );

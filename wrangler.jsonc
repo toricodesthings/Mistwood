@@ -4,7 +4,7 @@
     "compatibility_date": "2026-11-30",
     "assets": {
         "not_found_handling": "single-page-application",
-        "run_worker_first": ["/api/*", "/sign-in"],
+        "run_worker_first": ["/api/*", "/sign-in", "/", "/allow"],
         "binding": "ASSETS",
     },
     "observability": {

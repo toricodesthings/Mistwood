@@ -21,3 +21,7 @@ export function deviceLabel(ua: string): string {
     const system = SYSTEMS.find(([pattern]) => pattern.test(ua))?.[1];
     return [browser, system].filter(Boolean).join(" · ") || "Unknown device";
 }
+
+export function deviceKind(ua: string): "monitor" | "phone" {
+    return /iPhone|Android/.test(ua) ? "phone" : "monitor";
+}

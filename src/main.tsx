@@ -1,11 +1,18 @@
-import "@fontsource-variable/outfit";
-import "@fontsource-variable/sora";
 import { render } from "preact";
 import "./app.css";
 import { auth } from "./auth";
+import { parallax } from "./parallax";
 import { Account, loadAccount } from "./views/Account";
 import { Allow } from "./views/Allow";
 import { SignIn, resume } from "./views/SignIn";
+
+if (matchMedia("(pointer: fine) and (prefers-reduced-motion: no-preference)").matches) parallax();
+
+// Top-level subscriptions rather than useEffect: the wood rests while nobody is looking at it.
+const rest = () => document.documentElement.toggleAttribute("data-rest", document.hidden || !document.hasFocus());
+rest();
+for (const type of ["blur", "focus"]) addEventListener(type, rest);
+document.addEventListener("visibilitychange", rest);
 
 const root = document.getElementById("root")!;
 const path = location.pathname;

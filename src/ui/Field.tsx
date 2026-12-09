@@ -1,9 +1,12 @@
+import { Icon } from "./Icon";
+
 interface Props {
     id: string;
     label: string;
     value: string;
     onInput: (value: string) => void;
     type?: "text" | "email";
+    placeholder?: string;
     autocomplete?: string;
     inputmode?: "numeric";
     maxLength?: number;
@@ -26,9 +29,10 @@ export function Field({ id, label, error, onInput, type = "text", ...input }: Pr
                 {...input}
             />
             {error && (
-                <p id={`${id}-error`} class="error" role="alert">
-                    {error}
-                </p>
+                <div id={`${id}-error`} class="notice" role="alert">
+                    <Icon name="alert" />
+                    <span>{error}</span>
+                </div>
             )}
         </div>
     );

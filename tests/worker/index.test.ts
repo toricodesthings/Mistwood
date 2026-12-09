@@ -31,9 +31,13 @@ const json = (body: unknown, init: ResponseInit = {}) =>
 afterEach(() => vi.unstubAllGlobals());
 
 describe("auth proxy", () => {
-    it("forwards only Neon cookies and returns first-party Set-Cookie", async () => {
+    it("forwards only Neon cookies, strips bearer token headers, and returns first-party Set-Cookie", async () => {
         const upstream = vi.fn(async () => {
-            const headers = new Headers({ "content-type": "application/json" });
+            const headers = new Headers({
+                "content-type": "application/json",
+                "set-auth-jwt": "jwt-token",
+                "set-auth-token": "raw-token",
+            });
             headers.append(
                 "set-cookie",
                 "__Secure-neon-auth.session_token=new; Domain=neon.tech; Secure; SameSite=Lax; Path=/",
@@ -48,9 +52,30 @@ describe("auth proxy", () => {
         const [url, init] = upstream.mock.calls[0] as unknown as [URL, RequestInit];
         expect(String(url)).toBe("https://auth.test/accounts/auth/get-session");
         expect(new Headers(init.headers).get("cookie")).toBe(COOKIE);
+        expect(response.headers.get("set-auth-jwt")).toBeNull();
+        expect(response.headers.get("set-auth-token")).toBeNull();
         const cookie = response.headers.get("set-cookie")!;
         expect(cookie).not.toMatch(/domain=/i);
         expect(cookie).toContain("SameSite=Lax");
+    });
+
+    it("short-circuits unauthenticated get-session at the edge unless exchanging a session verifier", async () => {
+        const upstream = vi.fn(async () => json({ session: { id: "s1" }, user: { id: "u1" } }));
+        vi.stubGlobal("fetch", upstream);
+        const e = env();
+
+        const cold = await worker.fetch(new Request("https://account.test/api/auth/get-session"), e);
+        expect(cold.status).toBe(200);
+        expect(cold.headers.get("cache-control")).toBe("no-store");
+        expect(await cold.json()).toBeNull();
+        expect(upstream).not.toHaveBeenCalled();
+
+        const verified = await worker.fetch(
+            new Request("https://account.test/api/auth/get-session?neon_auth_session_verifier=v1"),
+            e,
+        );
+        expect(verified.status).toBe(200);
+        expect(upstream).toHaveBeenCalledTimes(1);
     });
 
     it.each(["oauth2/continue", "oauth2/consent"])("forwards %s with cookies", async (path) => {
@@ -185,5 +210,28 @@ describe("/sign-in fast path", () => {
         const e = env();
         await worker.fetch(get(`?${query}`, COOKIE), e);
         expect(e.ASSETS.fetch).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe("signed-out page redirects", () => {
+    it("redirects cookie-less / and /allow to /sign-in while preserving /allow query params", async () => {
+        const e = env();
+        const home = await worker.fetch(new Request("https://account.test/"), e);
+        expect(home.status).toBe(302);
+        expect(home.headers.get("location")).toBe("/sign-in");
+        expect(home.headers.get("cache-control")).toBe("no-store");
+
+        const allow = await worker.fetch(new Request("https://account.test/allow?client_id=c1&state=a%20b&sig=s1"), e);
+        expect(allow.status).toBe(302);
+        expect(allow.headers.get("location")).toBe("/sign-in?client_id=c1&state=a%20b&sig=s1");
+        expect(e.ASSETS.fetch).not.toHaveBeenCalled();
+    });
+
+    it("serves the page on / and /allow when a session cookie or verifier is present", async () => {
+        const e = env();
+        await worker.fetch(new Request("https://account.test/", { headers: { cookie: COOKIE } }), e);
+        await worker.fetch(new Request("https://account.test/?neon_auth_session_verifier=v1"), e);
+        await worker.fetch(new Request("https://account.test/allow?client_id=c1", { headers: { cookie: COOKIE } }), e);
+        expect(e.ASSETS.fetch).toHaveBeenCalledTimes(3);
     });
 });

@@ -12,7 +12,7 @@ Shared account for the app family (Cadence, Wisp, Mixlog, …) — Preact site (
 ## Principles
 
 - **Tori Design:** load `tori-design` before UI, styling, copy, or motion work.
-- **Zero-latency sign-in:** no extra redirects, round trips, or waterfalls (manifesto §4). Three views, so no router, state, UI-kit, or CSS library — plain CSS with Tori tokens.
+- **Zero-latency sign-in:** no extra redirects, round trips, or waterfalls (manifesto §4). Three views, so no router, state, or CSS library — plain CSS with Tori tokens. Interactive widgets are Radix primitives skinned in `src/ui/primitives/` (see its `AGENTS.md`); shared components in `src/ui/` compose them.
 - **`useEffect` is banned** except for a browser subscription or third-party imperative API (one-line why comment); use derived values, event handlers, `key`, or refs.
 - **Fonts & origins:** bundle Outfit (display) and Sora (text) via `@fontsource-variable`; no third-party fonts or scripts.
 - **No app data:** identity lives in Neon `mistwood` (`neon_auth` is Neon's); no tables of our own.
@@ -20,6 +20,7 @@ Shared account for the app family (Cadence, Wisp, Mixlog, …) — Preact site (
 ## Gotchas
 
 - **Layout:** `src/` is `accounts.mistwood.link`; `worker/` proxies Neon Auth and handles deletion and app revocation; `scripts/` holds Neon setup, sign-in check, and the one-way Cadence import (only writer to `neon_auth`).
+- **Scene & design:** the scene is `src/wood.ts`, painted into `index.html` at build by the `wood` hook in `vite.config.ts`; design work starts in `developer-docs/design/` (see its `AGENTS.md`).
 - **Secrets:** never in repo, logs, or client bundle; use `wrangler secret`, `.dev.vars`, or env vars.
 - **Skills & siblings:** `tori-design`, `tori-review`, `tori-repo` symlink to `../Toris Design`. `../Cadence` and `../Wisp` are read-only references.
 

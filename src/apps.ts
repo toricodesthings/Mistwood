@@ -1,22 +1,27 @@
 export interface MistwoodApp {
     id: string;
     name: string;
+    color: [night: string, dawn: string];
     /** Every Neon branch's client ID for this app; IDs differ between production and dev. */
     clientIds: string[];
     resource: string;
     eraseUrl?: string;
 }
 
+const FALLBACK_COLOR: [string, string] = ["#9fb0b4", "#56646e"];
+
 export const APPS: MistwoodApp[] = [
     {
         id: "check",
         name: "Mistwood check",
+        color: ["#9fb0b4", "#56646e"],
         clientIds: ["jTwQTnwFsIpjKhVoIxIfFliLVRxRFmbe"],
         resource: "https://check.mistwood.app",
     },
     {
         id: "cadence",
         name: "Cadence",
+        color: ["#e8a44a", "#964200"],
         clientIds: [
             "VXEfpLaTzgDAuZrNPJbJCnENPAbkgMat",
             "xrtbTNZiUxWqaXdgwVQieepoKKkMEUNw",
@@ -35,6 +40,7 @@ export function appForClient(clientId: string | null | undefined): MistwoodApp |
 export interface ConnectedApp {
     key: string;
     name: string;
+    color: [night: string, dawn: string];
     consentIds: string[];
 }
 
@@ -44,7 +50,12 @@ export function connectedApps(consents: { id: string; clientId: string }[]): Con
     for (const { id, clientId } of consents) {
         const app = appForClient(clientId);
         const key = app?.id ?? clientId;
-        const entry = byApp.get(key) ?? { key, name: app?.name ?? "An app", consentIds: [] };
+        const entry = byApp.get(key) ?? {
+            key,
+            name: app?.name ?? "An app",
+            color: app?.color ?? FALLBACK_COLOR,
+            consentIds: [],
+        };
         entry.consentIds.push(id);
         byApp.set(key, entry);
     }

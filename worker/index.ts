@@ -1,4 +1,4 @@
-import { AUTH_PROXY_PREFIX, continueSignIn, proxyAuth } from "./auth-proxy";
+import { AUTH_PROXY_PREFIX, NO_STORE, continueSignIn, neonCookies, proxyAuth } from "./auth-proxy";
 import { deleteAccount } from "./delete";
 import { revokeApps } from "./revoke";
 import type { Env } from "./env";
@@ -16,6 +16,16 @@ export default {
         if (url.pathname === "/sign-in" && request.method === "GET") {
             const next = await continueSignIn(request, env, url);
             if (next) return next;
+        }
+
+        if (
+            (url.pathname === "/" || url.pathname === "/allow") &&
+            request.method === "GET" &&
+            neonCookies(request).length === 0 &&
+            !url.searchParams.has("neon_auth_session_verifier")
+        ) {
+            const location = url.pathname === "/allow" ? `/sign-in${url.search}` : "/sign-in";
+            return new Response(null, { status: 302, headers: { location, ...NO_STORE } });
         }
 
         return env.ASSETS.fetch(request);

@@ -4,8 +4,14 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+- Mistwood now opens onto a calm wood at night, or at first light in light mode.
+
 - One account for every app in the family: sign in with Google, GitHub or an emailed code.
 - The allow screen now shows which account is signed in and lets you sign out to switch accounts.
 - Added a Sign out button to the top of the Mistwood account page.
 - Cadence now signs in with Mistwood, carrying over existing accounts automatically.
 - Improved error messages on sign-in and account actions, and hardened request and session handling.
+- Privacy and Terms pages now load the Mistwood fonts, and signed-out visits redirect straight to sign-in.
+- The wood moves smoothly, without flicker, and rests while you look at another window or tab.
+- Lighter, softer snowfall, and the card is a plain frosted pane in every browser.
+- The night meadow no longer shows bright patches of light with no source.

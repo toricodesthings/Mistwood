@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deviceLabel } from "../src/device";
+import { deviceKind, deviceLabel } from "../src/device";
 
 describe("deviceLabel", () => {
     it.each([
@@ -24,5 +24,14 @@ describe("deviceLabel", () => {
 
     it("falls back when nothing is recognised", () => {
         expect(deviceLabel("")).toBe("Unknown device");
+    });
+});
+
+describe("deviceKind", () => {
+    it("identifies phones vs desktop monitors", () => {
+        expect(deviceKind("Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X)")).toBe("phone");
+        expect(deviceKind("Mozilla/5.0 (Linux; Android 14; Pixel 8)")).toBe("phone");
+        expect(deviceKind("Mozilla/5.0 (Windows NT 10.0; Win64; x64)")).toBe("monitor");
+        expect(deviceKind("")).toBe("monitor");
     });
 });

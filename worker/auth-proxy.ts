@@ -6,7 +6,7 @@ export const NO_STORE = { "cache-control": "no-store", "x-content-type-options":
 const NEON_COOKIE_PREFIX = "__Secure-neon-auth.";
 const MAX_BODY_BYTES = 16_384;
 const REQUEST_HEADERS = ["authorization", "content-type", "referer", "user-agent"];
-const RESPONSE_HEADERS = ["content-type", "location", "set-auth-jwt", "set-auth-token", "x-neon-ret-request-id"];
+const RESPONSE_HEADERS = ["content-type", "location", "x-neon-ret-request-id"];
 
 export function neonCookies(request: Request): string[] {
     return (request.headers.get("cookie") ?? "")
@@ -58,6 +58,7 @@ export async function sessionUser(
     env: Env,
     origin: string,
 ): Promise<{ user?: { id?: string; email?: string }; status: number | "network_error" }> {
+    if (neonCookies(request).length === 0 && !request.headers.get("authorization")) return { status: 401 };
     const lookup = new Request(request.url, { method: "GET", headers: request.headers });
     const session = await fetchNeonAuth(env, lookup, "get-session", "", origin).catch(() => undefined);
     if (!session) return { status: "network_error" };
@@ -120,6 +121,16 @@ export async function proxyAuth(request: Request, env: Env, url: URL): Promise<R
     }
     const path = url.pathname.slice(AUTH_PROXY_PREFIX.length);
     if (!(await withinIpLimits(env, request, path))) return tooManyTries();
+
+    if (
+        !hasBody &&
+        path === "get-session" &&
+        neonCookies(request).length === 0 &&
+        !request.headers.get("authorization") &&
+        !url.searchParams.has("neon_auth_session_verifier")
+    ) {
+        return Response.json(null, { headers: NO_STORE });
+    }
 
     let body: ArrayBuffer | undefined;
     if (hasBody) {
