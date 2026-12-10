@@ -4,6 +4,8 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-09
+
 - Change your profile picture: click it, crop and zoom, and it is saved as a small WebP.
 - A new About page above Help, with what Mistwood is and what's new in each release.
 - Help, Terms and Privacy are easier to scan: numbered parts, short lists and a clear "Updated" date.
