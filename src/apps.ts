@@ -9,6 +9,10 @@ export interface MistwoodApp {
     clientIds: string[];
     resource: string;
     eraseUrl?: string;
+    /** Listed on Connected apps even before you let it in. */
+    listed?: boolean;
+    /** Starts the app's own sign-in, which leads to the allow screen and creates the account there. */
+    tryUrl?: string;
 }
 
 const FALLBACK_COLOR: [string, string] = ["#9fb0b4", "#56646e"];
@@ -26,6 +30,8 @@ export const APPS: MistwoodApp[] = [
         name: "Cadence",
         color: ["#e8a44a", "#964200"],
         logo: cadenceLogo,
+        listed: true,
+        tryUrl: "https://dashboard.cadenceapp.cloud/api/v1/session/sign-in",
         clientIds: [
             "VXEfpLaTzgDAuZrNPJbJCnENPAbkgMat",
             "xrtbTNZiUxWqaXdgwVQieepoKKkMEUNw",
@@ -47,6 +53,7 @@ export interface ConnectedApp {
     color: [night: string, dawn: string];
     logo?: string;
     consentIds: string[];
+    tryUrl?: string;
 }
 
 /** One row per app, so an app with several clients (web and desktop) shows once and disconnects everywhere. */
@@ -66,4 +73,20 @@ export function connectedApps(consents: { id: string; clientId: string }[]): Con
         byApp.set(key, entry);
     }
     return [...byApp.values()];
+}
+
+/** Listed apps first, connected or not (no consents), then any other connected app. */
+export function appRows(connected: ConnectedApp[]): ConnectedApp[] {
+    const listed = APPS.filter((app) => app.listed).map(
+        (app) =>
+            connected.find((c) => c.key === app.id) ?? {
+                key: app.id,
+                name: app.name,
+                color: app.color,
+                logo: app.logo,
+                consentIds: [],
+                tryUrl: app.tryUrl,
+            },
+    );
+    return [...listed, ...connected.filter((c) => !listed.some((l) => l.key === c.key))];
 }

@@ -1,7 +1,7 @@
 import { render, type ComponentChildren } from "preact";
 import { useRef, useState } from "preact/hooks";
 import { LocationProvider, Router, useLocation } from "preact-iso";
-import { connectedApps } from "../apps";
+import { appRows, connectedApps } from "../apps";
 import changelog from "../../CHANGELOG.md?raw";
 import { parseChangelog, type Release } from "../changelog";
 import { TOO_MANY, auth, notifyRevoke, type Consent, type DeviceSession, type SessionUser } from "../auth";
@@ -420,11 +420,11 @@ function WaysView({
                             sub={on ? <span class="ok">Connected</span> : "Not connected"}
                         >
                             {on ? (
-                                <Button small variant="quiet" disabled={busy} onClick={() => onRemove(id, label)}>
+                                <Button variant="quiet" disabled={busy} onClick={() => onRemove(id, label)}>
                                     Remove
                                 </Button>
                             ) : (
-                                <Button small disabled={busy} onClick={() => onConnect(id, label)}>
+                                <Button disabled={busy} onClick={() => onConnect(id, label)}>
                                     Connect
                                 </Button>
                             )}
@@ -460,7 +460,6 @@ function DevicesView({
             sub={s.id === sessionId ? "Active now" : activeAgo(s.updatedAt)}
         >
             <Button
-                small
                 variant="quiet"
                 disabled={busy}
                 onClick={() => (s.id === sessionId ? signOutHere() : revokeDevice(s.token))}
@@ -494,9 +493,10 @@ function AppsView({
     disconnectApp: (key: string, consentIds: string[]) => void;
 }) {
     return (
-        <Section title="Connected" note={apps.length === 0 ? "No apps are connected." : undefined}>
-            {apps.length > 0 &&
-                apps.map((app) => (
+        <Section title="Apps" note="A connected app sees your name, email and picture.">
+            {appRows(apps).map((app) => {
+                const on = app.consentIds.length > 0;
+                return (
                     <Row
                         key={app.key}
                         vt={vtName("app", app.key)}
@@ -506,18 +506,30 @@ function AppsView({
                             </span>
                         }
                         title={app.name}
-                        sub="Sees your name, email and picture"
+                        sub={on ? <span class="ok">Connected</span> : "Not connected"}
                     >
-                        <Button
-                            small
-                            variant="quiet"
-                            disabled={busy}
-                            onClick={() => disconnectApp(app.key, app.consentIds)}
-                        >
-                            Disconnect
-                        </Button>
+                        {on ? (
+                            <Button
+                                variant="quiet"
+                                disabled={busy}
+                                onClick={() => disconnectApp(app.key, app.consentIds)}
+                            >
+                                Disconnect
+                            </Button>
+                        ) : (
+                            app.tryUrl && (
+                                // Dev has no Cadence to send you to, so the button does nothing there.
+                                <Button
+                                    variant="quiet"
+                                    onClick={() => import.meta.env.PROD && location.assign(app.tryUrl!)}
+                                >
+                                    Try {app.name}
+                                </Button>
+                            )
+                        )}
                     </Row>
-                ))}
+                );
+            })}
         </Section>
     );
 }

@@ -102,7 +102,7 @@ export function Allow({ email }: { email?: string }) {
                         <div class="grow">
                             <p class="muted wrap">Signed in as {email}</p>
                         </div>
-                        <Button small variant="quiet" disabled={busy} onClick={signOut}>
+                        <Button variant="quiet" disabled={busy} onClick={signOut}>
                             Sign out
                         </Button>
                     </div>

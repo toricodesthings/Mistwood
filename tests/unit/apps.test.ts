@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { APPS, appForClient, connectedApps } from "../../src/apps";
+import { APPS, appForClient, appRows, connectedApps } from "../../src/apps";
 
 describe("appForClient", () => {
     it("finds an app by any of its branch client IDs", () => {
@@ -35,6 +35,29 @@ describe("connectedApps", () => {
         ).toEqual([
             ["x", "An app"],
             ["y", "An app"],
+        ]);
+    });
+});
+
+describe("appRows", () => {
+    const cadence = APPS.find((app) => app.id === "cadence")!;
+
+    it("lists Cadence with no consents when nothing is connected", () => {
+        expect(appRows([]).map(({ key, consentIds, tryUrl }) => [key, consentIds, tryUrl])).toEqual([
+            ["cadence", [], cadence.tryUrl],
+        ]);
+    });
+
+    it("uses the connected row for a listed app and keeps other connected apps after it", () => {
+        const rows = appRows(
+            connectedApps([
+                { id: "c1", clientId: APPS[0].clientIds[0] },
+                { id: "c2", clientId: cadence.clientIds[0] },
+            ]),
+        );
+        expect(rows.map(({ key, consentIds }) => [key, consentIds])).toEqual([
+            ["cadence", ["c2"]],
+            ["check", ["c1"]],
         ]);
     });
 });

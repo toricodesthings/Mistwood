@@ -574,12 +574,8 @@ a:hover {
     color: var(--on-feedback);
 }
 
-.btn.small {
-    width: auto;
-    min-height: 36px;
-    padding: 0 14px;
-    font-size: var(--t-label);
-    border-radius: 11px;
+.item > .btn {
+    margin-block: -4px;
 }
 
 .btn:disabled {
@@ -1026,13 +1022,15 @@ a:hover {
     overflow-wrap: anywhere;
 }
 
+/* As tall as the title line plus the muted line beside it. */
 .item .lead {
-    width: 36px;
-    height: 36px;
+    --lead: calc(1.5 * (var(--t-body) + var(--t-label)));
+    width: var(--lead);
+    height: var(--lead);
     flex: none;
     display: grid;
     place-items: center;
-    border-radius: 11px;
+    border-radius: 14px;
     corner-shape: var(--corner);
     background: var(--item-fill-up);
     color: var(--ink-soft);
@@ -2190,13 +2188,14 @@ a:hover {
 }
 .group-title {
     margin: 0;
-    font: 600 var(--t-label)/1.3 var(--font-sans);
+    font: 560 var(--t-body)/1.3 var(--font-display);
     color: var(--ink-primary);
 }
 .group-note {
     margin: 0;
     max-width: 60ch;
     color: var(--ink-soft);
+    font-size: var(--t-label);
     line-height: 1.6;
     text-wrap: pretty;
 }
@@ -2286,8 +2285,14 @@ a:hover {
     background: none;
     box-shadow: none;
 }
-.group .item > .btn.quiet {
-    margin-inline-end: -14px;
+/* A row's quiet action keeps a soft outline so it still reads as a button. */
+.item > .btn.quiet {
+    box-shadow: inset 0 0 0 1px var(--border-subtle);
+}
+@media (hover: hover) {
+    .item > .btn.quiet:not(:disabled):hover {
+        box-shadow: inset 0 0 0 1px var(--hover-ring);
+    }
 }
 .rows > div.item:hover {
     background: none;
@@ -2295,6 +2300,11 @@ a:hover {
 }
 .lead:has(> .app-dot) {
     background: none;
+}
+.lead > .app-dot {
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
 }
 .rows > .item + .item::before,
 .side-group + .side-group::before {

@@ -4,6 +4,9 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+- Connected apps always lists Cadence: connect it, or try it in one tap if you haven't yet.
+- Buttons are one size everywhere, so Connect, Sign out and Disconnect match the rest.
+
 ## [1.2.0] - 2026-12-09
 
 - Change your profile picture: click it, crop and zoom, and it is saved as a small WebP.
