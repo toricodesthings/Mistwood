@@ -1,7 +1,10 @@
+import cadenceLogo from "./assets/cadence.png";
+
 export interface MistwoodApp {
     id: string;
     name: string;
     color: [night: string, dawn: string];
+    logo?: string;
     /** Every Neon branch's client ID for this app; IDs differ between production and dev. */
     clientIds: string[];
     resource: string;
@@ -22,6 +25,7 @@ export const APPS: MistwoodApp[] = [
         id: "cadence",
         name: "Cadence",
         color: ["#e8a44a", "#964200"],
+        logo: cadenceLogo,
         clientIds: [
             "VXEfpLaTzgDAuZrNPJbJCnENPAbkgMat",
             "xrtbTNZiUxWqaXdgwVQieepoKKkMEUNw",
@@ -41,6 +45,7 @@ export interface ConnectedApp {
     key: string;
     name: string;
     color: [night: string, dawn: string];
+    logo?: string;
     consentIds: string[];
 }
 
@@ -54,6 +59,7 @@ export function connectedApps(consents: { id: string; clientId: string }[]): Con
             key,
             name: app?.name ?? "An app",
             color: app?.color ?? FALLBACK_COLOR,
+            logo: app?.logo,
             consentIds: [],
         };
         entry.consentIds.push(id);

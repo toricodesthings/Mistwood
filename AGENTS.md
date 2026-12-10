@@ -15,11 +15,11 @@ Shared account for the app family (Cadence, Wisp, Mixlog, …) — Preact site (
 - **Zero-latency sign-in:** no extra redirects, round trips, or waterfalls (manifesto §4). Account pages route with `preact-iso`; `/sign-in` and `/allow` stay outside it; still no state or CSS library — plain CSS with Tori tokens. Interactive widgets are Radix primitives skinned in `src/ui/primitives/` (see its `AGENTS.md`); shared components in `src/ui/` compose them.
 - **`useEffect` is banned** except for a browser subscription or third-party imperative API (one-line why comment); use derived values, event handlers, `key`, or refs.
 - **Fonts & origins:** bundle Outfit (display) and Sora (text) via `@fontsource-variable`; no third-party fonts or scripts.
-- **No app data:** identity lives in Neon `mistwood` (`neon_auth` is Neon's); no tables of our own.
+- **No app data:** identity lives in Neon `mistwood` (`neon_auth` is Neon's). Our only table holds profile pictures, nothing else (manifesto §1–2); every connected app receives the picture, and an app's own copy never writes back.
 
 ## Gotchas
 
-- **Layout:** `src/` is `accounts.mistwood.link`; `worker/` proxies Neon Auth and handles deletion and app revocation; `scripts/` holds Neon setup, sign-in check, and the one-way Cadence import (only writer to `neon_auth`).
+- **Layout:** `src/` is `accounts.mistwood.link`; `worker/` proxies Neon Auth and handles deletion, app revocation and profile pictures (`DATABASE_URL`; Drizzle schema in `worker/db/`, migrations in `drizzle/` via `pnpm db:*`); `scripts/` holds Neon setup, sign-in check, and the one-way Cadence import (only writer to `neon_auth`).
 - **Scene & design:** the scene is `src/wood.ts` (with account props in `src/world.ts` and the post-sign-in walk in `src/walk.ts`), painted into `index.html` at build by the `wood` hook in `vite.config.ts`; design work starts in `developer-docs/design/` (see its `AGENTS.md`).
 - **Secrets:** never in repo, logs, or client bundle; use `wrangler secret`, `.dev.vars`, or env vars.
 - **Skills & siblings:** `tori-design`, `tori-review`, `tori-repo` symlink to `../Toris Design`. `../Cadence` and `../Wisp` are read-only references.

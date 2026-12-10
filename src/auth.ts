@@ -39,7 +39,7 @@ interface Auth {
     listAccounts(): Result<{ providerId: string }[]>;
     linkSocial(a: { provider: string; callbackURL: string }): Result<unknown>;
     unlinkAccount(a: { providerId: string }): Result<unknown>;
-    updateUser(a: { name: string }): Result<unknown>;
+    updateUser(a: { name?: string; image?: string }): Result<unknown>;
 }
 
 // @neon/auth's customFetchImpl throws AuthApiError on non-2xx responses instead of resolving { data, error }.

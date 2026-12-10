@@ -15,6 +15,8 @@ export type IconName =
     | "chevron"
     | "user"
     | "apps"
+    | "camera"
+    | "info"
     | "help"
     | "terms"
     | "privacy"
@@ -99,6 +101,20 @@ function paths(name: IconName): JSX.Element {
                     <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8" />
                     <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8" />
                     <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8" />
+                </>
+            );
+        case "camera":
+            return (
+                <>
+                    <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z" />
+                    <circle cx="12" cy="13" r="3.5" />
+                </>
+            );
+        case "info":
+            return (
+                <>
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 11v5.5M12 7.5h.01" />
                 </>
             );
         case "help":

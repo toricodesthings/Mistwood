@@ -1,0 +1,67 @@
+{
+    "id": "7c6112f5-cbfc-46ae-b1da-f0d601d9b6a8",
+    "prevId": "00000000-0000-0000-0000-000000000000",
+    "version": "7",
+    "dialect": "postgresql",
+    "tables": {
+        "public.profile_picture": {
+            "name": "profile_picture",
+            "schema": "",
+            "columns": {
+                "user_id": {
+                    "name": "user_id",
+                    "type": "uuid",
+                    "primaryKey": true,
+                    "notNull": true
+                },
+                "webp": {
+                    "name": "webp",
+                    "type": "bytea",
+                    "primaryKey": false,
+                    "notNull": true
+                },
+                "updated_at": {
+                    "name": "updated_at",
+                    "type": "timestamp with time zone",
+                    "primaryKey": false,
+                    "notNull": true,
+                    "default": "now()"
+                }
+            },
+            "indexes": {},
+            "foreignKeys": {
+                "profile_picture_user_id_user_id_fk": {
+                    "name": "profile_picture_user_id_user_id_fk",
+                    "tableFrom": "profile_picture",
+                    "tableTo": "user",
+                    "schemaTo": "neon_auth",
+                    "columnsFrom": ["user_id"],
+                    "columnsTo": ["id"],
+                    "onDelete": "cascade",
+                    "onUpdate": "no action"
+                }
+            },
+            "compositePrimaryKeys": {},
+            "uniqueConstraints": {},
+            "policies": {},
+            "checkConstraints": {
+                "profile_picture_webp_size": {
+                    "name": "profile_picture_webp_size",
+                    "value": "octet_length(\"profile_picture\".\"webp\") <= 65536"
+                }
+            },
+            "isRLSEnabled": false
+        }
+    },
+    "enums": {},
+    "schemas": {},
+    "sequences": {},
+    "roles": {},
+    "policies": {},
+    "views": {},
+    "_meta": {
+        "columns": {},
+        "schemas": {},
+        "tables": {}
+    }
+}

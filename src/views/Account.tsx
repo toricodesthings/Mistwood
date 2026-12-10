@@ -2,10 +2,13 @@ import { render, type ComponentChildren } from "preact";
 import { useRef, useState } from "preact/hooks";
 import { LocationProvider, Router, useLocation } from "preact-iso";
 import { connectedApps } from "../apps";
+import changelog from "../../CHANGELOG.md?raw";
+import { parseChangelog, type Release } from "../changelog";
 import { TOO_MANY, auth, notifyRevoke, type Consent, type DeviceSession, type SessionUser } from "../auth";
 import { deviceKind, deviceLabel } from "../device";
 import { transition, vtName } from "../transition";
 import { AppChip } from "../ui/AppChip";
+import { AvatarEditor } from "../ui/AvatarEditor";
 import { CodeField } from "../ui/CodeField";
 import { Icon, Mark, MarkSvg, type IconName } from "../ui/Icon";
 import { Notice } from "../ui/Notice";
@@ -21,7 +24,17 @@ export interface AccountData {
     partial?: boolean;
 }
 
-export type View = "profile" | "ways" | "devices" | "apps" | "help" | "terms" | "privacy" | "browse" | "delete";
+export type View =
+    | "profile"
+    | "ways"
+    | "devices"
+    | "apps"
+    | "about"
+    | "help"
+    | "terms"
+    | "privacy"
+    | "browse"
+    | "delete";
 
 export const VIEWS: { id: View; path: string; icon: IconName; label: string; short?: string; lede?: string }[] = [
     { id: "profile", path: "/", icon: "user", label: "Profile", lede: "How you appear in every app in the wood." },
@@ -48,6 +61,7 @@ export const VIEWS: { id: View; path: string; icon: IconName; label: string; sho
         short: "Apps",
         lede: "Apps you let in. Each keeps its own data.",
     },
+    { id: "about", path: "/about", icon: "info", label: "About" },
     { id: "help", path: "/help", icon: "help", label: "Help", lede: "Short answers to what people ask most." },
     { id: "terms", path: "/about/terms", icon: "terms", label: "Terms" },
     { id: "privacy", path: "/about/privacy", icon: "privacy", label: "Privacy" },
@@ -57,7 +71,7 @@ export const VIEWS: { id: View; path: string; icon: IconName; label: string; sho
         icon: "compass",
         label: "Browse",
         short: "More",
-        lede: "Help, the fine print, and leaving.",
+        lede: "About, help, the fine print, and leaving.",
     },
     { id: "delete", path: "/delete", icon: "alert", label: "Delete account", lede: "This can't be undone." },
 ];
@@ -68,7 +82,7 @@ const PROVIDERS: { id: "google" | "github"; name: string; icon: IconName }[] = [
 ];
 
 type LegalName = "terms" | "privacy";
-type Legal = { lede: string; sections: { title: string; html: string }[] };
+type Legal = { lede: string; updated: string; sections: { title: string; html: string }[] };
 const legalCache = new Map<LegalName, Legal>();
 const legalPending = new Map<LegalName, Promise<Legal | null>>();
 
@@ -89,6 +103,7 @@ function loadLegal(name: LegalName): Promise<Legal | null> {
                     .replaceAll('href="/privacy"', 'href="/about/privacy"');
             const legal: Legal = {
                 lede: tidy(article.querySelector(":scope > .soft")!.textContent!),
+                updated: tidy(article.querySelector("time")!.textContent!),
                 sections: [...article.querySelectorAll("section")].map((s) => ({
                     title: tidy(s.querySelector("h2")!.textContent!),
                     html: local(
@@ -157,7 +172,7 @@ function activeAgo(time: string | Date): string {
     return `Active ${new Intl.RelativeTimeFormat("en", { numeric: "auto" }).format(Math.round(elapsed / size), unit)}`;
 }
 
-const ABOUT_VIEWS: View[] = ["help", "terms", "privacy"];
+const ABOUT_VIEWS: View[] = ["about", "help", "terms", "privacy"];
 
 export function onNavClick(href: string, onNavigate: (href: string) => void) {
     return (event: MouseEvent) => {
@@ -229,7 +244,7 @@ function Side({
                     <p class="side-label" id="nav-about">
                         About Mistwood
                     </p>
-                    {(["help", "terms", "privacy"] as const).map(link)}
+                    {(["about", "help", "terms", "privacy"] as const).map(link)}
                 </div>
             </nav>
             <div class="side-foot">
@@ -297,6 +312,7 @@ function ProfileView({
     setFailedImage,
     busy,
     saveName,
+    saveImage,
     onNavigate,
 }: RouteProps & {
     user: SessionUser;
@@ -306,27 +322,30 @@ function ProfileView({
     setFailedImage: (v: string | null) => void;
     busy: boolean;
     saveName: (event: SubmitEvent) => void;
+    saveImage: (webp: Blob) => void;
     onNavigate: (href: string) => void;
 }) {
     return (
         <>
             <Section title="Signed in as">
                 <div class="item">
-                    {user.image && failedImage !== user.image ? (
-                        <img
-                            class="avatar"
-                            src={user.image}
-                            alt=""
-                            width="64"
-                            height="64"
-                            referrerpolicy="no-referrer"
-                            onError={() => setFailedImage(user.image ?? null)}
-                        />
-                    ) : (
-                        <div class="avatar" aria-hidden="true">
-                            {user.name.slice(0, 1).toUpperCase()}
-                        </div>
-                    )}
+                    <AvatarEditor busy={busy} onApply={saveImage}>
+                        {user.image && failedImage !== user.image ? (
+                            <img
+                                class="avatar"
+                                src={user.image}
+                                alt=""
+                                width="64"
+                                height="64"
+                                referrerpolicy="no-referrer"
+                                onError={() => setFailedImage(user.image ?? null)}
+                            />
+                        ) : (
+                            <div class="avatar" aria-hidden="true">
+                                {user.name.slice(0, 1).toUpperCase()}
+                            </div>
+                        )}
+                    </AvatarEditor>
                     <div class="grow">
                         <b>{user.name}</b>
                         <p class="muted wrap">{user.email}</p>
@@ -349,10 +368,6 @@ function ProfileView({
                     </Button>
                 </form>
             </Section>
-            <Section
-                title="What Mistwood keeps"
-                note="Your name, email and picture, how you sign in, your devices and the apps you let in. Nothing else."
-            />
             <Section title="Leave Mistwood" note="Every app erases your data first, then Mistwood forgets you.">
                 <a class="item danger" href="/delete" onClick={onNavClick("/delete", onNavigate)}>
                     {lead("alert")}
@@ -384,13 +399,26 @@ function WaysView({
     return (
         <>
             <Section title="Always on">
-                <Row lead={lead("mail")} title="Email code" sub={`Sent to ${email}`} />
+                <Row
+                    lead={lead("mail")}
+                    title="Email code"
+                    sub={
+                        <>
+                            Sent to <span class="hl">{email}</span>
+                        </>
+                    }
+                />
             </Section>
             <Section title="Linked accounts" note="Sign in with one tap instead of waiting for a code.">
                 {PROVIDERS.map(({ id, name: label, icon }) => {
                     const on = linked.includes(id);
                     return (
-                        <Row key={id} lead={lead(icon)} title={label} sub={on ? "Connected" : "Not connected"}>
+                        <Row
+                            key={id}
+                            lead={lead(icon)}
+                            title={label}
+                            sub={on ? <span class="ok">Connected</span> : "Not connected"}
+                        >
                             {on ? (
                                 <Button small variant="quiet" disabled={busy} onClick={() => onRemove(id, label)}>
                                     Remove
@@ -494,30 +522,131 @@ function AppsView({
     );
 }
 
-function HelpView(_props: RouteProps) {
+const DocPart = ({
+    n,
+    title,
+    html,
+    children,
+}: {
+    n: number;
+    title: string;
+    html?: string;
+    children?: ComponentChildren;
+}) => (
+    <section class="doc-part">
+        <h2>
+            <span class="doc-num" aria-hidden="true">
+                {String(n).padStart(2, "0")}
+            </span>
+            {title}
+        </h2>
+        <div class="doc-body" dangerouslySetInnerHTML={html ? { __html: html } : undefined}>
+            {html ? undefined : children}
+        </div>
+    </section>
+);
+
+const RELEASES: Release[] = parseChangelog(changelog);
+const SHORT_DAY = new Intl.DateTimeFormat("en", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+function AboutView({ onNavigate }: RouteProps & { onNavigate: (href: string) => void }) {
+    const version = RELEASES.find((r) => r.date)?.version;
     return (
-        <>
-            <Section
-                title="Signing in"
-                note="There are no passwords. Use Google, GitHub or a code sent to your email: each opens the same account."
-            />
-            <Section
-                title="What apps can see"
-                note="Only your name, email and picture. Disconnect any app from Connected apps."
-            />
-            <Section
-                title="A device you don't recognise"
-                note="Sign it out from Devices. It needs a new sign-in to come back."
-            />
-            <Section
-                title="Still stuck"
-                note={
-                    <>
-                        Write to <a href="mailto:hello@mistwood.link">hello@mistwood.link</a>.
-                    </>
-                }
-            />
-        </>
+        <div class="about">
+            <div class="chips">
+                {version && <span class="page-meta">Version {version}</span>}
+                <span class="page-meta">Free, always</span>
+                <span class="page-meta">No tracking</span>
+            </div>
+            <section class="about-block">
+                <h2 class="about-label">The wood</h2>
+                <div class="about-card">
+                    <div class="about-note">
+                        <h3>One door for the family</h3>
+                        <p>
+                            Mistwood is the shared sign-in for a small family of free apps. Each app keeps its own data;
+                            Mistwood only opens the door.
+                        </p>
+                    </div>
+                    <div class="about-note">
+                        <h3>Who you are, nothing else</h3>
+                        <p>
+                            Your name, email and picture, how you sign in, your devices and which apps you've allowed.
+                            What you do inside an app stays in that app.
+                        </p>
+                    </div>
+                    <div class="about-note">
+                        <h3>Free, and kept quiet</h3>
+                        <p>No ads, no paid plans, and emails only for your sign-in code.</p>
+                    </div>
+                </div>
+            </section>
+            <nav class="about-tiles" aria-label="More about Mistwood">
+                {(["help", "terms", "privacy"] as const).map((id) => {
+                    const v = VIEWS.find((x) => x.id === id)!;
+                    return (
+                        <a key={id} class="tile" href={v.path} onClick={onNavClick(v.path, onNavigate)}>
+                            <Icon name={v.icon} />
+                            {v.label}
+                        </a>
+                    );
+                })}
+            </nav>
+            <section class="about-block">
+                <h2 class="about-label">What's new</h2>
+                <div class="about-card">
+                    <ol class="releases">
+                        {RELEASES.map((r) => (
+                            <li key={r.version} class="release">
+                                <h3>
+                                    {r.date ? `Version ${r.version}` : "Coming next"}
+                                    {r.date && <time datetime={r.date}>{SHORT_DAY.format(new Date(r.date))}</time>}
+                                </h3>
+                                {r.groups.map((g, i) => (
+                                    <div key={g.kind ?? i} class="release-group">
+                                        {g.kind && <p class="release-kind">{g.kind}</p>}
+                                        <ul>
+                                            {g.items.map((item) => (
+                                                <li key={item}>{item}</li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                ))}
+                            </li>
+                        ))}
+                    </ol>
+                </div>
+            </section>
+        </div>
+    );
+}
+
+function HelpView({ onNavigate }: RouteProps & { onNavigate: (href: string) => void }) {
+    const to = (href: string, label: string) => (
+        <a href={href} onClick={onNavClick(href, onNavigate)}>
+            {label}
+        </a>
+    );
+    return (
+        <div class="doc">
+            <DocPart n={1} title="Signing in">
+                <p>
+                    There are no passwords. Use Google, GitHub or a code sent to your email: each opens the same
+                    account.
+                </p>
+            </DocPart>
+            <DocPart n={2} title="What apps can see">
+                <p>Only your name, email and picture. Disconnect any app from {to("/apps", "Connected apps")}.</p>
+            </DocPart>
+            <DocPart n={3} title="A device you don't recognise">
+                <p>Sign it out from {to("/devices", "Devices")}. It needs a new sign-in to come back.</p>
+            </DocPart>
+            <DocPart n={4} title="Still stuck">
+                <p>
+                    Write to <a href="mailto:hello@mistwood.link">hello@mistwood.link</a>.
+                </p>
+            </DocPart>
+        </div>
     );
 }
 
@@ -525,14 +654,11 @@ function LegalView({ legal, failed }: RouteProps & { legal?: Legal; failed?: boo
     if (failed) return <Notice>Couldn't load this page. Reload to try again.</Notice>;
     if (!legal) return null;
     return (
-        <>
-            {legal.sections.map((s) => (
-                <section key={s.title} class="group">
-                    <h2 class="group-title">{s.title}</h2>
-                    <div class="group-note prose" dangerouslySetInnerHTML={{ __html: s.html }} />
-                </section>
+        <div class="doc">
+            {legal.sections.map((s, i) => (
+                <DocPart key={s.title} n={i + 1} title={s.title} html={s.html} />
             ))}
-        </>
+        </div>
     );
 }
 
@@ -722,6 +848,24 @@ export function Account({ initial }: { initial: AccountData }) {
         setBusy(false);
     };
 
+    const savePicture = async (webp: Blob) => {
+        const failed = "Couldn't save your picture. Try again.";
+        setBusy(true);
+        setActionError("");
+        const res = await fetch("/api/account/picture", {
+            method: "PUT",
+            headers: { "content-type": "image/webp" },
+            body: webp,
+        }).catch(() => undefined);
+        const url = res?.ok ? ((await res.json().catch(() => null)) as { url?: string } | null)?.url : undefined;
+        if (!url) {
+            setActionError(res?.status === 429 ? TOO_MANY : failed);
+            setBusy(false);
+            return;
+        }
+        await run(auth.updateUser({ image: url }), failed);
+    };
+
     const signOutHere = async () => {
         setBusy(true);
         setActionError("");
@@ -862,6 +1006,7 @@ export function Account({ initial }: { initial: AccountData }) {
                                 {meta.label}
                             </h1>
                             {lede && <p class="soft">{lede}</p>}
+                            {activeLegal && <p class="page-meta">{activeLegal.updated}</p>}
                         </header>
                         {(actionError || partial) && (
                             <Notice vt="account-notice">
@@ -879,6 +1024,7 @@ export function Account({ initial }: { initial: AccountData }) {
                                 setFailedImage={setFailedImage}
                                 busy={busy}
                                 onNavigate={navigate}
+                                saveImage={savePicture}
                                 saveName={(event) => {
                                     event.preventDefault();
                                     run(auth.updateUser({ name: name.trim() }), "Couldn't save your name. Try again.");
@@ -905,7 +1051,8 @@ export function Account({ initial }: { initial: AccountData }) {
                                 }
                             />
                             <AppsView path="/apps" apps={connected} busy={busy} disconnectApp={disconnectApp} />
-                            <HelpView path="/help" />
+                            <AboutView path="/about" onNavigate={navigate} />
+                            <HelpView path="/help" onNavigate={navigate} />
                             <LegalView
                                 path="/about/terms"
                                 legal={legalDocs.terms ?? legalCache.get("terms")}

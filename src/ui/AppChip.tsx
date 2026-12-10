@@ -9,11 +9,14 @@ export function appColor(color: [night: string, dawn: string]): string {
 }
 
 interface Props {
-    app: { name: string; color: [night: string, dawn: string] };
+    app: { name: string; color: [night: string, dawn: string]; logo?: string };
     size?: "sm" | "lg";
 }
 
 export function AppChip({ app, size = "sm" }: Props) {
+    if (app.logo) {
+        return <img class={size === "lg" ? "app-logo lg" : "app-logo"} src={app.logo} alt="" width="52" height="52" />;
+    }
     const initial = app.name.slice(0, 1).toUpperCase();
     return (
         <span

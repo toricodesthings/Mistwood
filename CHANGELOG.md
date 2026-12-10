@@ -4,6 +4,13 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+- Change your profile picture: click it, crop and zoom, and it is saved as a small WebP.
+- A new About page above Help, with what Mistwood is and what's new in each release.
+- Help, Terms and Privacy are easier to scan: numbered parts, short lists and a clear "Updated" date.
+- Privacy and Terms pages no longer flash while their text settles in.
+- Cadence now shows its own logo on the allow screen and in your connected apps.
+- Account page: email and "Connected" are highlighted, Sign out and Disconnect turn accent on hover, and the "What Mistwood keeps" note is gone.
+
 ## [1.1.0] - 2026-12-09
 
 ### Added
@@ -45,6 +52,8 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 ### Changed
 
 - Privacy and Terms pages now load the Mistwood fonts, and signed-out visits redirect straight to sign-in.
+- Cadence now shows its own logo on the allow screen and in your connected apps.
+- Account page: email and "Connected" are highlighted, Sign out and Disconnect turn accent on hover, and the "What Mistwood keeps" note is gone.
 - The wood moves smoothly, without flicker, and rests while you look at another window or tab.
 - Lighter, softer snowfall, and the card is a plain frosted pane in every browser.
 
