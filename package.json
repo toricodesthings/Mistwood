@@ -27,7 +27,8 @@
         "@radix-ui/react-switch": "^1.4.4",
         "@radix-ui/react-tabs": "^1.2.4",
         "@radix-ui/react-tooltip": "^1.4.4",
-        "preact": "^11.2.0"
+        "preact": "^11.2.0",
+        "preact-iso": "^2.12.2"
     },
     "devDependencies": {
         "@cloudflare/vite-plugin": "^1.70.2",

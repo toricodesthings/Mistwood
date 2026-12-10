@@ -41,3 +41,9 @@ describe("type ladder", () => {
         }
     });
 });
+
+describe("arrival wood transitions", () => {
+    it("suppresses opener entrance animations on a pre-settled wood", () => {
+        expect(css).toMatch(/:where\(:root\[data-wood="settled"\] \.wood\)\s+:is\(\.sky/);
+    });
+});

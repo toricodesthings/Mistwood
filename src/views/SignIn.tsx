@@ -1,7 +1,10 @@
+import { render } from "preact";
 import { useState } from "preact/hooks";
 import { appForClient } from "../apps";
 import { TOO_MANY, auth } from "../auth";
 import { canContinue } from "../consent";
+import { openAccount } from "./Account";
+import { transition } from "../transition";
 import { Button } from "../ui/primitives/Button";
 import { CodeField } from "../ui/CodeField";
 import { Field } from "../ui/Field";
@@ -12,11 +15,18 @@ import { Trail } from "../ui/Trail";
 
 const query = new URLSearchParams(location.search);
 
-export async function resume() {
-    if (canContinue(query)) {
+export async function resume(signedIn = false) {
+    if (signedIn ? query.has("sig") : canContinue(query)) {
         return auth.oauth2.continue({ selected: true });
     }
-    location.replace("/");
+    // No reload: a new document would flash the bare page and paint the wood again before the walk could start.
+    const root = document.getElementById("root")!;
+    await root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: "ease-in", fill: "forwards" })
+        .finished;
+    render(null, root);
+    root.getAnimations().forEach((a) => a.cancel());
+    history.replaceState(null, "", "/");
+    openAccount(root, true);
     return undefined;
 }
 
@@ -63,8 +73,10 @@ export function SignIn() {
         setErrorAt("");
         const { error: failed } = await auth.emailOtp.sendVerificationOtp({ email, type: "sign-in" });
         if (failed) return fail(failed.status, "Couldn't send a code. Check the address and try again.", "email");
-        setSent(true);
-        setBusy(false);
+        transition(() => {
+            setSent(true);
+            setBusy(false);
+        });
     };
 
     const verify = async (event: SubmitEvent) => {
@@ -75,7 +87,7 @@ export function SignIn() {
         const { data, error: failed } = await auth.signIn.emailOtp({ email, otp: code });
         if (failed) return fail(failed.status, "That code isn't right or has expired. Check it or ask for a new one.");
         if (!(data as { redirect?: boolean } | null)?.redirect) {
-            const next = await resume();
+            const next = await resume(true);
             if (next?.error) {
                 return fail(next.error.status, "Couldn't finish signing in. Go back to the app and try again.");
             }
@@ -112,10 +124,15 @@ export function SignIn() {
                                 icon="back"
                                 wide
                                 onClick={() => {
-                                    setSent(false);
-                                    setCode("");
-                                    setError("");
-                                    setErrorAt("");
+                                    transition(
+                                        () => {
+                                            setSent(false);
+                                            setCode("");
+                                            setError("");
+                                            setErrorAt("");
+                                        },
+                                        () => document.getElementById("email")?.focus(),
+                                    );
                                 }}
                             >
                                 Use a different email
@@ -140,7 +157,7 @@ export function SignIn() {
                             )}
                         </div>
 
-                        {error && errorAt === "social" && <Notice>{error}</Notice>}
+                        {error && errorAt === "social" && <Notice vt="signin-notice">{error}</Notice>}
 
                         <div class="stack-lg">
                             <div class="stack provider-group" onPointerOver={slideTo} onPointerLeave={leaveGroup}>

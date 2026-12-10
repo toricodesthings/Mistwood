@@ -84,6 +84,6 @@ describe("paint", () => {
         const spans = (cls: string) =>
             out.match(new RegExp(`class="layer ${cls}"[^>]*>(.*?)</div>`))![1].split("<span").length - 1;
         expect([spans("snowfall mid"), spans("snowfall near")]).toEqual([12, 2]);
-        expect([spans("motes far"), spans("motes mid"), spans("motes near")]).toEqual([8, 8, 2]);
+        expect([spans("motes far"), spans("motes mid"), spans("motes near")]).toEqual([16, 8, 2]);
     });
 });

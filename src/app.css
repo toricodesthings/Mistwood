@@ -92,8 +92,13 @@
     --r-item: 18px;
     --r-control: 14px;
     --corner: superellipse(1.3);
+    --side: 256px;
+    --hairline: color-mix(in oklab, var(--ink-primary) 11%, transparent);
 
     --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    /* The wood's opening: every layer, fog and the light arrive on this one clock, like a walk coming to rest. */
+    --arrive: 1800ms;
+    --ease-arrive: cubic-bezier(0.22, 1, 0.36, 1);
     --spring-snap: 320ms linear(0, 0.2271, 0.5535, 0.7826, 0.9088, 0.9679, 0.9918, 0.9997, 1.0015, 1.0013, 1.0008, 1, 1);
     --spring-glide: 400ms linear(0, 0.0953, 0.2805, 0.4696, 0.6291, 0.7511, 0.8386, 0.8986, 0.9383, 0.9636, 0.9792, 0.9886, 0.9941, 0.9972, 0.9988, 0.9996, 1);
 }
@@ -448,12 +453,12 @@ a:hover {
     animation: rise 240ms var(--ease-out-expo) backwards;
 }
 
+/* No blur: a filter on the glass card keeps its entrance off the compositor, and it stutters the walk home. */
 @keyframes card-in {
     from {
         opacity: 0;
         translate: 0 18px;
         scale: 0.98;
-        filter: blur(4px);
     }
 }
 
@@ -692,7 +697,7 @@ a:hover {
     box-shadow:
         inset 0 2px 6px rgb(0 0 0 / 0.35),
         inset 0 0 0 1px var(--border-subtle);
-    transition: box-shadow 160ms ease;
+    transition: box-shadow 160ms ease-out;
 }
 
 :where(:root[data-theme="light"]) {
@@ -972,32 +977,6 @@ a:hover {
     gap: 24px;
 }
 
-.head {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-}
-
-.head-meta {
-    gap: 4px;
-    min-width: 0;
-    flex: 1;
-}
-
-.section {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-
-.section > h2 {
-    padding-inline: 4px;
-    color: var(--ink-soft);
-    font-size: var(--t-label);
-    font-weight: 500;
-    letter-spacing: 0;
-}
-
 .item {
     display: flex;
     align-items: center;
@@ -1060,22 +1039,6 @@ a:hover {
         0 12px 24px -10px rgb(0 0 0 / 0.7);
 }
 
-.here {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: var(--t-label);
-    color: var(--ink-soft);
-}
-
-.here::before {
-    content: "";
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--ink-soft);
-}
-
 .danger-zone {
     padding: 20px;
     border-radius: var(--r-item);
@@ -1085,13 +1048,6 @@ a:hover {
     display: flex;
     flex-direction: column;
     gap: 16px;
-}
-
-.foot {
-    display: flex;
-    gap: 16px;
-    justify-content: center;
-    font-size: var(--t-fine);
 }
 
 .sr-only {
@@ -1120,6 +1076,9 @@ a:hover {
     container-type: size;
     /* The 106% layer box over wood.ts's 1600×1000 viewBox. */
     --s: max(106cqw / 1600, 106cqh / 1000);
+    /* How far the walk home carries the camera toward the cottage door, and where that door ends up on screen. */
+    --dolly: 1.875;
+    --home-x: 74cqw;
 }
 
 .layer,
@@ -1135,6 +1094,34 @@ a:hover {
 
 .layer {
     will-change: transform;
+    /* The cottage door at (332, 646) in the viewBox: the point the walk home heads for, so the wood opens out around it. */
+    transform-origin: calc(50% + (332 - 800) * var(--s)) calc(100% + (646 - 1000) * var(--s));
+}
+
+/* The world goes on past the frame; turning toward it shows what was already painted. */
+.layer > svg {
+    overflow: visible;
+}
+
+/* Home: one camera pose over the same wood. Each pane grows as a plane at its depth would, and the head turn shifts all alike. */
+:root[data-home] .layer {
+    translate: calc(var(--home-x) - 50cqw + 468 * var(--s)) 0;
+    scale: calc(1 / (1 - var(--dolly) * var(--d)));
+}
+:root[data-home] .layer.near {
+    opacity: 0;
+    scale: none;
+}
+
+@media (max-aspect-ratio: 3/4) {
+    .wood {
+        --home-x: 56cqw;
+    }
+}
+
+/* On the svg, not the pane: a second opacity animation on the pane would take the walk off the compositor. */
+.props > svg {
+    animation: wood-fade var(--arrive) var(--ease-arrive) backwards;
 }
 
 .layer > svg,
@@ -1152,27 +1139,50 @@ a:hover {
 
 .sky,
 .stars {
-    animation: wood-fade 800ms ease-out backwards;
+    animation: wood-fade var(--arrive) var(--ease-arrive) backwards;
 }
 
 .ridge {
-    animation: wood-surface 900ms var(--ease-out-expo) 60ms backwards;
+    animation: wood-surface var(--arrive) var(--ease-arrive) backwards;
 }
 
 .midwood {
-    animation: wood-surface 900ms var(--ease-out-expo) 120ms backwards;
+    animation: wood-surface var(--arrive) var(--ease-arrive) backwards;
 }
 
 .floor {
-    animation: wood-surface 900ms var(--ease-out-expo) 180ms backwards;
+    animation: wood-surface var(--arrive) var(--ease-arrive) backwards;
 }
 
-.trunk-l {
-    animation: part-l 1000ms var(--ease-out-expo) 60ms backwards;
-}
-
+.trunk-l,
 .trunk-r {
-    animation: part-r 1000ms var(--ease-out-expo) 60ms backwards;
+    animation: arrive-near var(--arrive) var(--ease-arrive) backwards;
+}
+
+/* Exposure: a black wash multiplies every colour alike, so fading it out reads as the wood lighting up. */
+.wood::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: #000;
+    opacity: 0;
+    pointer-events: none;
+    animation: expose var(--arrive) var(--ease-arrive) backwards;
+}
+
+/* Held on its first frame until the first paint of the wood is done (main.tsx plays it), so it never starts mid-raster. */
+.wood :is(.sky, .stars, .ridge, .midwood, .floor, .trunk-l, .trunk-r, .canopy, .props > svg),
+.wood::after {
+    animation-play-state: paused;
+}
+.wood .fog {
+    animation-play-state: running, paused;
+}
+
+@keyframes expose {
+    from {
+        opacity: 0.3;
+    }
 }
 
 @keyframes wood-fade {
@@ -1185,23 +1195,25 @@ a:hover {
     from {
         opacity: 0;
         translate: 0 18px;
-        filter: blur(4px);
     }
 }
 
-@keyframes part-l {
+/* The last steps of a walk in: the near trees start further off and grow from their roots as the camera comes to rest.
+   Only opacity, scale and translate, so it stays on the compositor; the translate moves the pivot from the door
+   (the .layer origin) to the bottom centre for trunks and the top centre for the canopy: t = (1 - scale)(pivot - door). */
+@keyframes arrive-near {
     from {
         opacity: 0.2;
-        translate: calc(60 * var(--s)) 0;
-        filter: blur(6px);
+        scale: 0.8;
+        translate: calc(0.2 * 468 * var(--s)) calc(0.2 * 354 * var(--s));
     }
 }
 
-@keyframes part-r {
+@keyframes arrive-canopy {
     from {
-        opacity: 0.2;
-        translate: calc(-60 * var(--s)) 0;
-        filter: blur(6px);
+        opacity: 0;
+        scale: 0.85;
+        translate: calc(0.15 * 468 * var(--s)) calc(0.15 * (354 * var(--s) - 106cqh));
     }
 }
 
@@ -1293,7 +1305,7 @@ a:hover {
 }
 
 .canopy {
-    animation: wood-surface 1000ms var(--ease-out-expo) 80ms backwards;
+    animation: arrive-canopy var(--arrive) var(--ease-arrive) backwards;
 }
 
 @keyframes sway {
@@ -1319,7 +1331,7 @@ a:hover {
         radial-gradient(30% 50% at 88% 60%, color-mix(in oklab, var(--fog) 20%, transparent), transparent 70%);
     animation:
         drift 140s linear infinite alternate,
-        wood-fade 2000ms ease-out backwards;
+        wood-fade var(--arrive) var(--ease-arrive) backwards;
 }
 
 .fog-mid {
@@ -1331,7 +1343,7 @@ a:hover {
         radial-gradient(26% 50% at 80% 50%, color-mix(in oklab, var(--fog) 20%, transparent), transparent 70%);
     animation:
         drift 100s linear -30s infinite alternate-reverse,
-        wood-fade 2400ms ease-out backwards;
+        wood-fade var(--arrive) var(--ease-arrive) backwards;
 }
 
 .fog-near {
@@ -1344,7 +1356,7 @@ a:hover {
     transform-origin: 50% 100%;
     animation:
         drift 70s linear -10s infinite alternate,
-        fog-lift 2200ms var(--ease-out-expo) backwards;
+        fog-lift var(--arrive) var(--ease-arrive) backwards;
 }
 
 @keyframes drift {
@@ -1556,6 +1568,11 @@ a:hover {
     .snowfall {
         display: none;
     }
+    .wood :is(.sky, .stars, .ridge, .midwood, .floor, .trunk-l, .trunk-r, .canopy, .props > svg),
+    .wood::after,
+    .wood .fog {
+        animation-play-state: running;
+    }
 }
 
 @media (prefers-reduced-transparency: reduce) {
@@ -1577,6 +1594,9 @@ a:hover {
     background: rgb(0 0 0 / 0.5);
     animation: fade-in 150ms ease-out;
 }
+.overlay[data-state="closed"] {
+    animation: fade-out 120ms ease-out forwards;
+}
 .dialog,
 .menu,
 .tip {
@@ -1592,6 +1612,9 @@ a:hover {
         inset 0 0 0 1px var(--glass-edge-line),
         var(--shadow-ambient);
     animation: pop-in 180ms var(--ease-out-expo);
+}
+:is(.dialog, .menu, .tip)[data-state="closed"] {
+    animation: pop-out 120ms ease-out forwards;
 }
 .dialog {
     position: fixed;
@@ -1746,7 +1769,7 @@ a:hover {
     border-radius: 14px;
     background: var(--control-fill);
     box-shadow: inset 0 0 0 1px var(--border-subtle);
-    transition: background-color 160ms ease;
+    transition: background-color 160ms ease-out;
 }
 .switch[data-state="checked"] {
     background: var(--accent-primary);
@@ -1787,8 +1810,8 @@ a:hover {
     color: var(--ink-muted);
     background: transparent;
     transition:
-        color 160ms ease,
-        background-color 160ms ease;
+        color 160ms ease-out,
+        background-color 160ms ease-out;
 }
 .tab[data-state="active"] {
     color: var(--ink-primary);
@@ -1827,8 +1850,8 @@ a:hover {
     corner-shape: var(--corner);
     color: var(--ink-muted);
     transition:
-        color 160ms ease,
-        background-color 160ms ease;
+        color 160ms ease-out,
+        background-color 160ms ease-out;
 }
 .rail[data-open] {
     width: 208px;
@@ -1868,10 +1891,21 @@ a:hover {
         opacity: 0;
     }
 }
+@keyframes fade-out {
+    to {
+        opacity: 0;
+    }
+}
 @keyframes pop-in {
     from {
         opacity: 0;
         scale: 0.96;
+    }
+}
+@keyframes pop-out {
+    to {
+        opacity: 0;
+        scale: 0.97;
     }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1888,6 +1922,451 @@ a:hover {
 @media (forced-colors: active) {
     .wood {
         display: none;
+    }
+}
+
+/* ---------- Account shell, side mist, and phone dock ---------- */
+.shell {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: var(--side) minmax(0, 1fr);
+    height: 100dvh;
+}
+.side {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    min-height: 0;
+    padding: 16px 12px;
+    overflow-y: auto;
+    background: linear-gradient(
+        90deg,
+        color-mix(in oklab, var(--ground-void) 80%, transparent),
+        color-mix(in oklab, var(--ground-void) 62%, transparent) 72%,
+        transparent
+    );
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    mask-image: linear-gradient(90deg, #000 82%, transparent);
+    animation: side-in 420ms var(--ease-out-expo) backwards;
+}
+.side .rail-link[aria-current="page"] {
+    anchor-name: --side-active;
+}
+.side::before {
+    content: "";
+    position: absolute;
+    position-anchor: --side-active;
+    inset-block-start: anchor(self-start);
+    inset-block-end: anchor(self-end);
+    inset-inline-start: anchor(self-start);
+    inset-inline-end: anchor(self-end);
+    z-index: -1;
+    pointer-events: none;
+    border-radius: var(--r-control);
+    corner-shape: var(--corner);
+    background: var(--hover-fill);
+}
+@media (prefers-reduced-motion: no-preference) {
+    .side::before {
+        transition: inset var(--spring-glide);
+    }
+}
+@media (forced-colors: active) {
+    .side::before {
+        background: SelectedItem;
+        border: 1px solid Highlight;
+    }
+}
+@supports (position-anchor: --side-active) {
+    .side .rail-link[aria-current="page"] {
+        background: transparent;
+    }
+}
+@supports not (position-anchor: --side-active) {
+    .side::before {
+        content: none;
+    }
+}
+@keyframes side-in {
+    from {
+        opacity: 0;
+        translate: -12px 0;
+    }
+}
+.side-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 56px;
+    padding: 0 12px;
+    color: var(--ink-primary);
+    text-decoration: none;
+    font: 520 var(--t-title)/1 var(--font-display);
+}
+.side-head svg {
+    flex: none;
+    width: 32px;
+    height: 32px;
+}
+.side-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+.side-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.side-label {
+    margin: 0 0 4px;
+    padding: 0 12px;
+    font: 600 var(--t-fine)/1.2 var(--font-sans);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+}
+.side .rail-link .icon {
+    width: 20px;
+    height: 20px;
+}
+.side .rail-link {
+    display: flex;
+    align-items: center;
+    justify-content: start;
+    gap: 12px;
+    width: 100%;
+    height: 48px;
+    padding: 0 12px;
+    font: 520 var(--t-body)/1 var(--font-display);
+    white-space: nowrap;
+}
+.side .rail-link .short {
+    display: none;
+}
+.side-foot {
+    margin-top: auto;
+}
+.stage {
+    display: grid;
+    place-items: safe center;
+    min-height: 0;
+    padding: 72px 48px;
+}
+.stage > .door {
+    width: min(100%, 580px);
+    justify-self: start;
+    margin-inline-start: clamp(0px, 6vw, 96px);
+    max-height: calc(100dvh - 144px);
+    padding: 0;
+    gap: 0;
+}
+.card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 36px;
+    min-height: 0;
+    padding: 40px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklab, var(--ink-muted) 45%, transparent) transparent;
+    mask-image: linear-gradient(transparent, #000 24px, #000 calc(100% - 24px), transparent);
+}
+.stage > .door > .card-body {
+    animation: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .stage > .door > .card-body {
+        animation: view-in 260ms var(--ease-out-expo) backwards;
+    }
+    .stage > .door > .card-body[data-leaving] {
+        animation: view-out 140ms ease-out forwards;
+    }
+}
+@keyframes view-in {
+    from {
+        opacity: 0;
+        translate: 0 -12px;
+    }
+}
+@keyframes view-out {
+    to {
+        opacity: 0;
+        translate: 0 -12px;
+    }
+}
+.page-head {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.page-head .soft {
+    margin: 0;
+}
+.group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.group-title {
+    margin: 0;
+    font: 600 var(--t-label)/1.3 var(--font-sans);
+    color: var(--ink-primary);
+}
+.group-note {
+    margin: 0;
+    max-width: 60ch;
+    color: var(--ink-soft);
+    line-height: 1.6;
+    text-wrap: pretty;
+}
+.prose > * {
+    margin: 0;
+}
+.prose > * + * {
+    margin-top: 8px;
+}
+.prose ul {
+    padding-left: 20px;
+}
+.rows {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+.rows > .item {
+    padding-inline: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+}
+.group .item > .btn.quiet {
+    margin-inline-end: -14px;
+}
+.rows > div.item:hover {
+    background: none;
+    box-shadow: none;
+}
+.lead:has(> .app-dot) {
+    background: none;
+}
+.rows > .item + .item::before,
+.side-group + .side-group::before {
+    content: "";
+    position: absolute;
+    inset: -2.5px 0 auto;
+    height: 5px;
+    pointer-events: none;
+    background:
+        radial-gradient(circle, var(--ink-soft) 1.6px, transparent 2.4px) center / 5px 5px no-repeat,
+        linear-gradient(90deg, transparent, color-mix(in oklab, var(--ink-soft) 55%, transparent), transparent) center /
+            100% 1px no-repeat;
+}
+.rows > .item,
+.side-group {
+    position: relative;
+}
+.side-group + .side-group {
+    padding-top: 24px;
+}
+.group-note + .rows {
+    margin-top: 8px;
+}
+.rows > a.item {
+    color: inherit;
+    text-decoration: none;
+}
+/* Sign out sits last in Browse on phone, set apart from the links above it. */
+.rows > .item.leave {
+    margin-top: 16px;
+    border: 0;
+    font: inherit;
+    color: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+.rows > .item.leave::before {
+    display: none;
+}
+.item.danger b,
+.item.danger .lead {
+    color: var(--feedback-error);
+}
+.chev .icon {
+    rotate: -90deg;
+    color: var(--ink-muted);
+}
+/* The mist fades the side bar out to the right, so the selected row fades with it instead of ending in a hard edge. */
+@media (min-width: 768px) {
+    .side .rail-link[aria-current="page"],
+    .side .rail-link:hover {
+        width: calc(100% + 12px);
+        border-start-end-radius: 0;
+        border-end-end-radius: 0;
+        background: var(--hover-fill);
+    }
+    @supports (position-anchor: --side-active) {
+        .side .rail-link[aria-current="page"] {
+            width: 100%;
+            background: transparent;
+        }
+        .side::before {
+            inset-inline-end: calc(anchor(self-end) - 12px);
+            border-start-end-radius: 0;
+            border-end-end-radius: 0;
+        }
+    }
+    /* Centred on the bar's solid part (its mask is opaque to 82%), not the faded tail, so the dot reads as centred. */
+    .side-group + .side-group::before {
+        inset-inline: -12px auto;
+        width: calc(0.82 * (100% + 24px));
+    }
+    .phone-only {
+        display: none !important;
+        anchor-name: none !important;
+    }
+    :root[data-theme="light"] .side {
+        background: linear-gradient(
+            90deg,
+            color-mix(in oklab, var(--ground-void) 88%, transparent),
+            color-mix(in oklab, var(--ground-void) 72%, transparent) 72%,
+            transparent
+        );
+        -webkit-backdrop-filter: blur(24px) saturate(0.8);
+        backdrop-filter: blur(24px) saturate(0.8);
+    }
+}
+/* Account arrival and settled transitions: layer entrances stay off while slow loops stay. */
+:where(:root[data-wood="settled"] .wood)
+    :is(.sky, .stars, .ridge, .midwood, .floor, .trunk-l, .trunk-r, .canopy) {
+    animation: none;
+}
+:where(:root[data-wood="settled"]) .wood::after {
+    animation: none;
+}
+:where(:root[data-wood="settled"] .wood) .fog-far {
+    animation: drift 140s linear infinite alternate;
+}
+:where(:root[data-wood="settled"] .wood) .fog-mid {
+    animation: drift 100s linear -30s infinite alternate-reverse;
+}
+:where(:root[data-wood="settled"] .wood) .fog-near {
+    animation: drift 70s linear -10s infinite alternate;
+}
+@media (max-width: 767px) {
+    .shell {
+        display: block;
+        height: auto;
+    }
+    .side {
+        position: fixed;
+        top: auto;
+        bottom: max(12px, env(safe-area-inset-bottom));
+        left: 50%;
+        translate: -50% 0;
+        z-index: 3;
+        flex-direction: row;
+        align-items: center;
+        width: max-content;
+        max-width: calc(100% - 16px);
+        gap: 8px;
+        padding: 8px;
+        overflow: visible;
+        border-radius: 999px;
+        corner-shape: round;
+        mask-image: none;
+        background:
+            radial-gradient(120% 90% at 50% -10%, var(--glass-glow), transparent 62%),
+            var(--glass-fill);
+        -webkit-backdrop-filter: blur(20px) saturate(var(--glass-sat, 1.6));
+        backdrop-filter: blur(20px) saturate(var(--glass-sat, 1.6));
+        box-shadow:
+            inset 0 1px 0 var(--lens-top),
+            inset 0 0 0 1px var(--glass-edge-line),
+            var(--shadow-ambient);
+        animation: none;
+    }
+    .side-head {
+        display: none;
+    }
+    .side-nav,
+    .side-group {
+        flex-direction: row;
+        gap: 2px;
+    }
+    .side-label,
+    .side-head span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    .side-group + .side-group {
+        padding-top: 0;
+    }
+    .side-group + .side-group::before {
+        display: none;
+    }
+    .side-foot {
+        margin: 0;
+    }
+    .side .rail-link {
+        flex-direction: column;
+        justify-content: center;
+        gap: 4px;
+        width: 64px;
+        height: 52px;
+        padding: 0;
+        border-radius: 18px;
+        font: 520 var(--t-fine)/1 var(--font-display);
+    }
+    .side .rail-link .long {
+        display: none;
+    }
+    .side .rail-link .short {
+        display: inline;
+    }
+    .side .rail-link[aria-current="page"],
+    .side .rail-link:hover {
+        background: var(--hover-fill);
+    }
+    @supports (position-anchor: --side-active) {
+        .side .rail-link[aria-current="page"] {
+            background: transparent;
+        }
+        .side::before {
+            border-radius: 18px;
+        }
+    }
+    .stage {
+        padding: 16px 16px 96px;
+    }
+    .stage > .door {
+        width: 100%;
+        margin-inline-start: 0;
+        max-height: none;
+    }
+    .card-body {
+        padding: 24px;
+    }
+    .side-group:has(> [href="/help"]),
+    .side-foot {
+        display: none;
+    }
+    .side-group:has(> [href="/help"]) .rail-link,
+    .side-foot .rail-link {
+        anchor-name: none;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .side {
+        animation: none;
     }
 }
 
@@ -1935,8 +2414,78 @@ a:hover {
     mix-blend-mode: normal;
 }
 
+/* Scoped UI view transitions (see transition.ts): keep ambient wood live and non-transitioned controls interactive. */
+:root[data-vt="ui"] {
+    view-transition-name: none;
+}
+:root[data-vt="ui"] .door {
+    view-transition-name: door;
+    --shadow-ambient: 0 0 transparent;
+}
+/* Zero the timing, never the name: `animation: none` restarts every entrance once data-vt clears. */
+:root[data-vt="ui"] .door,
+:root[data-vt="ui"] .door > *,
+:root[data-vt="ui"] .step-enter,
+:root[data-vt="ui"] .stage > .door > .card-body {
+    animation-duration: 0s;
+    animation-delay: 0s;
+}
+:root[data-vt="ui"] [style*="--vt"] {
+    view-transition-name: var(--vt);
+    view-transition-class: list-row;
+}
+::view-transition {
+    pointer-events: none;
+}
+/* The card drops its shadow while snapshotted (above); the morphing group, inheriting from :root, carries it instead. */
+::view-transition-group(door) {
+    animation-duration: 280ms;
+    animation-timing-function: var(--ease-out-expo);
+    border-radius: var(--r-card);
+    corner-shape: var(--corner);
+    box-shadow: var(--shadow-ambient);
+}
+::view-transition-image-pair(door) {
+    overflow: clip;
+    border-radius: inherit;
+    corner-shape: inherit;
+}
+::view-transition-old(door),
+::view-transition-new(door) {
+    height: 100%;
+    object-fit: none;
+    object-position: top;
+}
+::view-transition-group(.list-row) {
+    animation-duration: 260ms;
+    animation-timing-function: var(--ease-out-expo);
+}
+::view-transition-new(.list-row):only-child {
+    animation: vt-row-in 220ms var(--ease-out-expo);
+}
+::view-transition-old(.list-row):only-child {
+    animation: vt-row-out 160ms ease-out;
+}
+@keyframes vt-row-in {
+    from {
+        opacity: 0;
+        translate: 0 8px;
+    }
+}
+@keyframes vt-row-out {
+    to {
+        opacity: 0;
+        scale: 0.97;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .theme-toggle .icon {
         transition: none;
+    }
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation: none !important;
     }
 }

@@ -177,10 +177,71 @@ describe("/sign-in fast path", () => {
         expect(e.ASSETS.fetch).not.toHaveBeenCalled();
     });
 
+    it("exchanges a social OAuth verifier on /sign-in and redirects straight to /?arrive without serving assets", async () => {
+        const upstream = vi.fn(async () => {
+            const headers = new Headers({ "content-type": "application/json" });
+            headers.append(
+                "set-cookie",
+                "__Secure-neon-auth.session_token=fresh; Domain=neon.tech; Secure; SameSite=None; Path=/",
+            );
+            return new Response(JSON.stringify({ session: { id: "s1" }, user: { id: "u1" } }), { headers });
+        });
+        vi.stubGlobal("fetch", upstream);
+        const e = env();
+        const response = await worker.fetch(
+            get("?neon_auth_session_verifier=v1", "__Secure-neon-auth.session_challenge=chal"),
+            e,
+        );
+        expect(response.status).toBe(302);
+        expect(response.headers.get("location")).toBe("/?arrive");
+        expect(response.headers.get("set-cookie")).toContain("__Secure-neon-auth.session_token=fresh");
+        expect(response.headers.get("set-cookie")).toContain("SameSite=Lax");
+        expect(e.ASSETS.fetch).not.toHaveBeenCalled();
+    });
+
+    it("exchanges a verifier and continues app OAuth on /sign-in without serving assets", async () => {
+        const upstream = vi.fn(async (input: URL | RequestInfo) => {
+            const target = String(input);
+            if (target.includes("/get-session")) {
+                const headers = new Headers({ "content-type": "application/json" });
+                headers.append("set-cookie", "__Secure-neon-auth.session_token=fresh; Path=/; SameSite=None");
+                return new Response(JSON.stringify({ session: { id: "s1" }, user: { id: "u1" } }), { headers });
+            }
+            return json({ url: "http://127.0.0.1:61900/callback?code=x" });
+        });
+        vi.stubGlobal("fetch", upstream);
+        const e = env();
+        const response = await worker.fetch(
+            get(`?${query}&neon_auth_session_verifier=v1`, "__Secure-neon-auth.session_challenge=chal"),
+            e,
+        );
+        expect(response.status).toBe(302);
+        expect(response.headers.get("location")).toBe("http://127.0.0.1:61900/callback?code=x");
+        expect(response.headers.get("set-cookie")).toContain("__Secure-neon-auth.session_token=fresh");
+        expect(upstream).toHaveBeenCalledTimes(2);
+        expect(e.ASSETS.fetch).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ["no query", ""],
+        ["no sig", "?client_id=c1"],
+    ])(
+        "redirects a signed-in direct /sign-in visit (%s) straight to / without serving assets",
+        async (_name, search) => {
+            const upstream = vi.fn(async () => json({ session: { id: "s1" }, user: { id: "u1" } }));
+            vi.stubGlobal("fetch", upstream);
+            const e = env();
+            const response = await worker.fetch(get(search, COOKIE), e);
+            expect(response.status).toBe(302);
+            expect(response.headers.get("location")).toBe("/");
+            expect(upstream).toHaveBeenCalledTimes(1);
+            expect(e.ASSETS.fetch).not.toHaveBeenCalled();
+        },
+    );
+
     it.each([
         ["no cookie", `?${query}`, undefined],
-        ["no query", "", COOKIE],
-        ["no sig", "?client_id=c1", COOKIE],
+        ["only a session challenge cookie", `?${query}`, "__Secure-neon-auth.session_challenge=chal"],
         ["prompt=login", `?${query}&prompt=login`, COOKIE],
         ["prompt=create", `?${query}&prompt=create`, COOKIE],
     ])("serves the page with %s and makes no upstream call", async (_name, search, cookie) => {

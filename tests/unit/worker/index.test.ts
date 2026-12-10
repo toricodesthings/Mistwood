@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeEnv, ORIGIN } from "../../support/worker";
 
@@ -19,7 +20,7 @@ vi.mock("../../../worker/auth-proxy", () => ({
 vi.mock("../../../worker/delete", () => ({ deleteAccount: mocks.deleteAccount }));
 vi.mock("../../../worker/revoke", () => ({ revokeApps: mocks.revokeApps }));
 
-const { default: worker } = await import("../../../worker/index");
+const { default: worker, ACCOUNT_PATHS } = await import("../../../worker/index");
 
 const COOKIE = "__Secure-neon-auth.session_token=abc";
 const page = new Response("page");
@@ -134,6 +135,22 @@ describe("signed-out redirects", () => {
 
     it.each(["/privacy", "/assets/app.js", "/account"])("serves %s from assets without redirecting", async (path) => {
         expect((await call(path)).res).toBe(page);
+    });
+
+    it("sends a cookie-less /devices to /sign-in", async () => {
+        const { res, env: e } = await call("/devices");
+        expect(res.status).toBe(302);
+        expect(res.headers.get("location")).toBe("/sign-in");
+        expect(e.ASSETS.fetch).not.toHaveBeenCalled();
+    });
+
+    it("lists every ACCOUNT_PATHS entry in wrangler.jsonc run_worker_first", () => {
+        const raw = readFileSync(new URL("../../../wrangler.jsonc", import.meta.url), "utf8");
+        const block = raw.match(/"run_worker_first"\s*:\s*\[([\s\S]*?)\]/)?.[1] ?? "";
+        const configured = [...block.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+        for (const path of ACCOUNT_PATHS) {
+            expect(configured).toContain(path);
+        }
     });
 
     it("passes the original request to assets", async () => {

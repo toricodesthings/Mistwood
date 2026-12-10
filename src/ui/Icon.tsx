@@ -14,7 +14,12 @@ export type IconName =
     | "close"
     | "chevron"
     | "user"
-    | "apps";
+    | "apps"
+    | "help"
+    | "terms"
+    | "privacy"
+    | "compass"
+    | "signout";
 
 function paths(name: IconName): JSX.Element {
     switch (name) {
@@ -70,6 +75,8 @@ function paths(name: IconName): JSX.Element {
                     <path d="M12 7.5v5.5M12 16.5h.01" />
                 </>
             );
+        case "signout":
+            return <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4m7 14 5-5-5-5m5 5H9" />;
         case "back":
             return <path d="m15 18-6-6 6-6" />;
         case "check":
@@ -92,6 +99,34 @@ function paths(name: IconName): JSX.Element {
                     <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8" />
                     <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8" />
                     <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8" />
+                </>
+            );
+        case "help":
+            return (
+                <>
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.8M12 17h.01" />
+                </>
+            );
+        case "terms":
+            return (
+                <>
+                    <path d="M14 3H7.5A2.5 2.5 0 0 0 5 5.5v13A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V8z" />
+                    <path d="M14 3v5h5M9 13h6M9 16.5h4" />
+                </>
+            );
+        case "compass":
+            return (
+                <>
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="m15.5 8.5-2 5-5 2 2-5z" />
+                </>
+            );
+        case "privacy":
+            return (
+                <>
+                    <path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z" />
+                    <circle cx="12" cy="12" r="3" />
                 </>
             );
     }

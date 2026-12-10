@@ -7,11 +7,22 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 ### Added
 
 - A light/dark switch on the sign-in page, with a soft reveal when you flip it.
+- After you sign in, the wood walks you home to your account.
+- Help, Terms and Privacy now open right inside your account.
 
 ### Changed
 
 - Buttons and rows now show a clear hover state, and provider icons glow on hover.
 - Pages and the wood settle in faster on load.
+- The wood now opens as if you just walked in: the near trees draw closer and the light comes up.
+- The wood's opening now waits until the page has loaded, then plays smoothly.
+- Your account now has its own pages in a side bar, or a dock at the bottom on phones.
+- Sign out now sits at the bottom of the side bar, and deleting your account is at the end of Profile.
+- Account navigation, card steps, and removed rows now transition smoothly without extra dependencies.
+
+### Fixed
+
+- Signing in with Google or GitHub no longer flashes the sign-in screen and its entrance animations before moving on.
 
 ## [1.0.1] - 2026-12-09
 

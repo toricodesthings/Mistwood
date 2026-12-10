@@ -5,6 +5,8 @@ import type { Env } from "./env";
 export const AUTH_PROXY_PREFIX = "/api/auth/";
 export const NO_STORE = { "cache-control": "no-store", "x-content-type-options": "nosniff" };
 const NEON_COOKIE_PREFIX = "__Secure-neon-auth.";
+const SESSION_TOKEN_COOKIE = `${NEON_COOKIE_PREFIX}session_token=`;
+const VERIFIER_PARAM = "neon_auth_session_verifier";
 const MAX_BODY_BYTES = 16_384;
 const REQUEST_HEADERS = ["authorization", "content-type", "referer", "user-agent"];
 const RESPONSE_HEADERS = ["content-type", "location", "x-neon-ret-request-id"];
@@ -127,7 +129,7 @@ export async function proxyAuth(request: Request, env: Env, url: URL): Promise<R
         path === "get-session" &&
         neonCookies(request).length === 0 &&
         !request.headers.get("authorization") &&
-        !url.searchParams.has("neon_auth_session_verifier")
+        !url.searchParams.has(VERIFIER_PARAM)
     ) {
         return Response.json(null, { headers: NO_STORE });
     }
@@ -154,17 +156,57 @@ export async function proxyAuth(request: Request, env: Env, url: URL): Promise<R
     return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers });
 }
 
-// A returning person is sent straight back to the app: one upstream call, no page.
-// Any other outcome returns undefined and the page handles it.
-export async function continueSignIn(request: Request, env: Env, url: URL): Promise<Response | undefined> {
-    const query = url.search.slice(1);
-    if (!canContinue(url.searchParams) || neonCookies(request).length === 0) return undefined;
-    const limit = await env.AUTH_LIMITER?.limit({ key: request.headers.get("cf-connecting-ip") ?? "unknown" });
-    if (limit && !limit.success) return undefined;
+function hasSessionToken(request: Request): boolean {
+    return neonCookies(request).some((cookie) => cookie.startsWith(SESSION_TOKEN_COOKIE));
+}
 
-    const call = new Request(request.url, {
+// Preserves the remaining signed OAuth query byte-for-byte (URLSearchParams.toString would re-encode it).
+function stripQueryParam(search: string, name: string): string {
+    const raw = search.startsWith("?") ? search.slice(1) : search;
+    return raw
+        .split("&")
+        .filter((part) => {
+            if (!part) return false;
+            const eq = part.indexOf("=");
+            const key = eq === -1 ? part : part.slice(0, eq);
+            try {
+                return decodeURIComponent(key) !== name;
+            } catch {
+                return key !== name;
+            }
+        })
+        .join("&");
+}
+
+function mergeNeonCookies(existing: string[], setCookies: string[]): string[] {
+    const cookies = new Map<string, string>();
+    for (const pair of existing) {
+        const eq = pair.indexOf("=");
+        if (eq > 0) cookies.set(pair.slice(0, eq), pair);
+    }
+    for (const header of setCookies) {
+        const [pair = "", ...attrs] = header.split(";").map((part) => part.trim());
+        const eq = pair.indexOf("=");
+        if (eq <= 0) continue;
+        const name = pair.slice(0, eq);
+        if (!name.startsWith(NEON_COOKIE_PREFIX)) continue;
+        const cleared = !pair.slice(eq + 1) || attrs.some((attr) => /^max-age=(?:0|-\d+)$/i.test(attr));
+        if (cleared) cookies.delete(name);
+        else cookies.set(name, pair);
+    }
+    return [...cookies.values()];
+}
+
+async function continueOAuth(
+    env: Env,
+    url: URL,
+    cookieHeader: string,
+    query: string,
+    headers: Headers,
+): Promise<string | undefined> {
+    const call = new Request(url, {
         method: "POST",
-        headers: { cookie: request.headers.get("cookie") ?? "", "content-type": "application/json" },
+        headers: { cookie: cookieHeader, "content-type": "application/json" },
     });
     const upstream = await fetchNeonAuth(
         env,
@@ -177,7 +219,67 @@ export async function continueSignIn(request: Request, env: Env, url: URL): Prom
     if (!upstream?.ok) return undefined;
     const target = ((await upstream.json().catch(() => null)) as { url?: unknown } | null)?.url;
     if (typeof target !== "string") return undefined;
-    const headers = new Headers({ location: target, ...NO_STORE });
     appendCookies(headers, upstream);
+    return target;
+}
+
+// Finishes social OAuth callbacks and already-signed-in visits at the edge so /sign-in never flashes.
+// Any other outcome returns undefined and the page handles it.
+export async function continueSignIn(request: Request, env: Env, url: URL): Promise<Response | undefined> {
+    const verifier = url.searchParams.get(VERIFIER_PARAM);
+    const signedInCookie = hasSessionToken(request);
+    const hasSig = url.searchParams.has("sig");
+    const oauthReady = canContinue(url.searchParams);
+
+    if (!verifier && (!signedInCookie || (hasSig && !oauthReady))) return undefined;
+
+    const limit = await env.AUTH_LIMITER?.limit({ key: request.headers.get("cf-connecting-ip") ?? "unknown" });
+    if (limit && !limit.success) return undefined;
+
+    const headers = new Headers(NO_STORE);
+
+    if (verifier) {
+        const sessionRes = await fetchNeonAuth(
+            env,
+            request,
+            "get-session",
+            `?${VERIFIER_PARAM}=${encodeURIComponent(verifier)}`,
+            url.origin,
+        ).catch(() => undefined);
+        const user = sessionRes?.ok
+            ? ((await sessionRes.json().catch(() => null)) as { user?: unknown } | null)?.user
+            : undefined;
+        if (!sessionRes || !user) return undefined;
+        appendCookies(headers, sessionRes);
+        if (hasSig) {
+            const merged = mergeNeonCookies(neonCookies(request), sessionRes.headers.getSetCookie());
+            const target = await continueOAuth(
+                env,
+                url,
+                merged.join("; "),
+                stripQueryParam(url.search, VERIFIER_PARAM),
+                headers,
+            );
+            headers.set("location", target ?? "/");
+            return new Response(null, { status: 302, headers });
+        }
+        headers.set("location", "/?arrive");
+        return new Response(null, { status: 302, headers });
+    }
+
+    if (oauthReady) {
+        const target = await continueOAuth(env, url, request.headers.get("cookie") ?? "", url.search.slice(1), headers);
+        if (!target) return undefined;
+        headers.set("location", target);
+        return new Response(null, { status: 302, headers });
+    }
+
+    const sessionRes = await fetchNeonAuth(env, request, "get-session", "", url.origin).catch(() => undefined);
+    const user = sessionRes?.ok
+        ? ((await sessionRes.json().catch(() => null)) as { user?: unknown } | null)?.user
+        : undefined;
+    if (!sessionRes || !user) return undefined;
+    appendCookies(headers, sessionRes);
+    headers.set("location", "/");
     return new Response(null, { status: 302, headers });
 }

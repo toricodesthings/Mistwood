@@ -3,6 +3,8 @@
 const W = 1600;
 const H = 1000;
 const HORIZON = 600;
+// The world runs on past the frame's left edge, off screen until the walk home turns toward it.
+const WEST = 1200;
 
 export interface Branch {
     y: number;
@@ -168,10 +170,14 @@ function boughs(cx: number, cy: number, r: number, rand: () => number, lit: numb
     return `<g fill="var(--leaf-lit)" opacity=".5">${rim}</g><g fill="var(--leaf)">${body}</g><g style="fill:color-mix(in oklab, var(--leaf), var(--near) 55%)" opacity=".7">${core}</g><g class="frost" fill="var(--snow)" opacity=".42" filter="url(#blur2)">${frost}</g>`;
 }
 
-function ridge(rand: () => number, y: number, amp: number, step: number): string {
-    let d = `M0 ${H} L0 ${y}`;
-    for (let x = 0; x <= W + step; x += step) d += ` L${x} ${f(y - rand() * amp - Math.sin(x / 310) * amp * 0.6)}`;
-    return d + ` L${W} ${H}Z`;
+// One outline for the frame and the west, so they never overlap; the frame's points draw first and keep their seed.
+function ridge(rand: () => number, rw: () => number, y: number, amp: number, step: number): string {
+    const at = (r: () => number, x: number) => ` L${x} ${f(y - r() * amp - Math.sin(x / 310) * amp * 0.6)}`;
+    let d = "";
+    for (let x = 0; x <= W + step; x += step) d += at(rand, x);
+    let west = "";
+    for (let x = -WEST; x < 0; x += step) west += at(rw, x);
+    return `M${-WEST} ${H}${west}${d} L${W} ${H}Z`;
 }
 
 function trunk(
@@ -341,6 +347,7 @@ export function paint(c: Composition): string {
     // Optics extras draw from their own stream so the base layout matches the seed.
     const o = Boolean(c.optics);
     const ro = rng((c.seed ?? 7) + 999);
+    const rw = rng((c.seed ?? 7) + 555);
     const moonY = c.moon?.y ?? 170;
     const opticDefs = !o
         ? ""
@@ -412,10 +419,15 @@ export function paint(c: Composition): string {
                 : "";
         nearStars += `<g class="star tw" style="--delay:-${f(rand() * 8)}s;--dur:${f(6 + rand() * 5)}s" opacity="${f(haze(y))}"><circle cx="${f(x)}" cy="${f(y)}" r="${f(r * 5)}" fill="url(#starHalo)"/>${spikes}<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" style="fill:${tint}"/></g>`;
     }
+    for (let i = 0; i < 200; i++) {
+        const x = -WEST + rw() * WEST;
+        const y = rw() ** 1.3 * HORIZON * 0.8;
+        stars += `<circle class="${i % 5 ? "star" : "star tw"}" style="--delay:-${f(rw() * 6)}s;--dur:${f(5 + rw() * 4)}s" cx="${f(x)}" cy="${f(y)}" r="${f(0.35 + rw() * (i % 5 ? 0.35 : 0.7))}" fill="var(--star)" opacity="${f((0.4 + rw() * 0.45) * haze(y))}"/>`;
+    }
     const sky = pane(
         "sky",
         0.03,
-        `<rect width="${W}" height="${H}" fill="url(#sky)"/>${stars}
+        `<rect x="${-WEST}" width="${W + WEST}" height="${H}" fill="url(#sky)"/>${stars}
          <g class="moon"><circle cx="${moon.x}" cy="${moon.y}" r="${o ? 560 : 210}" fill="url(#${o ? "moonGlow" : "moonHalo"})"/><circle cx="${moon.x}" cy="${moon.y}" r="34" fill="var(--moon)"/>
          <circle cx="${moon.x - 9}" cy="${moon.y - 6}" r="8" fill="var(--moonlight)" opacity=".22"/><circle cx="${moon.x + 10}" cy="${moon.y + 9}" r="5" fill="var(--moonlight)" opacity=".18"/></g>
          <ellipse class="dawn-sun" cx="${moon.x}" cy="${HORIZON - 20}" rx="520" ry="200" fill="url(#moonHalo)"/>
@@ -427,11 +439,13 @@ export function paint(c: Composition): string {
     let farPines = "";
     for (let x = -20; x < W + 20; x += 9 + rand() * 12)
         farPines += pine(x, HORIZON - 30 + rand() * 30, 28 + rand() * 30, 12 + rand() * 8, rand, 0.16, lit);
+    for (let x = -WEST; x < -20; x += 9 + rw() * 12)
+        farPines += pine(x, HORIZON - 30 + rw() * 30, 28 + rw() * 30, 12 + rw() * 8, rw, 0.16, lit);
     const ridgeL = pane(
         "ridge",
         0.08,
-        `${o ? `<ellipse class="wrap" cx="${moon.x}" cy="${HORIZON - 110}" rx="520" ry="210" fill="url(#wrap)"/>` : ""}<path d="${ridge(rand, HORIZON - 120, 70, 40)}" fill="var(--ridge)" opacity=".75"/><g fill="url(#pineFar)">${farPines}</g>
-         <rect y="${HORIZON - 160}" width="${W}" height="220" fill="url(#haze)"/>`,
+        `${o ? `<ellipse class="wrap" cx="${moon.x}" cy="${HORIZON - 110}" rx="520" ry="210" fill="url(#wrap)"/>` : ""}<path d="${ridge(rand, rw, HORIZON - 120, 70, 40)}" fill="var(--ridge)" opacity=".75"/><g fill="url(#pineFar)">${farPines}</g>
+         <rect x="${-WEST}" y="${HORIZON - 160}" width="${W + WEST}" height="220" fill="url(#haze)"/>`,
     );
 
     const home = c.cottage;
@@ -451,6 +465,21 @@ export function paint(c: Composition): string {
         if (home && Math.abs(x - home.x) < 40 * (home.s ?? 1)) continue;
         brush += `<ellipse cx="${f(x)}" cy="${f(HORIZON + 84 + rand() * 10)}" rx="${f(16 + rand() * 22)}" ry="${f(8 + rand() * 12)}"/>`;
     }
+    for (let x = -WEST; x < -50; x += 22 + rw() * 30) {
+        const h = 90 + rw() * 110;
+        backPines += pine(x, HORIZON + 40 + rw() * 20, h, h * (0.32 + rw() * 0.1), rw, 0.24, lit);
+    }
+    for (let x = -WEST; x < -80; x += 40 + rw() * 60) {
+        const h = 170 + rw() * 190;
+        midPines += pine(x, HORIZON + 78 + rw() * 30, h, h * (0.3 + rw() * 0.1), rw, 0.42, lit);
+    }
+    for (let x = -WEST; x < -40; x += 14 + rw() * 18)
+        brush += `<ellipse cx="${f(x)}" cy="${f(HORIZON + 84 + rw() * 10)}" rx="${f(16 + rw() * 22)}" ry="${f(8 + rw() * 12)}"/>`;
+    // The floor's own edge, the west's included, and the ground the midwood stands on just below it.
+    const westEdge = `M${-WEST} ${HORIZON + 68} C${-800} ${HORIZON + 78} ${-400} ${HORIZON + 64} 0 ${HORIZON + 70}`;
+    const edge = `${westEdge} C400 ${HORIZON + 50} 1200 ${HORIZON + 90} ${W} ${HORIZON + 60}`;
+    // Hidden under the floor from the opening view; the walk home draws the floor down past it.
+    const ground = `<path d="${edge} V${HORIZON + 180} H${-WEST}Z" transform="translate(0 4)" fill="var(--floor-far)"/>`;
     const foot = H - 115;
     const beams = (c.beams ?? [0.42, 0.55]).map((bx, i) => {
         const x = bx * W;
@@ -486,7 +515,7 @@ export function paint(c: Composition): string {
     const midL = pane(
         "midwood",
         0.2,
-        `<g fill="url(#pineFar)" opacity=".9">${backPines}</g><rect y="${HORIZON - 40}" width="${W}" height="180" fill="url(#haze)"/>${wrapMid}<g fill="url(#pineMid)">${midPines}</g><g fill="var(--mid)">${brush}</g>${hearthWrap}${home ? (o ? cottageLit(home) : cottage(home)) : ""}<rect y="${HORIZON - 60}" width="${W}" height="200" fill="url(#haze)"/>`,
+        `<g fill="url(#pineFar)" opacity=".9">${backPines}</g><rect x="${-WEST}" y="${HORIZON - 40}" width="${W + WEST}" height="180" fill="url(#haze)"/>${wrapMid}${ground}<g fill="url(#pineMid)">${midPines}</g><g fill="var(--mid)">${brush}</g>${hearthWrap}${home ? (o ? cottageLit(home) : cottage(home)) : ""}<rect x="${-WEST}" y="${HORIZON - 60}" width="${W + WEST}" height="200" fill="url(#haze)"/>`,
         "",
         puffs,
     );
@@ -502,13 +531,13 @@ export function paint(c: Composition): string {
         const [cx, hw] = pathAt(y);
         return Math.abs(x - cx) > hw + pad;
     };
-    const tuft = (x: number, y: number, s: number): string => {
+    const tuft = (x: number, y: number, s: number, r = rand): string => {
         let g = "";
-        const n = 5 + Math.floor(rand() * 4);
+        const n = 5 + Math.floor(r() * 4);
         for (let i = 0; i < n; i++) {
             const bx = x + (i - n / 2) * 2.6 * s;
-            const len = (12 + rand() * 22) * s;
-            const lean = (i - n / 2) * 3.2 * s + (rand() - 0.5) * 8 * s;
+            const len = (12 + r() * 22) * s;
+            const lean = (i - n / 2) * 3.2 * s + (r() - 0.5) * 8 * s;
             const bw = 1.1 * s;
             g += `<path d="M${f(bx - bw)} ${f(y)}Q${f(bx + lean * 0.2)} ${f(y - len * 0.6)} ${f(bx + lean)} ${f(y - len)}Q${f(bx + lean * 0.3 + bw)} ${f(y - len * 0.5)} ${f(bx + bw)} ${f(y)}Z"/>`;
         }
@@ -673,11 +702,25 @@ export function paint(c: Composition): string {
                 );
             }
     }
+    for (let i = 0; i < 70; i++) {
+        const y = HORIZON + 110 + rw() ** 0.7 * (H - HORIZON - 100);
+        const s = 0.45 + Math.max(0, (y - HORIZON - 72) / (H - HORIZON - 72)) * 1.25;
+        grass += tuft(-WEST + rw() * (WEST - 40 * s), y, s, rw);
+    }
+    for (let i = 0; i < 4; i++) {
+        const y = HORIZON + 150 + rw() * 220;
+        stones += stone(-WEST + rw() * (WEST - 40), y, 6 + (y - HORIZON) * 0.05 * (0.5 + rw()));
+    }
+    for (let i = 0; i < 12; i++) {
+        const y = HORIZON + 90 + rw() * (H - HORIZON - 90);
+        const rx = 60 + (y - HORIZON) * 0.6 * (0.6 + rw() * 0.6);
+        drifts += `<ellipse cx="${f(-WEST + rw() * (WEST - rx))}" cy="${f(y)}" rx="${f(rx)}" ry="${f(rx * 0.14)}" fill="url(#drift)"/>`;
+    }
     let seam = "";
     let cast = "";
     let dapple = "";
     if (o) {
-        const floorTop = `M0 ${HORIZON + 70} C400 ${HORIZON + 50} 1200 ${HORIZON + 90} ${W} ${HORIZON + 60} V${HORIZON + 140} H0Z`;
+        const floorTop = `${edge} V${HORIZON + 140} H${-WEST}Z`;
         seam = `<path d="${floorTop}" transform="translate(0 -16)" fill="var(--floor-far)" opacity=".5" filter="url(#soft)"/><g fill="var(--fog)" opacity=".16" filter="url(#soft)">${Array.from({ length: 6 }, () => `<ellipse cx="${f(ro() * W)}" cy="${f(HORIZON + 66 + ro() * 30)}" rx="${f(180 + ro() * 220)}" ry="${f(10 + ro() * 8)}"/>`).join("")}</g>`;
         const shadow = (sx: number, sy: number, len: number, wd: number) =>
             `<polygon points="${f(sx - wd)},${f(sy)} ${f(sx + wd)},${f(sy)} ${f(sx - lit * len + wd * 2.2)},${f(sy + len * 0.32)} ${f(sx - lit * len - wd * 2.2)},${f(sy + len * 0.32)}"/>`;
@@ -700,7 +743,7 @@ export function paint(c: Composition): string {
     const floorL = pane(
         "floor",
         0.35,
-        `<path d="M0 ${HORIZON + 70} C400 ${HORIZON + 50} 1200 ${HORIZON + 90} ${W} ${HORIZON + 60} V${H} H0Z" fill="url(#floorGrad)"/>
+        `<path d="${edge} V${H} H${-WEST}Z" fill="url(#floorGrad)"/>
          ${seam}<path d="M${f(fx - 260)} ${H} C${f(fx - 120)} ${H - 150} ${f(tx - 40)} ${HORIZON + 130} ${f(tx - 6)} ${HORIZON + 72} L${f(tx + 6)} ${HORIZON + 72} C${f(tx + 50)} ${HORIZON + 130} ${f(fx + 140)} ${H - 150} ${f(fx + 260)} ${H}Z" fill="url(#pathFade)" opacity=".9"/>
          ${cast}${dapple}${beams.join("")}<g filter="url(#blur6)">${drifts}</g>${pond}${stones}<g fill="url(#pineMid)">${saplings}</g><g fill="url(#blade)">${grass}</g>`,
         pondDefs,
@@ -730,12 +773,13 @@ export function paint(c: Composition): string {
         dy: number,
         blur: number,
         op: number,
+        west = 0,
     ) =>
-        `<div class="layer motes ${cls}" style="--d:${d}">${Array.from({ length: count }, (_, i) => {
+        `<div class="layer motes ${cls}" style="--d:${d}">${Array.from({ length: count + west }, (_, i) => {
             const r = rng(seed + i);
-            return `<span style="left:${f(r() * 100)}%;top:${f(top + r() * span)}%;--dur:${f(14 + r() * 12)}s;--delay:-${f(r() * 20)}s;--dx:${f((r() - 0.5) * dy * 1.5)}px;--dy:${-dy}px;--s:${f(s0 + r() * (s1 - s0))};--b:${f(blur * (0.6 + r() * 0.8))}px;--o:${op}"></span>`;
+            return `<span style="left:${f(r() * 100 - (i < count ? 0 : 100))}%;top:${f(top + r() * span)}%;--dur:${f(14 + r() * 12)}s;--delay:-${f(r() * 20)}s;--dx:${f((r() - 0.5) * dy * 1.5)}px;--dy:${-dy}px;--s:${f(s0 + r() * (s1 - s0))};--b:${f(blur * (0.6 + r() * 0.8))}px;--o:${op}"></span>`;
         }).join("")}</div>`;
-    const motesFar = motes("far", 0.22, n, 300, [50, 14], [0.3, 0.55], 14, 0, 0.55);
+    const motesFar = motes("far", 0.22, n, 300, [50, 14], [0.3, 0.55], 14, 0, 0.55, n);
     const motesMid = motes("mid", 0.38, n, 100, [55, 36], [0.7, 1.2], 40, 0, 0.85);
     const motesNear = motes("near", 0.8, Math.ceil(n / 4), 500, [25, 65], [2, 3.2], 90, 2.2, 0.6);
     const flakes = (

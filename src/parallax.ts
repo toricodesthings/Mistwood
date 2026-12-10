@@ -2,9 +2,12 @@ export const approach = (from: number, to: number, dt: number): number => to + (
 
 // Top-level subscription rather than useEffect: eases each wood layer toward the pointer, one rAF loop while it moves.
 export function parallax(): void {
-    const layers = [...document.querySelectorAll<HTMLElement>(".wood .layer")].map(
-        (el) => [el.style, Number(el.style.getPropertyValue("--d"))] as const,
-    );
+    // Gathered as each glide starts: the account's props join the wood after sign-in.
+    const gather = () =>
+        [...document.querySelectorAll<HTMLElement>(".wood .layer")].map(
+            (el) => [el.style, Number(el.style.getPropertyValue("--d"))] as const,
+        );
+    let layers = gather();
     let x = 0;
     let y = 0;
     let tx = 0;
@@ -26,6 +29,7 @@ export function parallax(): void {
             tx = (event.clientX / innerWidth) * 2 - 1;
             ty = (event.clientY / innerHeight) * 2 - 1;
             if (frame) return;
+            layers = gather();
             last = performance.now();
             frame = requestAnimationFrame(tick);
         },

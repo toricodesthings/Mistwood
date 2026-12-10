@@ -6,6 +6,8 @@ import { COMPOSITION, paint } from "./src/wood.ts";
 const scene = paint(COMPOSITION);
 
 export default defineConfig({
+    // Keep preact-iso unbundled in dev so it shares Preact's hook instance.
+    optimizeDeps: { exclude: ["preact-iso"] },
     plugins: [
         preact(),
         cloudflare(),

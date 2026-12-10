@@ -3,6 +3,18 @@ import { deleteAccount } from "./delete";
 import { revokeApps } from "./revoke";
 import type { Env } from "./env";
 
+export const ACCOUNT_PATHS = [
+    "/",
+    "/ways",
+    "/devices",
+    "/apps",
+    "/help",
+    "/about/terms",
+    "/about/privacy",
+    "/more",
+    "/delete",
+] as const;
+
 export default {
     async fetch(request: Request, env: Env): Promise<Response> {
         const url = new URL(request.url);
@@ -19,7 +31,7 @@ export default {
         }
 
         if (
-            (url.pathname === "/" || url.pathname === "/allow") &&
+            ((ACCOUNT_PATHS as readonly string[]).includes(url.pathname) || url.pathname === "/allow") &&
             request.method === "GET" &&
             neonCookies(request).length === 0 &&
             !url.searchParams.has("neon_auth_session_verifier")

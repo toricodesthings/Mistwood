@@ -430,7 +430,6 @@ describe("continueSignIn", () => {
     });
 
     it.each([
-        ["the request is not signed", "?client_id=c"],
         ["the app asked for a fresh sign-in", "?sig=abc&prompt=login"],
         ["the app asked to create an account", "?sig=abc&prompt=create"],
         ["login is among several prompts", "?sig=abc&prompt=select_account%20login"],
@@ -445,9 +444,141 @@ describe("continueSignIn", () => {
         expect((await visit(`?sig=abc&prompt=${prompt}`))?.status).toBe(302);
     });
 
-    it("leaves the page alone when there is no Neon cookie", async () => {
+    it("leaves the page alone when there is no Neon session cookie", async () => {
         const mock = oauth();
         expect(await visit("?sig=abc", { cookie: "theme=dark" })).toBeUndefined();
+        expect(await visit("?sig=abc", { cookie: "__Secure-neon-auth.session_challenge=chal" })).toBeUndefined();
+        expect(mock).not.toHaveBeenCalled();
+    });
+
+    it("redirects an already-signed-in direct /sign-in visit straight to /", async () => {
+        const mock = routeFetch({
+            [`${NEON}/get-session`]: () =>
+                new Response(JSON.stringify({ user: { id: "u1" }, session: { id: "s1" } }), {
+                    headers: setCookies("__Secure-neon-auth.session_token=refreshed; Domain=neon.tech; SameSite=None"),
+                }),
+        });
+        const res = await visit("");
+        expect(res?.status).toBe(302);
+        expect(res?.headers.get("location")).toBe("/");
+        expect(res?.headers.get("cache-control")).toBe("no-store");
+        expect(res?.headers.getSetCookie()).toEqual([
+            "__Secure-neon-auth.session_token=refreshed; Secure; SameSite=Lax",
+        ]);
+        expect(sent(mock).url).toBe(`${NEON}/get-session`);
+    });
+
+    it("leaves a direct /sign-in visit alone when the session cookie is expired or Neon fails", async () => {
+        routeFetch({ [`${NEON}/get-session`]: () => json(null) });
+        expect(await visit("")).toBeUndefined();
+        routeFetch({ [`${NEON}/get-session`]: () => json({}, 401) });
+        expect(await visit("?client_id=c")).toBeUndefined();
+        routeFetch({ [`${NEON}/get-session`]: () => Promise.reject(new TypeError("down")) });
+        expect(await visit("")).toBeUndefined();
+    });
+
+    it("exchanges a social OAuth verifier on direct /sign-in and redirects to /?arrive with first-party cookies", async () => {
+        const mock = routeFetch({
+            [`${NEON}/get-session`]: () =>
+                new Response(JSON.stringify({ user: { id: "u1" }, session: { id: "s1" } }), {
+                    headers: setCookies(
+                        "__Secure-neon-auth.session_token=fresh; Path=/; Domain=neon.tech; HttpOnly; SameSite=None",
+                        "__Secure-neon-auth.session_challenge=; Path=/; Max-Age=0",
+                    ),
+                }),
+        });
+        const res = await visit("?neon_auth_session_verifier=tok%2B1", {
+            cookie: "__Secure-neon-auth.session_challenge=chal",
+        });
+        expect(res?.status).toBe(302);
+        expect(res?.headers.get("location")).toBe("/?arrive");
+        expect(res?.headers.get("cache-control")).toBe("no-store");
+        expect(res?.headers.getSetCookie()).toEqual([
+            "__Secure-neon-auth.session_token=fresh; Path=/; HttpOnly; Secure; SameSite=Lax",
+            "__Secure-neon-auth.session_challenge=; Path=/; Max-Age=0; Secure; SameSite=Lax",
+        ]);
+        const { url: calledUrl, headers } = sent(mock);
+        expect(calledUrl).toBe(`${NEON}/get-session?neon_auth_session_verifier=tok%2B1`);
+        expect(headers.get("cookie")).toBe("__Secure-neon-auth.session_challenge=chal");
+    });
+
+    it("exchanges a verifier and continues app OAuth with the signed query preserved byte-for-byte", async () => {
+        const mock = routeFetch({
+            [`${NEON}/get-session`]: () =>
+                new Response(JSON.stringify({ user: { id: "u1" }, session: { id: "s1" } }), {
+                    headers: setCookies(
+                        "__Secure-neon-auth.session_token=fresh; Path=/; Domain=neon.tech; SameSite=None",
+                        "__Secure-neon-auth.session_challenge=; Path=/; Max-Age=0",
+                    ),
+                }),
+            [`${NEON}/oauth2/continue`]: () =>
+                new Response(JSON.stringify({ url: "https://app.test/cb?code=1" }), {
+                    headers: setCookies("__Secure-neon-auth.session_data=d1; Domain=neon.tech; SameSite=None"),
+                }),
+        });
+        const signed = "client_id=c&scope=openid+email&sig=abc%2B&state=s";
+        const res = await visit(`?${signed}&neon_auth_session_verifier=v1`, {
+            cookie: "__Secure-neon-auth.session_challenge=chal",
+        });
+        expect(res?.status).toBe(302);
+        expect(res?.headers.get("location")).toBe("https://app.test/cb?code=1");
+        expect(res?.headers.getSetCookie()).toEqual([
+            "__Secure-neon-auth.session_token=fresh; Path=/; Secure; SameSite=Lax",
+            "__Secure-neon-auth.session_challenge=; Path=/; Max-Age=0; Secure; SameSite=Lax",
+            "__Secure-neon-auth.session_data=d1; Secure; SameSite=Lax",
+        ]);
+        const second = sent(mock, 1);
+        expect(second.url).toBe(`${NEON}/oauth2/continue`);
+        expect(second.headers.get("cookie")).toBe("__Secure-neon-auth.session_token=fresh");
+        expect(JSON.parse(new TextDecoder().decode(second.init.body as ArrayBuffer))).toEqual({
+            selected: true,
+            oauth_query: signed,
+        });
+    });
+
+    it("continues app OAuth after a fresh social sign-in even when prompt=login was requested", async () => {
+        routeFetch({
+            [`${NEON}/get-session`]: () =>
+                new Response(JSON.stringify({ user: { id: "u1" }, session: { id: "s1" } }), {
+                    headers: setCookies("__Secure-neon-auth.session_token=fresh; Path=/"),
+                }),
+            [`${NEON}/oauth2/continue`]: () => json({ url: "https://app.test/cb?code=2" }),
+        });
+        const res = await visit("?sig=abc&prompt=login&neon_auth_session_verifier=v1", {
+            cookie: "__Secure-neon-auth.session_challenge=chal",
+        });
+        expect(res?.status).toBe(302);
+        expect(res?.headers.get("location")).toBe("https://app.test/cb?code=2");
+    });
+
+    it("falls back to / and keeps exchanged cookies when oauth2/continue fails after verifier exchange", async () => {
+        routeFetch({
+            [`${NEON}/get-session`]: () =>
+                new Response(JSON.stringify({ user: { id: "u1" }, session: { id: "s1" } }), {
+                    headers: setCookies("__Secure-neon-auth.session_token=fresh; Path=/"),
+                }),
+            [`${NEON}/oauth2/continue`]: () => json({ message: "expired" }, 400),
+        });
+        const res = await visit("?sig=abc&neon_auth_session_verifier=v1", {
+            cookie: "__Secure-neon-auth.session_challenge=chal",
+        });
+        expect(res?.status).toBe(302);
+        expect(res?.headers.get("location")).toBe("/");
+        expect(res?.headers.getSetCookie()).toEqual([
+            "__Secure-neon-auth.session_token=fresh; Path=/; Secure; SameSite=Lax",
+        ]);
+    });
+
+    it("leaves the page alone when a verifier is rejected, empty, or rate limited", async () => {
+        routeFetch({ [`${NEON}/get-session`]: () => json(null) });
+        expect(await visit("?neon_auth_session_verifier=bad", {})).toBeUndefined();
+        routeFetch({ [`${NEON}/get-session`]: () => json({}, 401) });
+        expect(await visit("?neon_auth_session_verifier=bad", {})).toBeUndefined();
+
+        const mock = routeFetch({});
+        expect(await visit("?neon_auth_session_verifier=", {})).toBeUndefined();
+        const u = url("?neon_auth_session_verifier=v1");
+        expect(await continueSignIn(new Request(u), makeEnv({ AUTH_LIMITER: limiter(false) }), u)).toBeUndefined();
         expect(mock).not.toHaveBeenCalled();
     });
 
