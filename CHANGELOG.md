@@ -4,6 +4,8 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-10
+
 - Connected apps always lists Cadence: connect it, or try it in one tap if you haven't yet.
 - Buttons are one size everywhere, so Connect, Sign out and Disconnect match the rest.
 
