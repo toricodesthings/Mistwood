@@ -8,6 +8,13 @@
             "when": 1796877751643,
             "tag": "0000_profile_picture",
             "breakpoints": true
+        },
+        {
+            "idx": 1,
+            "version": "7",
+            "when": 1796883329565,
+            "tag": "0001_revoke_oauth_tokens",
+            "breakpoints": true
         }
     ]
 }

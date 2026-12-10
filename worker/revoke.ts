@@ -1,5 +1,7 @@
+import { sql } from "drizzle-orm";
 import { APPS, type MistwoodApp } from "../src/apps";
 import { NO_STORE, sessionUser, tooManyTries } from "./auth-proxy";
+import { db } from "./db/client";
 import type { Env } from "./env";
 
 const REVOKE_TIMEOUT_MS = 5_000;
@@ -53,7 +55,19 @@ async function revokeApp(env: Env, app: MistwoodApp, sub: string, reason: Revoke
     }
 }
 
+// Ends the tokens at the issuer: a stolen refresh token stops working even if the app never checks with its own backend.
+async function revokeTokens(databaseUrl: string, sub: string, clientIds: string[]): Promise<boolean> {
+    try {
+        await db(databaseUrl).execute(sql`select public.revoke_oauth_tokens(${sub}::uuid, ${clientIds}::text[])`);
+        return true;
+    } catch (err) {
+        console.warn({ event: "revoke_tokens_error", message: err instanceof Error ? err.message : String(err) });
+        return false;
+    }
+}
+
 export async function revokeApps(request: Request, env: Env): Promise<Response> {
+    if (!env.DATABASE_URL) return new Response(null, { status: 503, headers: NO_STORE });
     const origin = new URL(request.url).origin;
     if (request.headers.get("origin") !== origin) {
         return new Response(null, { status: 403, headers: NO_STORE });
@@ -76,6 +90,15 @@ export async function revokeApps(request: Request, env: Env): Promise<Response> 
 
     const targets = appId ? APPS.filter((app) => app.id === appId && app.eraseUrl) : APPS.filter((app) => app.eraseUrl);
 
-    const results = await Promise.all(targets.map((app) => revokeApp(env, app, user.id!, reason)));
-    return Response.json({ results }, { status: results.every((r) => r.ok) ? 200 : 502, headers: NO_STORE });
+    // An app outside the registry is listed under its client ID, so that ID is what it holds tokens under.
+    const clientIds = appId
+        ? (APPS.find((app) => app.id === appId)?.clientIds ?? [appId])
+        : APPS.flatMap((app) => app.clientIds);
+
+    const [tokensEnded, results] = await Promise.all([
+        revokeTokens(env.DATABASE_URL, user.id, clientIds),
+        Promise.all(targets.map((app) => revokeApp(env, app, user.id!, reason))),
+    ]);
+    const ok = tokensEnded && results.every((r) => r.ok);
+    return Response.json({ results }, { status: ok ? 200 : 502, headers: NO_STORE });
 }

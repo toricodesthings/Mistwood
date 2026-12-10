@@ -19,7 +19,7 @@ Shared account for the app family (Cadence, Wisp, Mixlog, …) — Preact site (
 
 ## Gotchas
 
-- **Layout:** `src/` is `accounts.mistwood.link`; `worker/` proxies Neon Auth and handles deletion, app revocation and profile pictures (`DATABASE_URL`; Drizzle schema in `worker/db/`, migrations in `drizzle/` via `pnpm db:*`); `scripts/` holds Neon setup, sign-in check, and the one-way Cadence import (only writer to `neon_auth`).
+- **Layout:** `src/` is `accounts.mistwood.link`; `worker/` proxies Neon Auth and handles deletion, app revocation and profile pictures (`DATABASE_URL`; Drizzle schema in `worker/db/`, migrations in `drizzle/` via `pnpm db:*`); `scripts/` holds Neon setup, sign-in check, and the one-way Cadence import (only writer to `neon_auth`; the worker only calls `revoke_oauth_tokens`, a narrow definer function in `drizzle/`).
 - **Scene & design:** the scene is `src/wood.ts` (with account props in `src/world.ts` and the post-sign-in walk in `src/walk.ts`), painted into `index.html` at build by the `wood` hook in `vite.config.ts`; design work starts in `developer-docs/design/` (see its `AGENTS.md`).
 - **Secrets:** never in repo, logs, or client bundle; use `wrangler secret`, `.dev.vars`, or env vars.
 - **Skills & siblings:** `tori-design`, `tori-review`, `tori-repo` symlink to `../Toris Design`. `../Cadence` and `../Wisp` are read-only references.

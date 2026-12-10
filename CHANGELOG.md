@@ -4,6 +4,8 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+- Disconnecting an app or signing out now ends that app's access more completely.
+
 ## [1.2.1] - 2026-12-10
 
 - Connected apps always lists Cadence: connect it, or try it in one tap if you haven't yet.

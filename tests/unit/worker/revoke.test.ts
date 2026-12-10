@@ -1,20 +1,32 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Env } from "../../../worker/env";
-import { eraseUrlFor, revokeApps, secretFor } from "../../../worker/revoke";
-import { COOKIE, NEON, ORIGIN, json, limiter, makeEnv, post, routeFetch } from "../../support/worker";
+import { COOKIE, NEON, ORIGIN, json, limiter, makeEnv as baseEnv, post, routeFetch } from "../../support/worker";
 import { APPS } from "../../fixtures/apps";
 
 vi.mock("../../../src/apps", async () => ({ APPS: (await import("../../fixtures/apps")).APPS }));
+const execute = vi.fn();
+vi.mock("../../../worker/db/client", () => ({ db: () => ({ execute }) }));
+const { eraseUrlFor, revokeApps, secretFor } = await import("../../../worker/revoke");
+
+const makeEnv = (overrides: Record<string, unknown> = {}) => baseEnv({ DATABASE_URL: "postgres://db", ...overrides });
+const revokedClients = () => {
+    const query = execute.mock.calls[0][0] as { queryChunks: unknown[] };
+    return query.queryChunks.filter(Array.isArray).find((chunk) => chunk.every((v) => typeof v === "string"));
+};
 
 const [alpha, , quiet] = APPS;
 const SESSION = `${NEON}/get-session`;
 const results = async (res: Response) => ((await res.json()) as { results: unknown[] }).results;
 const warn = vi.spyOn(console, "warn");
 
-beforeEach(() => warn.mockImplementation(() => {}));
+beforeEach(() => {
+    warn.mockImplementation(() => {});
+    execute.mockResolvedValue({ rows: [] });
+});
 afterEach(() => {
     vi.unstubAllGlobals();
     warn.mockReset();
+    execute.mockReset();
 });
 
 const ok = () => new Response(null, { status: 204 });
@@ -210,6 +222,45 @@ describe("revokeApps: failures", () => {
         expect(await results(res)).toEqual([{ app: "alpha", ok: false, status: "missing_config" }]);
         expect(urls(mock)).toEqual([SESSION]);
         expect(warn).toHaveBeenCalledWith({ event: "revoke_skipped", app: "alpha", hasUrl: true, hasSecret: false });
+    });
+});
+
+describe("revokeApps: tokens at the issuer", () => {
+    it("answers 503 without a database, before touching anything", async () => {
+        const mock = routeFetch({});
+        const res = await revoke({}, makeEnv({ DATABASE_URL: undefined }));
+        expect(res.status).toBe(503);
+        expect(mock).not.toHaveBeenCalled();
+        expect(execute).not.toHaveBeenCalled();
+    });
+
+    it("ends only the named app's tokens on disconnect", async () => {
+        routeFetch({ [SESSION]: session, "https://alpha.test/revoke": ok });
+        await revoke({ appId: "alpha", reason: "disconnected" });
+        expect(execute).toHaveBeenCalledTimes(1);
+        expect(revokedClients()).toEqual(["a"]);
+    });
+
+    it("ends every registered app's tokens on sign-out", async () => {
+        routeFetch({ [SESSION]: session, "https://alpha.test/revoke": ok, "https://beta.test/revoke": ok });
+        await revoke();
+        expect(revokedClients()).toEqual(["a", "b", "q"]);
+    });
+
+    it("ends an unregistered app's tokens under its client ID", async () => {
+        routeFetch({ [SESSION]: session });
+        const res = await revoke({ appId: "stray-client" });
+        expect(res.status).toBe(200);
+        expect(revokedClients()).toEqual(["stray-client"]);
+    });
+
+    it("answers 502 when the issuer can't end the tokens, even if every app confirmed", async () => {
+        execute.mockRejectedValue(new Error("db down"));
+        routeFetch({ [SESSION]: session, "https://alpha.test/revoke": ok });
+        const res = await revoke({ appId: "alpha" });
+        expect(res.status).toBe(502);
+        expect(await results(res)).toEqual([{ app: "alpha", ok: true, status: 204 }]);
+        expect(warn).toHaveBeenCalledWith({ event: "revoke_tokens_error", message: "db down" });
     });
 });
 
