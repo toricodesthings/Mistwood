@@ -1,6 +1,7 @@
 {
     "$schema": "./node_modules/oxlint/configuration_schema.json",
     "plugins": ["eslint", "typescript", "unicorn", "oxc", "import"],
+    "jsPlugins": ["./tools/oxlint-mistwood.mjs"],
     "categories": { "correctness": "error", "perf": "error" },
     "rules": {
         "typescript/no-explicit-any": "error",
@@ -8,6 +9,10 @@
         "eslint/max-depth": ["error", { "max": 3 }],
         "eslint/max-params": ["error", { "max": 7 }],
         "import/no-cycle": "error",
+        "mistwood/no-use-effect": "error",
+        "mistwood/primitives": "error",
+        "mistwood/no-third-party-origins": "error",
+        "mistwood/tests-dir": "error",
         "eslint/no-restricted-imports": [
             "error",
             {
@@ -101,6 +106,19 @@
             "rules": {
                 "eslint/complexity": "off",
                 "eslint/max-params": "off"
+            }
+        },
+        {
+            "files": [
+                "src/ui/AvatarEditor.tsx",
+                "src/ui/CodeField.tsx",
+                "src/ui/Field.tsx",
+                "src/ui/IconRail.tsx",
+                "src/ui/ThemeToggle.tsx",
+                "src/views/Account.tsx"
+            ],
+            "rules": {
+                "mistwood/primitives": "off"
             }
         }
     ],
