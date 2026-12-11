@@ -4,6 +4,8 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [1.2.3] - 2026-12-10
+
 ### Changed
 
 - Backend work
