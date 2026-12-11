@@ -1,18 +1,17 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Env } from "../../../worker/env";
+import { makeEnv } from "../../support/worker";
 
 vi.mock("../../../worker/db/client", () => ({ db: () => ({ execute: async () => ({ rows: [] }) }) }));
 const { default: worker } = await import("../../../worker/index");
 
 const USER_ID = "11111111-1111-4111-8111-111111111111";
 
-const env = {
+const env = makeEnv({
     NEON_AUTH_BASE_URL: "https://auth.example.test",
     ERASE_SECRET_CADENCE: "shared-secret",
     ERASE_URL_CADENCE: "http://localhost:8787/api/v1/mistwood/erase",
     DATABASE_URL: "postgres://db",
-    ASSETS: { fetch: async () => new Response("asset") },
-} as unknown as Env;
+});
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -45,7 +44,7 @@ describe("POST /api/account/revoke", () => {
         const limitedEnv = {
             ...env,
             AUTH_LIMITER: { limit: vi.fn().mockResolvedValue({ success: false }) },
-        } as unknown as Env;
+        };
         const res = await worker.fetch(
             new Request("http://localhost:5173/api/account/revoke", {
                 method: "POST",

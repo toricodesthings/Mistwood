@@ -7,6 +7,8 @@ const mocks = vi.hoisted(() => ({
     continueSignIn: vi.fn(),
     deleteAccount: vi.fn(),
     revokeApps: vi.fn(),
+    savePicture: vi.fn(),
+    servePicture: vi.fn(),
 }));
 
 vi.mock("../../../worker/auth-proxy", () => ({
@@ -19,6 +21,11 @@ vi.mock("../../../worker/auth-proxy", () => ({
 }));
 vi.mock("../../../worker/delete", () => ({ deleteAccount: mocks.deleteAccount }));
 vi.mock("../../../worker/revoke", () => ({ revokeApps: mocks.revokeApps }));
+vi.mock("../../../worker/picture", () => ({
+    PICTURE_PATH: "/api/picture/",
+    savePicture: mocks.savePicture,
+    servePicture: mocks.servePicture,
+}));
 
 const { default: worker, ACCOUNT_PATHS } = await import("../../../worker/index");
 
@@ -64,6 +71,18 @@ describe("routing", () => {
         mocks.revokeApps.mockResolvedValue(new Response("revoked"));
         const { res } = await call("/api/account/revoke", { method: "POST", body: "{}" });
         expect(await res.text()).toBe("revoked");
+    });
+
+    it("hands PUT /api/account/picture to savePicture", async () => {
+        mocks.savePicture.mockResolvedValue(new Response("saved"));
+        const { res } = await call("/api/account/picture", { method: "PUT", body: new Uint8Array([1]) });
+        expect(await res.text()).toBe("saved");
+    });
+
+    it("hands GET /api/picture/* to servePicture", async () => {
+        mocks.servePicture.mockResolvedValue(new Response("webp"));
+        const { res } = await call("/api/picture/user-1");
+        expect(await res.text()).toBe("webp");
     });
 
     it.each(["/api/account/delete", "/api/account/revoke"])(

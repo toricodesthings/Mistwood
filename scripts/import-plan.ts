@@ -1,4 +1,4 @@
-// Decides what scripts/import-cadence.ts writes. Pure, so tests/import-plan.test.ts can prove it never overwrites.
+// Decides what scripts/import-cadence.ts writes. Pure, so tests/unit/scripts/import-plan.test.ts can prove it never overwrites.
 
 export interface AuthUser {
     id: string;
