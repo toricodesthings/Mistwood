@@ -4,6 +4,10 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Changed
+
+- Backend work
+
 ## [1.2.2] - 2026-12-10
 
 - Disconnecting an app or signing out now ends that app's access more completely.
