@@ -1,0 +1,17 @@
+# worker/ — Cloudflare Worker, Neon Auth proxy, and Drizzle DB
+
+Cloudflare Worker (`wrangler.jsonc`) in TypeScript proxying Neon Managed Better Auth and talking to Postgres (`DATABASE_URL`) via Drizzle (`worker/db/`, migrations in `drizzle/`).
+Owns edge routing (`worker/index.ts`), `/api/auth/*` proxying (`worker/auth-proxy.ts`), deletion (`worker/delete.ts`), revocation (`worker/revoke.ts`), and profile pictures (`worker/picture.ts`).
+Never touches `neon_auth` directly, stores app data, logs secrets/PII, follows Neon redirects, caches API responses (`NO_STORE`), or imports UI from `src/`. Tests live in `tests/unit/worker/` and `tests/integration/worker/` (`tests/support/worker.ts`, `tests/fixtures/apps.ts`).
+
+## Primitives and boundaries
+
+- `db` (`worker/db/client.ts`) is the sole Drizzle/Neon driver primitive; DB driver packages are restricted outside `worker/db/` and `scripts/`.
+- `mistwood_worker` only executes `public.revoke_oauth_tokens` (a narrow `SECURITY DEFINER` function in `drizzle/0001_revoke_oauth_tokens.sql`); `scripts/import-cadence.ts` is the sole writer to `neon_auth`.
+
+## Gotchas
+
+- `ACCOUNT_PATHS` (`worker/index.ts`) must match `run_worker_first` (`wrangler.jsonc`); `tests/unit/worker/index.test.ts` enforces parity.
+- Workers lack Node `Buffer`: `profile_picture.webp` (`bytea`) is read back via `encode(..., 'base64')` and decoded with `atob` in `worker/picture.ts`.
+- `stripQueryParam` in `worker/auth-proxy.ts` edits raw query strings instead of using `URLSearchParams.toString()`, because Neon's HMAC `sig` covers exact raw query encoding.
+- `authUser` in `worker/db/schema.ts` is a stub anchoring the FK to `neon_auth.user` and stays excluded from migrations via `schemaFilter: ["public"]` in `drizzle.config.ts`.

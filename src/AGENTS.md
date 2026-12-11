@@ -1,0 +1,26 @@
+# src/ — Mistwood front-door UI and wood scene
+
+Preact 11 UI for `accounts.mistwood.link` in plain CSS (`src/app.css`), bundled Outfit/Sora fonts, `preact-iso`, and `@neon/auth`.
+Owns `/sign-in`, `/allow`, account views, primitives (`src/ui/primitives/`), shared UI (`src/ui/`), and the wood scene (`src/wood.ts`).
+Never holds secrets, queries Postgres, loads third-party assets, or uses state/CSS libraries. Tests mirror `src/` under `tests/unit/` and `tests/integration/`.
+
+## Routing and auth
+
+- `/sign-in` (`src/views/SignIn.tsx`) and `/allow` (`src/views/Allow.tsx`) mount outside `preact-iso` in `src/main.tsx` (zero-latency sign-in, manifesto §4). Account views live in `VIEWS` (`src/views/Account.tsx`) and must stay in sync with `ACCOUNT_PATHS` (`worker/index.ts`) and `run_worker_first` (`wrangler.jsonc`).
+- `onNavClick` in `src/views/Account.tsx` calls both `preventDefault()` and `stopPropagation()` because `preact-iso`'s window click listener ignores `defaultPrevented` and would skip `data-leaving` exit transitions.
+- `src/auth.ts` wraps `createAuthClient` in `settle` because `@neon/auth` throws `AuthApiError` instead of resolving `{ data, error }` and omits `emailOtp` / `oauth2` types.
+- `/about/terms` and `/about/privacy` fetch `/terms.html` and `/privacy.html` and extract sections with `DOMParser`.
+- `useEffect` is banned except for a browser subscription or third-party imperative API (with a one-line why comment); prefer derived values, event handlers, `key`, or refs.
+
+## Primitives and shared UI
+
+- Primitives live in `src/ui/primitives/`: `AlertDialog`, `Button`, `Dialog`, `DropdownMenu`, `Select`, `Switch`, `Tabs`, and `Tooltip` (`Tip`, `TooltipProvider`), skinned by classes in `src/app.css` (`.btn`, `.dialog`, `.menu`, `.menu-item`, `.select-trigger`, `.switch`, `.tabs`/`.tab`, `.tip`).
+- Shared components in `src/ui/` (`AppChip`, `AvatarEditor`, `CodeField`, `Field`, `Icon`, `IconRail`, `Notice`, `ThemeToggle`, `Trail`) compose primitives and set layout only, never overriding fill, border, focus, or shadow. `cx` (`src/ui/primitives/cx.ts`) joins class names.
+- Radix runs on Preact via the Preact compat alias in `tsconfig.json` and Vite's Preact preset; import Radix prop types as `ComponentProps` from `react`.
+- `Dialog` and `AlertDialog` share `.dialog` (docks to the bottom edge under 520px); `DropdownMenu` and `Select` share `.menu` and `.menu-item`; floating surfaces portal to `<body>` so their CSS is global and text sizes use the `--t-*` ladder only.
+- Manifesto §3: one page, one purpose, no tabs or dashboards. `Tabs` and `IconRail` exist for reuse and stay unmounted in views.
+
+## Scene and motion
+
+- `src/wood.ts` (`paint(COMPOSITION)`) is injected into `index.html` at build time by the `wood` plugin in `vite.config.ts`.
+- `src/walk.ts` and `src/parallax.ts` read `.wood > .layer` CSS `--d`, `--dolly`, and `translate` directly; `src/transition.ts` coordinates View Transitions.
