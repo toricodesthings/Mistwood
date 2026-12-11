@@ -9,7 +9,5 @@ dist
 vite.config.ts.timestamp-*
 /developer-docs/
 .playwright-mcp/
-/.agents/skills/tori-design
-/.agents/skills/tori-review
-/.agents/skills/tori-repo
+/.agents/skills/tori-*
 coverage
