@@ -2,6 +2,107 @@
     "$schema": "./node_modules/oxlint/configuration_schema.json",
     "plugins": ["eslint", "typescript", "unicorn", "oxc", "import"],
     "categories": { "correctness": "error", "perf": "error" },
-    "rules": { "typescript/no-explicit-any": "error" },
-    "ignorePatterns": ["dist/**", ".agents/**", ".claude/**", "developer-docs/**"]
+    "rules": {
+        "typescript/no-explicit-any": "error",
+        "eslint/complexity": ["error", { "max": 10 }],
+        "eslint/max-depth": ["error", { "max": 3 }],
+        "eslint/max-params": ["error", { "max": 7 }],
+        "import/no-cycle": "error",
+        "eslint/no-restricted-imports": [
+            "error",
+            {
+                "patterns": [
+                    {
+                        "regex": "^(@radix-ui/|radix-ui$)",
+                        "message": "Import Radix primitives only inside src/ui/primitives/."
+                    },
+                    {
+                        "regex": "^(@neondatabase/serverless|drizzle-orm/neon-http|postgres)$",
+                        "message": "Import DB drivers only inside worker/db/ or scripts/."
+                    }
+                ]
+            }
+        ]
+    },
+    "overrides": [
+        {
+            "files": ["src/ui/primitives/**/*.{ts,tsx}"],
+            "rules": {
+                "eslint/no-restricted-imports": [
+                    "error",
+                    {
+                        "patterns": [
+                            {
+                                "regex": "^(@neondatabase/serverless|drizzle-orm/neon-http|postgres)$",
+                                "message": "Import DB drivers only inside worker/db/ or scripts/."
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "files": ["src/views/SignIn.tsx", "src/views/Allow.tsx", "worker/**/*.ts"],
+            "rules": {
+                "eslint/no-restricted-imports": [
+                    "error",
+                    {
+                        "patterns": [
+                            {
+                                "regex": "^(@radix-ui/|radix-ui$)",
+                                "message": "Import Radix primitives only inside src/ui/primitives/."
+                            },
+                            {
+                                "regex": "^(@neondatabase/serverless|drizzle-orm/neon-http|postgres)$",
+                                "message": "Import DB drivers only inside worker/db/ or scripts/."
+                            },
+                            {
+                                "regex": "^preact-iso$",
+                                "message": "Keep /sign-in, /allow, and worker outside preact-iso."
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "files": ["worker/db/**/*.ts", "scripts/**/*.ts"],
+            "rules": {
+                "eslint/no-restricted-imports": [
+                    "error",
+                    {
+                        "patterns": [
+                            {
+                                "regex": "^(@radix-ui/|radix-ui$)",
+                                "message": "Import Radix primitives only inside src/ui/primitives/."
+                            },
+                            {
+                                "regex": "^preact-iso$",
+                                "message": "Keep worker and scripts outside preact-iso."
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "files": [
+                "src/wood.ts",
+                "src/ui/CodeField.tsx",
+                "src/ui/Icon.tsx",
+                "src/views/Account.tsx",
+                "worker/auth-proxy.ts",
+                "worker/delete.ts",
+                "worker/index.ts",
+                "worker/picture.ts",
+                "worker/revoke.ts",
+                "scripts/import-plan.ts"
+            ],
+            "rules": {
+                "eslint/complexity": "off",
+                "eslint/max-params": "off"
+            }
+        }
+    ],
+    "ignorePatterns": ["dist/**", ".agents/**", ".claude/**", "developer-docs/**", "tests/fixtures/**"]
 }
