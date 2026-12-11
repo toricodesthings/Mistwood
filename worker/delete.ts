@@ -1,26 +1,19 @@
 // Adapted from Cadence apps/backend account.route.ts (verifyPresence OTP branch, deleteAuthUser).
 import { APPS, type MistwoodApp } from "../src/apps";
-import { NO_STORE, neonCookies, sessionUser, tooManyTries } from "./auth-proxy";
+import { neonCookies, sessionUser } from "./auth-proxy";
 import type { Env } from "./env";
-import { eraseUrlFor, secretFor } from "./revoke";
+import { eraseUrlFor, postAppWebhook, secretFor } from "./lib/app-webhook";
+import { checkOriginAndRate } from "./lib/gate";
+import { NO_STORE, reply } from "./lib/http";
 
 const ERASE_TIMEOUT_MS = 10_000;
-
-const reply = (status: number, body?: object) =>
-    body ? Response.json(body, { status, headers: NO_STORE }) : new Response(null, { status, headers: NO_STORE });
 
 async function eraseApp(env: Env, app: MistwoodApp, sub: string): Promise<boolean> {
     const secret = secretFor(env, app);
     const url = eraseUrlFor(env, app);
     if (!url || !secret) return false;
     try {
-        const res = await fetch(url, {
-            method: "POST",
-            headers: { authorization: `Bearer ${secret}`, "content-type": "application/json" },
-            body: JSON.stringify({ sub }),
-            signal: AbortSignal.timeout(ERASE_TIMEOUT_MS),
-        });
-        return res.ok;
+        return (await postAppWebhook(url, secret, { sub }, ERASE_TIMEOUT_MS)).ok;
     } catch {
         return false;
     }
@@ -34,49 +27,48 @@ function expiredCookies(request: Request): Headers {
     return headers;
 }
 
-export async function deleteAccount(request: Request, env: Env): Promise<Response> {
-    const { NEON_API_KEY, NEON_PROJECT_ID, NEON_BRANCH_ID } = env;
-    if (!NEON_API_KEY || !NEON_PROJECT_ID || !NEON_BRANCH_ID) return reply(503);
-
-    const origin = new URL(request.url).origin;
-    if (request.headers.get("origin") !== origin) return reply(403);
-
-    const limit = await env.AUTH_SENSITIVE_LIMITER?.limit({
-        key: request.headers.get("cf-connecting-ip") ?? "unknown",
-    });
-    if (limit && !limit.success) return tooManyTries();
-
-    const { user } = await sessionUser(request, env, origin);
-    if (!user?.id || !user.email) return reply(401);
-
+async function verifyDeleteOtp(request: Request, env: Env, email: string): Promise<boolean> {
     const otp = ((await request.json().catch(() => null)) as { otp?: unknown } | null)?.otp;
-    const check =
-        typeof otp === "string"
-            ? await fetch(`${env.NEON_AUTH_BASE_URL}/email-otp/check-verification-otp`, {
-                  method: "POST",
-                  headers: { "content-type": "application/json" },
-                  body: JSON.stringify({ email: user.email, type: "sign-in", otp }),
-                  signal: AbortSignal.timeout(ERASE_TIMEOUT_MS),
-              }).catch(() => undefined)
-            : undefined;
-    if (!check?.ok || ((await check.json().catch(() => null)) as { success?: boolean } | null)?.success !== true) {
-        return reply(403);
-    }
+    if (typeof otp !== "string") return false;
+    const check = await fetch(`${env.NEON_AUTH_BASE_URL}/email-otp/check-verification-otp`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email, type: "sign-in", otp }),
+        signal: AbortSignal.timeout(ERASE_TIMEOUT_MS),
+    }).catch(() => undefined);
+    if (!check?.ok) return false;
+    return ((await check.json().catch(() => null)) as { success?: boolean } | null)?.success === true;
+}
+
+async function deleteNeonUser(env: Env, userId: string): Promise<boolean> {
+    const removed = await fetch(
+        `https://console.neon.tech/api/v2/projects/${encodeURIComponent(env.NEON_PROJECT_ID!)}/branches/${encodeURIComponent(env.NEON_BRANCH_ID!)}/auth/users/${encodeURIComponent(userId)}`,
+        {
+            method: "DELETE",
+            headers: { authorization: `Bearer ${env.NEON_API_KEY!}` },
+            signal: AbortSignal.timeout(ERASE_TIMEOUT_MS),
+        },
+    ).catch(() => undefined);
+    return Boolean(removed && (removed.ok || removed.status === 404));
+}
+
+const hasNeonConfig = (env: Env) => Boolean(env.NEON_API_KEY && env.NEON_PROJECT_ID && env.NEON_BRANCH_ID);
+
+export async function deleteAccount(request: Request, env: Env): Promise<Response> {
+    if (!hasNeonConfig(env)) return reply(503);
+
+    const gate = await checkOriginAndRate(request, env.AUTH_SENSITIVE_LIMITER);
+    if (gate instanceof Response) return gate;
+
+    const { user } = await sessionUser(request, env, gate.origin);
+    if (!user?.id || !user.email) return reply(401);
+    if (!(await verifyDeleteOtp(request, env, user.email))) return reply(403);
 
     const erasing = APPS.filter((app) => app.eraseUrl);
     const results = await Promise.all(erasing.map((app) => eraseApp(env, app, user.id!)));
     const failed = erasing.filter((_, index) => !results[index]).map((app) => app.name);
     if (failed.length > 0) return reply(502, { failed });
 
-    const removed = await fetch(
-        `https://console.neon.tech/api/v2/projects/${encodeURIComponent(NEON_PROJECT_ID)}/branches/${encodeURIComponent(NEON_BRANCH_ID)}/auth/users/${encodeURIComponent(user.id)}`,
-        {
-            method: "DELETE",
-            headers: { authorization: `Bearer ${NEON_API_KEY}` },
-            signal: AbortSignal.timeout(ERASE_TIMEOUT_MS),
-        },
-    ).catch(() => undefined);
-    if (!removed || (!removed.ok && removed.status !== 404)) return reply(502, { failed: [] });
-
+    if (!(await deleteNeonUser(env, user.id))) return reply(502, { failed: [] });
     return new Response(null, { status: 204, headers: expiredCookies(request) });
 }

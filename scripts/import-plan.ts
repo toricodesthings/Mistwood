@@ -34,25 +34,19 @@ export interface ImportPlan {
 }
 
 /** Password accounts are dropped: Mistwood has no passwords, and the same email signs in with a code. */
-export const SIGN_IN_PROVIDERS = ["google", "github"];
+const SIGN_IN_PROVIDERS = new Set(["google", "github"]);
 
 const sameEmail = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
-export function planImport(
-    source: { users: AuthUser[]; accounts: AuthAccount[] },
-    target: { users: AuthUser[]; accounts: AuthAccount[]; consents: Consent[] },
-    clientIds: string[],
-): ImportPlan {
-    const targetById = new Map(target.users.map((user) => [user.id, user]));
-    const targetEmails = new Set(target.users.map((user) => user.email.toLowerCase()));
-    const targetAccounts = new Map(target.accounts.map((a) => [`${a.providerId}\0${a.accountId}`, a]));
-    const targetConsents = new Set(target.consents.map((c) => `${c.userId}\0${c.clientId}`));
-    const conflicts: string[] = [];
+function planUsers(source: AuthUser[], target: AuthUser[]) {
+    const targetById = new Map(target.map((user) => [user.id, user]));
+    const targetEmails = new Set(target.map((user) => user.email.toLowerCase()));
     const users: AuthUser[] = [];
+    const conflicts: string[] = [];
     const kept = new Set<string>();
     let alreadyImported = 0;
 
-    for (const user of source.users) {
+    for (const user of source) {
         const sameId = targetById.get(user.id);
         if (sameId && sameEmail(sameId.email, user.email)) {
             alreadyImported++;
@@ -66,22 +60,43 @@ export function planImport(
             kept.add(user.id);
         }
     }
+    return { users, kept, alreadyImported, conflicts };
+}
 
+function planAccounts(source: AuthAccount[], target: AuthAccount[], kept: Set<string>) {
+    const targetAccounts = new Map(target.map((a) => [`${a.providerId}\0${a.accountId}`, a]));
     const accounts: AuthAccount[] = [];
-    for (const account of source.accounts) {
-        if (!kept.has(account.userId) || !SIGN_IN_PROVIDERS.includes(account.providerId)) continue;
+    const conflicts: string[] = [];
+
+    for (const account of source) {
+        if (!kept.has(account.userId) || !SIGN_IN_PROVIDERS.has(account.providerId)) continue;
         const owner = targetAccounts.get(`${account.providerId}\0${account.accountId}`);
         if (!owner) accounts.push(account);
         else if (owner.userId !== account.userId) {
             conflicts.push(`${account.userId}: its ${account.providerId} sign-in belongs to another Mistwood account`);
         }
     }
+    return { accounts, conflicts };
+}
 
-    const consents = [...kept].flatMap((userId) =>
+export function planImport(
+    source: { users: AuthUser[]; accounts: AuthAccount[] },
+    target: { users: AuthUser[]; accounts: AuthAccount[]; consents: Consent[] },
+    clientIds: string[],
+): ImportPlan {
+    const u = planUsers(source.users, target.users);
+    const a = planAccounts(source.accounts, target.accounts, u.kept);
+    const targetConsents = new Set(target.consents.map((c) => `${c.userId}\0${c.clientId}`));
+    const consents = [...u.kept].flatMap((userId) =>
         clientIds
             .filter((clientId) => !targetConsents.has(`${userId}\0${clientId}`))
             .map((clientId) => ({ userId, clientId })),
     );
-
-    return { users, accounts, consents, alreadyImported, conflicts };
+    return {
+        users: u.users,
+        accounts: a.accounts,
+        consents,
+        alreadyImported: u.alreadyImported,
+        conflicts: [...u.conflicts, ...a.conflicts],
+    };
 }

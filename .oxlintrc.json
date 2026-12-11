@@ -91,18 +91,7 @@
             }
         },
         {
-            "files": [
-                "src/wood.ts",
-                "src/ui/CodeField.tsx",
-                "src/ui/Icon.tsx",
-                "src/views/Account.tsx",
-                "worker/auth-proxy.ts",
-                "worker/delete.ts",
-                "worker/index.ts",
-                "worker/picture.ts",
-                "worker/revoke.ts",
-                "scripts/import-plan.ts"
-            ],
+            "files": ["src/wood.ts", "src/ui/CodeField.tsx", "src/ui/Icon.tsx", "src/views/Account.tsx"],
             "rules": {
                 "eslint/complexity": "off",
                 "eslint/max-params": "off"

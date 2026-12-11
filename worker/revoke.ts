@@ -1,24 +1,17 @@
 import { sql } from "drizzle-orm";
 import { APPS, type MistwoodApp } from "../src/apps";
-import { NO_STORE, sessionUser, tooManyTries } from "./auth-proxy";
+import { sessionUser } from "./auth-proxy";
 import { db } from "./db/client";
 import type { Env } from "./env";
+import { eraseUrlFor, postAppWebhook, revokeUrlFor, secretFor } from "./lib/app-webhook";
+import { checkOriginAndRate } from "./lib/gate";
+import { reply } from "./lib/http";
+
+export { eraseUrlFor, secretFor };
 
 const REVOKE_TIMEOUT_MS = 5_000;
 
 export type RevokeReason = "disconnected" | "signed_out";
-
-export const secretFor = (env: Env, app: MistwoodApp) => env[`ERASE_SECRET_${app.id.toUpperCase()}`]?.trim();
-
-export const eraseUrlFor = (env: Env, app: MistwoodApp) =>
-    (env[`ERASE_URL_${app.id.toUpperCase()}`] ?? app.eraseUrl)?.trim().replace(/\/+$/, "");
-
-function revokeUrlFor(env: Env, app: MistwoodApp): string | undefined {
-    const explicit = env[`REVOKE_URL_${app.id.toUpperCase()}`]?.trim().replace(/\/+$/, "");
-    if (explicit) return explicit;
-    const erase = eraseUrlFor(env, app);
-    return erase?.endsWith("/erase") ? `${erase.slice(0, -"/erase".length)}/revoke` : undefined;
-}
 
 interface RevokeResult {
     app: string;
@@ -34,15 +27,8 @@ async function revokeApp(env: Env, app: MistwoodApp, sub: string, reason: Revoke
         return { app: app.id, ok: false, status: "missing_config" };
     }
     try {
-        const res = await fetch(url, {
-            method: "POST",
-            headers: { authorization: `Bearer ${secret}`, "content-type": "application/json" },
-            body: JSON.stringify({ sub, reason }),
-            signal: AbortSignal.timeout(REVOKE_TIMEOUT_MS),
-        });
-        if (!res.ok) {
-            console.warn({ event: "revoke_failed", app: app.id, url, status: res.status });
-        }
+        const res = await postAppWebhook(url, secret, { sub, reason }, REVOKE_TIMEOUT_MS);
+        if (!res.ok) console.warn({ event: "revoke_failed", app: app.id, url, status: res.status });
         return { app: app.id, ok: res.ok, status: res.status };
     } catch (err) {
         console.warn({
@@ -66,39 +52,34 @@ async function revokeTokens(databaseUrl: string, sub: string, clientIds: string[
     }
 }
 
-export async function revokeApps(request: Request, env: Env): Promise<Response> {
-    if (!env.DATABASE_URL) return new Response(null, { status: 503, headers: NO_STORE });
-    const origin = new URL(request.url).origin;
-    if (request.headers.get("origin") !== origin) {
-        return new Response(null, { status: 403, headers: NO_STORE });
-    }
-
-    const limit = await env.AUTH_LIMITER?.limit({
-        key: request.headers.get("cf-connecting-ip") ?? "unknown",
-    });
-    if (limit && !limit.success) return tooManyTries();
-
-    const { user, status } = await sessionUser(request, env, origin);
-    if (!user?.id) {
-        console.warn({ event: "revoke_unauthenticated", status });
-        return new Response(null, { status: 401, headers: NO_STORE });
-    }
-
+async function resolveRevokeRequest(request: Request) {
     const body = (await request.json().catch(() => null)) as { appId?: unknown; reason?: unknown } | null;
     const reason: RevokeReason = body?.reason === "disconnected" ? "disconnected" : "signed_out";
     const appId = typeof body?.appId === "string" ? body.appId : undefined;
-
     const targets = appId ? APPS.filter((app) => app.id === appId && app.eraseUrl) : APPS.filter((app) => app.eraseUrl);
-
     // An app outside the registry is listed under its client ID, so that ID is what it holds tokens under.
     const clientIds = appId
         ? (APPS.find((app) => app.id === appId)?.clientIds ?? [appId])
         : APPS.flatMap((app) => app.clientIds);
+    return { reason, targets, clientIds };
+}
 
+export async function revokeApps(request: Request, env: Env): Promise<Response> {
+    if (!env.DATABASE_URL) return reply(503);
+
+    const gate = await checkOriginAndRate(request, env.AUTH_LIMITER);
+    if (gate instanceof Response) return gate;
+
+    const { user, status } = await sessionUser(request, env, gate.origin);
+    if (!user?.id) {
+        console.warn({ event: "revoke_unauthenticated", status });
+        return reply(401);
+    }
+
+    const { reason, targets, clientIds } = await resolveRevokeRequest(request);
     const [tokensEnded, results] = await Promise.all([
         revokeTokens(env.DATABASE_URL, user.id, clientIds),
         Promise.all(targets.map((app) => revokeApp(env, app, user.id!, reason))),
     ]);
-    const ok = tokensEnded && results.every((r) => r.ok);
-    return Response.json({ results }, { status: ok ? 200 : 502, headers: NO_STORE });
+    return reply(tokensEnded && results.every((r) => r.ok) ? 200 : 502, { results });
 }
