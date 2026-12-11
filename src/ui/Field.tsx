@@ -1,4 +1,5 @@
 import { Notice } from "./Notice";
+import { Input } from "./primitives";
 
 interface Props {
     id: string;
@@ -19,10 +20,9 @@ export function Field({ id, label, error, onInput, type = "text", ...input }: Pr
     return (
         <div class="field">
             <label for={id}>{label}</label>
-            <input
+            <Input
                 id={id}
                 type={type as "text"}
-                class="input"
                 aria-invalid={error ? true : undefined}
                 aria-describedby={error ? `${id}-error` : undefined}
                 onInput={(event) => onInput(event.currentTarget.value)}

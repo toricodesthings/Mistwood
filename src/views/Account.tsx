@@ -4,7 +4,16 @@ import { LocationProvider, Router, useLocation } from "preact-iso";
 import { appRows, connectedApps } from "../apps";
 import changelog from "../../CHANGELOG.md?raw";
 import { parseChangelog, type Release } from "../changelog";
-import { TOO_MANY, auth, notifyRevoke, type Consent, type DeviceSession, type SessionUser } from "../auth";
+import {
+    TOO_MANY,
+    auth,
+    notifyRevoke,
+    rateLimitMessage,
+    signOutEverywhere,
+    type Consent,
+    type DeviceSession,
+    type SessionUser,
+} from "../auth";
 import { deviceKind, deviceLabel } from "../device";
 import { transition, vtName } from "../transition";
 import { AppChip } from "../ui/AppChip";
@@ -12,7 +21,7 @@ import { AvatarEditor } from "../ui/AvatarEditor";
 import { CodeField } from "../ui/CodeField";
 import { Icon, Mark, MarkSvg, type IconName } from "../ui/Icon";
 import { Notice } from "../ui/Notice";
-import { Button } from "../ui/primitives/Button";
+import { Button, Input } from "../ui/primitives";
 import { arrive } from "../walk";
 
 export interface AccountData {
@@ -142,7 +151,7 @@ export function openAccount(root: HTMLElement, play: boolean) {
     );
 }
 
-export async function loadAccount(): Promise<AccountData | undefined> {
+async function loadAccount(): Promise<AccountData | undefined> {
     const [session, accounts, sessions, consents] = await Promise.all([
         auth.getSession(),
         auth.listAccounts(),
@@ -248,10 +257,10 @@ function Side({
                 </div>
             </nav>
             <div class="side-foot">
-                <button type="button" class="rail-link" disabled={busy} onClick={signOut}>
+                <Button unstyled class="rail-link" disabled={busy} onClick={signOut}>
                     <Icon name="signout" />
                     <span class="long">Sign out</span>
-                </button>
+                </Button>
             </div>
         </aside>
     );
@@ -354,8 +363,7 @@ function ProfileView({
             </Section>
             <Section title="Name">
                 <form class="row" onSubmit={saveName}>
-                    <input
-                        class="input"
+                    <Input
                         style={{ flex: 1 }}
                         value={name}
                         onInput={(event) => setName(event.currentTarget.value)}
@@ -695,12 +703,12 @@ function BrowseView({
                     </a>
                 );
             })}
-            <button type="button" class="item leave" disabled={busy} onClick={signOut}>
+            <Button unstyled class="item leave" disabled={busy} onClick={signOut}>
                 {lead("signout")}
                 <div class="grow">
                     <b>Sign out</b>
                 </div>
-            </button>
+            </Button>
         </div>
     );
 }
@@ -784,36 +792,50 @@ function DeleteView({
     );
 }
 
-export function Account({ initial }: { initial: AccountData }) {
-    const { path, route } = useLocation();
+function DeletedView() {
+    return (
+        <main class="page">
+            <div class="door">
+                <div class="stack center">
+                    <Mark />
+                    <h1>Your Mistwood account is deleted</h1>
+                    <p class="soft">Every app erased your data first, then Mistwood forgot you. Take care.</p>
+                </div>
+                <i class="door-frost" aria-hidden="true" />
+            </div>
+        </main>
+    );
+}
+
+const DELETE_STATUS: Record<number, { nextPhase?: Phase; message?: string; redirect?: boolean }> = {
+    204: { nextPhase: "gone" },
+    401: { redirect: true },
+    429: { message: TOO_MANY },
+    403: { nextPhase: "sent", message: "That code isn't right or has expired. Check it or ask for a new one." },
+};
+
+async function resolveDeleteOutcome(
+    response: Response | undefined,
+): Promise<{ nextPhase?: Phase; message?: string; redirect?: boolean }> {
+    const status = response?.status;
+    if (status && status in DELETE_STATUS) return DELETE_STATUS[status];
+    if (status === 502 && response) {
+        const { failed = [] } = (await response.json().catch(() => ({}))) as { failed?: string[] };
+        const message =
+            failed.length > 0
+                ? `${failed.join(", ")} didn't finish erasing. Nothing was deleted from Mistwood. Try again in a minute.`
+                : "Mistwood couldn't finish deleting your account. Try again in a minute.";
+        return { nextPhase: "failed", message };
+    }
+    return { nextPhase: "failed", message: "Deleting isn't available right now. Try again in a minute." };
+}
+
+function useCardTransition(path: string, route: (href: string) => void) {
     const headingRef = useRef<HTMLHeadingElement>(null);
-    const [data, setData] = useState(initial);
-    const [name, setName] = useState(initial.user.name);
-    const [phase, setPhase] = useState<Phase>("confirm");
-    const [code, setCode] = useState("");
-    const [busy, setBusy] = useState(false);
-    const [error, setError] = useState("");
-    const [actionError, setActionError] = useState("");
-    const [failedImage, setFailedImage] = useState<string | null>(null);
-    const [legalDocs, setLegalDocs] = useState<Partial<Record<LegalName, Legal | null>>>({});
-    const { user, sessionId, linked, sessions, consents, partial } = data;
-
-    const meta = VIEWS.find((v) => v.path === path) ?? VIEWS[0];
-    const view = meta.id;
-
-    const ensureLegal = (which: LegalName) => (el: HTMLElement | null) => {
-        if (!el || which in legalDocs) return;
-        const cached = legalCache.get(which);
-        if (cached) {
-            setLegalDocs((prev) => (which in prev ? prev : { ...prev, [which]: cached }));
-            return;
-        }
-        loadLegal(which).then((doc) => setLegalDocs((prev) => ({ ...prev, [which]: doc })));
-    };
-
     // The page leaves (view-out), then the next one enters; a view transition would snapshot the glass and drop its blur.
     const [leaving, setLeaving] = useState<string | null>(null);
     const fromHeight = useRef(0);
+
     const navigate = (href: string) => {
         if (href === (leaving ?? path)) return;
         if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -841,18 +863,141 @@ export function Account({ initial }: { initial: AccountData }) {
             el.closest(".card-body")!.animate({ overflowY: ["hidden", "hidden"] }, timing);
         }
     };
+    return { headingRef, leaving, navigate, onLeft, heading };
+}
+
+function useDeleteFlow(
+    email: string,
+    setBusy: (v: boolean) => void,
+    route: (href: string) => void,
+    focusHeading: () => void,
+) {
+    const [phase, setPhase] = useState<Phase>("confirm");
+    const [code, setCode] = useState("");
+    const [error, setError] = useState("");
+
+    const cancelDelete = () => {
+        transition(() => {
+            setPhase("confirm");
+            setCode("");
+            setError("");
+            route("/");
+        }, focusHeading);
+    };
+
+    const sendCode = async () => {
+        setBusy(true);
+        setError("");
+        const { error: failed } = await auth.emailOtp.sendVerificationOtp({ email, type: "sign-in" });
+        setBusy(false);
+        if (failed) return setError(rateLimitMessage(failed.status, "Couldn't send a code. Try again in a minute."));
+        transition(() => setPhase("sent"));
+    };
+
+    const runDelete = async () => {
+        setBusy(true);
+        setError("");
+        const response = await fetch("/api/account/delete", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ otp: code }),
+        }).catch(() => undefined);
+        setBusy(false);
+        const outcome = await resolveDeleteOutcome(response);
+        if (outcome.redirect) return location.replace("/sign-in");
+        if (outcome.nextPhase === "gone") return transition(() => setPhase("gone"));
+        if (outcome.nextPhase === "failed") {
+            return transition(() => {
+                setError(outcome.message ?? "");
+                setPhase("failed");
+            });
+        }
+        if (outcome.nextPhase) setPhase(outcome.nextPhase);
+        if (outcome.message) setError(outcome.message);
+    };
+
+    const deleteAccount = async (event: SubmitEvent) => {
+        event.preventDefault();
+        await runDelete();
+    };
+
+    return { phase, code, setCode, error, cancelDelete, sendCode, runDelete, deleteAccount };
+}
+
+function useLegalDocs(view: View) {
+    const [legalDocs, setLegalDocs] = useState<Partial<Record<LegalName, Legal | null>>>({});
+    const isLegal = view === "terms" || view === "privacy";
+
+    const ref = isLegal
+        ? (el: HTMLElement | null) => {
+              if (!el || view in legalDocs) return;
+              const cached = legalCache.get(view);
+              if (cached) {
+                  setLegalDocs((prev) => (view in prev ? prev : { ...prev, [view]: cached }));
+                  return;
+              }
+              loadLegal(view).then((doc) => setLegalDocs((prev) => ({ ...prev, [view]: doc })));
+          }
+        : undefined;
+
+    const active = isLegal ? (legalDocs[view] ?? legalCache.get(view)) : undefined;
+    const get = (which: LegalName) => legalDocs[which] ?? legalCache.get(which);
+    const failed = (which: LegalName) => legalDocs[which] === null;
+    return { ref, active, get, failed };
+}
+
+function AccountHeader({
+    heading,
+    label,
+    lede,
+    updated,
+}: {
+    heading: (el: HTMLHeadingElement | null) => void;
+    label: string;
+    lede?: string;
+    updated?: string;
+}) {
+    return (
+        <header class="page-head">
+            <h1 ref={heading} tabIndex={-1}>
+                {label}
+            </h1>
+            {lede && <p class="soft">{lede}</p>}
+            {updated && <p class="page-meta">{updated}</p>}
+        </header>
+    );
+}
+
+export function Account({ initial }: { initial: AccountData }) {
+    const { path, route } = useLocation();
+    const { headingRef, leaving, navigate, onLeft, heading } = useCardTransition(path, route);
+    const [data, setData] = useState(initial);
+    const [name, setName] = useState(initial.user.name);
+    const [busy, setBusy] = useState(false);
+    const [actionError, setActionError] = useState("");
+    const [failedImage, setFailedImage] = useState<string | null>(null);
+    const { user, sessionId, linked, sessions, consents, partial } = data;
+    const del = useDeleteFlow(user.email, setBusy, route, () => headingRef.current?.focus());
+
+    const meta = VIEWS.find((v) => v.path === path) ?? VIEWS[0];
+    const view = meta.id;
+    const legal = useLegalDocs(view);
 
     const refresh = async () => {
         const next = await loadAccount();
-        if (next) transition(() => setData(next));
-        else location.replace("/sign-in");
+        if (!next) return location.replace("/sign-in");
+        transition(() => {
+            setData(next);
+            setName(next.user.name);
+        });
     };
+
     const run = async (action: Promise<{ error: { status: number } | null }>, fallback: string) => {
         setBusy(true);
         setActionError("");
         const { error: failed } = await action;
         if (failed) {
-            setActionError(failed.status === 429 ? TOO_MANY : fallback);
+            setActionError(rateLimitMessage(failed.status, fallback));
             setBusy(false);
             return;
         }
@@ -871,7 +1016,7 @@ export function Account({ initial }: { initial: AccountData }) {
         }).catch(() => undefined);
         const url = res?.ok ? ((await res.json().catch(() => null)) as { url?: string } | null)?.url : undefined;
         if (!url) {
-            setActionError(res?.status === 429 ? TOO_MANY : failed);
+            setActionError(rateLimitMessage(res?.status, failed));
             setBusy(false);
             return;
         }
@@ -881,14 +1026,11 @@ export function Account({ initial }: { initial: AccountData }) {
     const signOutHere = async () => {
         setBusy(true);
         setActionError("");
-        await notifyRevoke("signed_out");
-        const { error: failed } = await auth.signOut();
+        const failed = await signOutEverywhere("/sign-in");
         if (failed) {
-            setActionError(failed.status === 429 ? TOO_MANY : "Couldn't sign out. Try again.");
+            setActionError(failed);
             setBusy(false);
-            return;
         }
-        location.replace("/sign-in");
     };
 
     const disconnectApp = async (key: string, consentIds: string[]) => {
@@ -898,7 +1040,7 @@ export function Account({ initial }: { initial: AccountData }) {
         const failed = (await notifyRevoke("disconnected", key))
             ? (await Promise.all(consentIds.map((id) => auth.oauth2.deleteConsent({ id })))).find((r) => r.error)?.error
             : { status: 0 };
-        if (failed) setActionError(failed.status === 429 ? TOO_MANY : "Couldn't disconnect that app. Try again.");
+        if (failed) setActionError(rateLimitMessage(failed.status, "Couldn't disconnect that app. Try again."));
         await refresh();
         setBusy(false);
     };
@@ -906,100 +1048,17 @@ export function Account({ initial }: { initial: AccountData }) {
     const connectProvider = async (id: "google" | "github", label: string) => {
         setBusy(true);
         setActionError("");
-        const { error: failed } = await auth.linkSocial({
-            provider: id,
-            callbackURL: location.href,
-        });
+        const { error: failed } = await auth.linkSocial({ provider: id, callbackURL: location.href });
         if (failed) {
-            setActionError(failed.status === 429 ? TOO_MANY : `Couldn't connect ${label}. Try again.`);
+            setActionError(rateLimitMessage(failed.status, `Couldn't connect ${label}. Try again.`));
             setBusy(false);
         }
     };
 
-    const cancelDelete = () => {
-        transition(
-            () => {
-                setPhase("confirm");
-                setCode("");
-                setError("");
-                route("/");
-            },
-            () => headingRef.current?.focus(),
-        );
-    };
-
-    const sendCode = async () => {
-        setBusy(true);
-        setError("");
-        const { error: failed } = await auth.emailOtp.sendVerificationOtp({ email: user.email, type: "sign-in" });
-        setBusy(false);
-        if (failed) return setError(failed.status === 429 ? TOO_MANY : "Couldn't send a code. Try again in a minute.");
-        transition(() => setPhase("sent"));
-    };
-
-    const runDelete = async () => {
-        setBusy(true);
-        setError("");
-        const response = await fetch("/api/account/delete", {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ otp: code }),
-        }).catch(() => undefined);
-        setBusy(false);
-        if (response?.status === 204) return transition(() => setPhase("gone"));
-        if (response?.status === 401) return location.replace("/sign-in");
-        if (response?.status === 429) {
-            setError(TOO_MANY);
-            return;
-        }
-        if (response?.status === 403) {
-            setPhase("sent");
-            setError("That code isn't right or has expired. Check it or ask for a new one.");
-            return;
-        }
-        if (response?.status === 502) {
-            const { failed = [] } = (await response.json().catch(() => ({}))) as { failed?: string[] };
-            transition(() => {
-                setError(
-                    failed.length > 0
-                        ? `${failed.join(", ")} didn't finish erasing. Nothing was deleted from Mistwood. Try again in a minute.`
-                        : "Mistwood couldn't finish deleting your account. Try again in a minute.",
-                );
-                setPhase("failed");
-            });
-            return;
-        }
-        transition(() => {
-            setError("Deleting isn't available right now. Try again in a minute.");
-            setPhase("failed");
-        });
-    };
-
-    const deleteAccount = async (event: SubmitEvent) => {
-        event.preventDefault();
-        await runDelete();
-    };
+    if (del.phase === "gone") return <DeletedView />;
 
     const connected = connectedApps(consents);
-    const connectedNames = connected.map((app) => app.name);
-
-    if (phase === "gone") {
-        return (
-            <main class="page">
-                <div class="door">
-                    <div class="stack center">
-                        <Mark />
-                        <h1>Your Mistwood account is deleted</h1>
-                        <p class="soft">Every app erased your data first, then Mistwood forgot you. Take care.</p>
-                    </div>
-                    <i class="door-frost" aria-hidden="true" />
-                </div>
-            </main>
-        );
-    }
-
-    const activeLegal = view === "terms" || view === "privacy" ? (legalDocs[view] ?? legalCache.get(view)) : undefined;
-    const lede = activeLegal?.lede ?? meta.lede;
+    const noticeText = actionError || (partial ? "Some account details couldn't load. Reload to try again." : "");
 
     return (
         <div class="shell">
@@ -1011,20 +1070,15 @@ export function Account({ initial }: { initial: AccountData }) {
                         key={view}
                         data-leaving={leaving ? "" : undefined}
                         onAnimationEnd={onLeft}
-                        ref={view === "terms" || view === "privacy" ? ensureLegal(view) : undefined}
+                        ref={legal.ref}
                     >
-                        <header class="page-head">
-                            <h1 ref={heading} tabIndex={-1}>
-                                {meta.label}
-                            </h1>
-                            {lede && <p class="soft">{lede}</p>}
-                            {activeLegal && <p class="page-meta">{activeLegal.updated}</p>}
-                        </header>
-                        {(actionError || partial) && (
-                            <Notice vt="account-notice">
-                                {actionError || "Some account details couldn't load. Reload to try again."}
-                            </Notice>
-                        )}
+                        <AccountHeader
+                            heading={heading}
+                            label={meta.label}
+                            lede={legal.active?.lede ?? meta.lede}
+                            updated={legal.active?.updated}
+                        />
+                        {noticeText && <Notice vt="account-notice">{noticeText}</Notice>}
                         <Router>
                             <ProfileView
                                 path="/"
@@ -1065,30 +1119,26 @@ export function Account({ initial }: { initial: AccountData }) {
                             <AppsView path="/apps" apps={connected} busy={busy} disconnectApp={disconnectApp} />
                             <AboutView path="/about" onNavigate={navigate} />
                             <HelpView path="/help" onNavigate={navigate} />
-                            <LegalView
-                                path="/about/terms"
-                                legal={legalDocs.terms ?? legalCache.get("terms")}
-                                failed={legalDocs.terms === null}
-                            />
+                            <LegalView path="/about/terms" legal={legal.get("terms")} failed={legal.failed("terms")} />
                             <LegalView
                                 path="/about/privacy"
-                                legal={legalDocs.privacy ?? legalCache.get("privacy")}
-                                failed={legalDocs.privacy === null}
+                                legal={legal.get("privacy")}
+                                failed={legal.failed("privacy")}
                             />
                             <BrowseView path="/more" onNavigate={navigate} signOut={signOutHere} busy={busy} />
                             <DeleteView
                                 path="/delete"
                                 email={user.email}
-                                connectedNames={connectedNames}
-                                phase={phase}
-                                code={code}
-                                setCode={setCode}
+                                connectedNames={connected.map((app) => app.name)}
+                                phase={del.phase}
+                                code={del.code}
+                                setCode={del.setCode}
                                 busy={busy}
-                                error={error}
-                                sendCode={sendCode}
-                                deleteAccount={deleteAccount}
-                                runDelete={runDelete}
-                                cancelDelete={cancelDelete}
+                                error={del.error}
+                                sendCode={del.sendCode}
+                                deleteAccount={del.deleteAccount}
+                                runDelete={del.runDelete}
+                                cancelDelete={del.cancelDelete}
                             />
                         </Router>
                     </div>

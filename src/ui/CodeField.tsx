@@ -1,5 +1,7 @@
 import { useState } from "preact/hooks";
 import { Notice } from "./Notice";
+import { Input } from "./primitives";
+import { cx } from "./primitives/cx";
 
 const CELLS = [0, 1, 2, 3, 4, 5];
 
@@ -17,9 +19,28 @@ interface Props {
     error?: string;
 }
 
+function CodeCell({
+    digit,
+    isFocused,
+    isCaret,
+    invalid,
+}: {
+    digit?: string;
+    isFocused: boolean;
+    isCaret: boolean;
+    invalid: boolean;
+}) {
+    return (
+        <div class={cx("input", digit && "filled", isFocused && "focused", invalid && "invalid")}>
+            {digit ?? (isCaret ? <span class="caret" /> : null)}
+        </div>
+    );
+}
+
 export function CodeField({ id, label, hideLabel, value, onInput, autofocus, error }: Props) {
     const [focused, setFocused] = useState(Boolean(autofocus));
     const active = Math.min(value.length, 5);
+    const showActive = focused && !error;
 
     return (
         <div class="field">
@@ -27,7 +48,8 @@ export function CodeField({ id, label, hideLabel, value, onInput, autofocus, err
                 {label}
             </label>
             <div class="code-wrap">
-                <input
+                <Input
+                    unstyled
                     id={id}
                     type="text"
                     class="code-input"
@@ -44,19 +66,15 @@ export function CodeField({ id, label, hideLabel, value, onInput, autofocus, err
                     onInput={(event) => onInput(cleanCode(event.currentTarget.value))}
                 />
                 <div class="code" aria-hidden="true">
-                    {CELLS.map((i) => {
-                        const digit = value[i];
-                        const isCaret = focused && !error && i === active && value.length < 6;
-                        const isFocused = focused && !error && i === active;
-                        const cls = ["input", digit && "filled", isFocused && "focused", error && "invalid"]
-                            .filter(Boolean)
-                            .join(" ");
-                        return (
-                            <div key={i} class={cls}>
-                                {digit ?? (isCaret ? <span class="caret" /> : null)}
-                            </div>
-                        );
-                    })}
+                    {CELLS.map((i) => (
+                        <CodeCell
+                            key={i}
+                            digit={value[i]}
+                            isFocused={showActive && i === active}
+                            isCaret={showActive && i === active && value.length < 6}
+                            invalid={Boolean(error)}
+                        />
+                    ))}
                 </div>
             </div>
             {error && <Notice id={`${id}-error`}>{error}</Notice>}

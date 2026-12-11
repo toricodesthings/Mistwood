@@ -1,4 +1,5 @@
 export { Button } from "./Button";
+export { Input } from "./Input";
 export { Switch } from "./Switch";
 export { Tip, Provider as TooltipProvider } from "./Tooltip";
 export * as Dialog from "./Dialog";

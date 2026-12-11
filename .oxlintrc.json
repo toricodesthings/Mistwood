@@ -91,23 +91,10 @@
             }
         },
         {
-            "files": ["src/wood.ts", "src/ui/CodeField.tsx", "src/ui/Icon.tsx", "src/views/Account.tsx"],
+            "files": ["src/wood.ts"],
             "rules": {
                 "eslint/complexity": "off",
                 "eslint/max-params": "off"
-            }
-        },
-        {
-            "files": [
-                "src/ui/AvatarEditor.tsx",
-                "src/ui/CodeField.tsx",
-                "src/ui/Field.tsx",
-                "src/ui/IconRail.tsx",
-                "src/ui/ThemeToggle.tsx",
-                "src/views/Account.tsx"
-            ],
-            "rules": {
-                "mistwood/primitives": "off"
             }
         }
     ],

@@ -14,7 +14,7 @@ Never holds secrets, queries Postgres, loads third-party assets, or uses state/C
 
 ## Primitives and shared UI
 
-- Primitives live in `src/ui/primitives/`: `AlertDialog`, `Button`, `Dialog`, `DropdownMenu`, `Select`, `Switch`, `Tabs`, and `Tooltip` (`Tip`, `TooltipProvider`), skinned by classes in `src/app.css` (`.btn`, `.dialog`, `.menu`, `.menu-item`, `.select-trigger`, `.switch`, `.tabs`/`.tab`, `.tip`).
+- Primitives live in `src/ui/primitives/`: `AlertDialog`, `Button`, `Dialog`, `DropdownMenu`, `Input`, `Select`, `Switch`, `Tabs`, and `Tooltip` (`Tip`, `TooltipProvider`), skinned by classes in `src/app.css` (`.btn`, `.input`, `.dialog`, `.menu`, `.menu-item`, `.select-trigger`, `.switch`, `.tabs`/`.tab`, `.tip`).
 - Shared components in `src/ui/` (`AppChip`, `AvatarEditor`, `CodeField`, `Field`, `Icon`, `IconRail`, `Notice`, `ThemeToggle`, `Trail`) compose primitives and set layout only, never overriding fill, border, focus, or shadow. `cx` (`src/ui/primitives/cx.ts`) joins class names.
 - Radix runs on Preact via the Preact compat alias in `tsconfig.json` and Vite's Preact preset; import Radix prop types as `ComponentProps` from `react`.
 - `Dialog` and `AlertDialog` share `.dialog` (docks to the bottom edge under 520px); `DropdownMenu` and `Select` share `.menu` and `.menu-item`; floating surfaces portal to `<body>` so their CSS is global and text sizes use the `--t-*` ladder only.

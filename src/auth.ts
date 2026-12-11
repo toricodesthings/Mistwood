@@ -65,6 +65,9 @@ export const auth = settle(createAuthClient(`${location.origin}/api/auth`)) as u
 
 export const TOO_MANY = "Too many tries. Wait a minute and try again.";
 
+export const rateLimitMessage = (status: number | undefined, fallback: string): string =>
+    status === 429 ? TOO_MANY : fallback;
+
 export function notifyRevoke(reason: "disconnected" | "signed_out", appId?: string) {
     return fetch("/api/account/revoke", {
         method: "POST",
@@ -74,4 +77,12 @@ export function notifyRevoke(reason: "disconnected" | "signed_out", appId?: stri
         (response) => response.ok,
         () => false,
     );
+}
+
+export async function signOutEverywhere(redirectTo: string): Promise<string | undefined> {
+    await notifyRevoke("signed_out");
+    const { error } = await auth.signOut();
+    if (error) return rateLimitMessage(error.status, "Couldn't sign out. Try again.");
+    location.replace(redirectTo);
+    return undefined;
 }

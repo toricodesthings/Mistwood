@@ -1,8 +1,8 @@
 import { useState } from "preact/hooks";
 import { appForClient } from "../apps";
-import { auth, notifyRevoke } from "../auth";
+import { auth, signOutEverywhere } from "../auth";
 import { scopeLines, type Scope } from "../consent";
-import { Button } from "../ui/primitives/Button";
+import { Button } from "../ui/primitives";
 import { Icon, Mark, type IconName } from "../ui/Icon";
 import { Notice } from "../ui/Notice";
 import { Trail } from "../ui/Trail";
@@ -49,14 +49,11 @@ export function Allow({ email }: { email?: string }) {
     const signOut = async () => {
         setBusy(true);
         setError("");
-        await notifyRevoke("signed_out");
-        const { error: failed } = await auth.signOut();
+        const failed = await signOutEverywhere(`/sign-in${location.search}`);
         if (failed) {
-            setError("Couldn't sign out. Try again.");
+            setError(failed);
             setBusy(false);
-            return;
         }
-        location.replace(`/sign-in${location.search}`);
     };
 
     return (

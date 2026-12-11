@@ -2,8 +2,7 @@ import type { ComponentChildren } from "preact";
 import { useRef, useState } from "preact/hooks";
 import { MAX_FILE, MAX_ZOOM, cropSquare, toWebp } from "../avatar";
 import { Icon } from "./Icon";
-import { Button } from "./primitives/Button";
-import { Dialog } from "./primitives";
+import { Button, Dialog, Input } from "./primitives";
 
 type Picked = { src: string; img: HTMLImageElement };
 
@@ -68,8 +67,8 @@ export function AvatarEditor({
 
     return (
         <>
-            <button
-                type="button"
+            <Button
+                unstyled
                 class="avatar-edit"
                 aria-label="Change profile picture"
                 disabled={busy}
@@ -79,8 +78,8 @@ export function AvatarEditor({
                 <span class="avatar-veil" aria-hidden="true">
                     <Icon name="camera" />
                 </span>
-            </button>
-            <input ref={fileInput} type="file" accept="image/*" hidden onChange={pick} />
+            </Button>
+            <Input unstyled ref={fileInput} type="file" accept="image/*" hidden onChange={pick} />
             {error && !pic && <p class="muted">{error}</p>}
             <Dialog.Root open={Boolean(pic)} onOpenChange={(open) => !open && setPic(null)}>
                 <Dialog.Content>
@@ -133,7 +132,8 @@ export function AvatarEditor({
                             />
                         </div>
                     )}
-                    <input
+                    <Input
+                        unstyled
                         class="zoom"
                         type="range"
                         min="1"

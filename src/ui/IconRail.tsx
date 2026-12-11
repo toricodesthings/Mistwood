@@ -1,6 +1,6 @@
 import { useState } from "preact/hooks";
 import { Icon, type IconName } from "./Icon";
-import { Tip, TooltipProvider } from "./primitives";
+import { Button, Tip, TooltipProvider } from "./primitives";
 
 export interface RailItem {
     href: string;
@@ -14,8 +14,8 @@ export function IconRail({ items, label }: { items: RailItem[]; label: string })
     return (
         <TooltipProvider>
             <nav class="rail" data-open={open || undefined} aria-label={label}>
-                <button
-                    type="button"
+                <Button
+                    unstyled
                     class="rail-link rail-toggle"
                     aria-expanded={open}
                     aria-label={open ? "Collapse menu" : "Expand menu"}
@@ -23,7 +23,7 @@ export function IconRail({ items, label }: { items: RailItem[]; label: string })
                 >
                     <Icon name="chevron" />
                     {open && <span>Collapse</span>}
-                </button>
+                </Button>
                 {items.map(({ href, icon, label: name, active }) => {
                     const link = (
                         <a href={href} class="rail-link" aria-label={name} aria-current={active ? "page" : undefined}>
