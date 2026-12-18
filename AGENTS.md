@@ -9,7 +9,6 @@ Shared account for the app family (Cadence, Wisp, Mixlog, …) at `accounts.mist
 | Front-door UI, primitives, scene, CSS | `src/AGENTS.md` |
 | Cloudflare Worker, Neon Auth proxy, Drizzle DB | `worker/AGENTS.md` |
 | Plans, releasing, app registry (`APPS.md`) | `developer-docs/AGENTS.md` |
-| Wireframes and design iterations | `developer-docs/design/AGENTS.md` |
 
 ## Terms
 
@@ -22,7 +21,7 @@ Shared account for the app family (Cadence, Wisp, Mixlog, …) at `accounts.mist
 - Disconnect = `disconnectApp` (`src/views/Account.tsx`), `revokeApps` (`worker/revoke.ts`) (_Avoid_: unlink or "revoke" in copy).
 - Device = `DeviceSession` (`src/auth.ts`), `src/device.ts` (_Avoid_: session in copy).
 - Erase vs. delete = `eraseApp` (apps erase first) → `deleteAccount` (`worker/delete.ts`) (_Avoid_: deactivate, purge, close account).
-- Wood, walk, door = `paint` (`src/wood.ts`), `walk` (`src/walk.ts`), `.door` glass surface (_Avoid_: background, splash, modal, card).
+- Wood, walk, door = `paint` (`src/wood.ts`), `arrive` (`src/walk.ts`), `.door` glass surface (_Avoid_: background, splash, modal, card).
 
 ## Principles
 
@@ -33,7 +32,7 @@ Shared account for the app family (Cadence, Wisp, Mixlog, …) at `accounts.mist
 ## Gotchas
 
 - **One writer to `neon_auth`:** `scripts/import-cadence.ts` (`node --experimental-strip-types`, pure core in `scripts/import-plan.ts`) is the only writer to `neon_auth`; the Worker only calls `revoke_oauth_tokens` (`drizzle/0001_revoke_oauth_tokens.sql`).
-- **Sibling references:** `../Cadence` and `../Wisp` are read-only references.
+- **Sibling references:** `../Cadence` and `../Wisp` are read-only, because their code is the reference for the family's shared look; `.claude/settings.json` denies edits there.
 
 ## Commands and gates
 
