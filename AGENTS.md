@@ -37,7 +37,7 @@ Shared account for the app family (Cadence, Wisp, Mixlog, …) at `accounts.mist
 ## Commands and gates
 
 - Dev: `pnpm dev` (Vite + Worker); deploy: `pnpm deploy` (`vite build && wrangler deploy`); DB: `pnpm db:generate`, `pnpm db:check`, `pnpm db:migrate`.
-- Required gates: `pnpm typecheck`, `pnpm lint` (`oxlint && oxfmt --check && jscpd`), `pnpm test` (`vitest run`).
+- Required gates: `pnpm typecheck`, `pnpm lint` (`oxlint && oxfmt --check && jscpd`), `pnpm test` (`vitest run`), `node <tori-repo>/scripts/scan.mjs .` and `python3 -I <tori-repo>/scripts/links.py developer-docs --skip archive`.
 - Version lives in `package.json`; release with `pnpm release` only when the user asks.
 
 ## Working rules
