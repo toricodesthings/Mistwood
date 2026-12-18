@@ -46,16 +46,7 @@ export type View =
     | "browse"
     | "delete";
 
-interface ViewMeta {
-    id: View;
-    path: string;
-    icon: IconName;
-    label: string;
-    short?: string;
-    lede?: string;
-}
-
-export const VIEWS: ViewMeta[] = [
+export const VIEWS: { id: View; path: string; icon: IconName; label: string; short?: string; lede?: string }[] = [
     { id: "profile", path: "/", icon: "user", label: "Profile", lede: "How you appear in every app in the wood." },
     {
         id: "ways",
@@ -307,6 +298,24 @@ const DocPart = ({
     </section>
 );
 
+type RouteProps = { path?: string; default?: boolean };
+type Phase = "confirm" | "sent" | "failed" | "gone";
+
+interface AccountCtx {
+    data: AccountData;
+    connected: ReturnType<typeof connectedApps>;
+    name: string;
+    setName: (v: string) => void;
+    busy: boolean;
+    navigate: (href: string) => void;
+    run: (action: Promise<{ error: { status: number } | null }>, fallback: string) => void;
+    savePicture: (webp: Blob) => void;
+    signOutHere: () => void;
+    disconnectApp: (key: string, consentIds: string[]) => void;
+    connectProvider: (id: "google" | "github", label: string) => void;
+    del: ReturnType<typeof useDeleteFlow>;
+}
+
 function Side({
     onNavigate,
     pending,
@@ -370,32 +379,14 @@ function Side({
     );
 }
 
-type RouteProps = { path?: string; default?: boolean };
-type DeleteFlow = ReturnType<typeof useDeleteFlow>;
-
-function ProfileView({
-    user,
-    name,
-    setName,
-    busy,
-    saveName,
-    saveImage,
-    onNavigate,
-}: RouteProps & {
-    user: SessionUser;
-    name: string;
-    setName: (v: string) => void;
-    busy: boolean;
-    saveName: (event: SubmitEvent) => void;
-    saveImage: (webp: Blob) => void;
-    onNavigate: (href: string) => void;
-}) {
+function ProfileView({ ctx }: RouteProps & { ctx: AccountCtx }) {
     const [failedImage, setFailedImage] = useState<string | null>(null);
+    const { user } = ctx.data;
     return (
         <>
             <Section title="Signed in as">
                 <div class="item">
-                    <AvatarEditor busy={busy} onApply={saveImage}>
+                    <AvatarEditor busy={ctx.busy} onApply={ctx.savePicture}>
                         {user.image && failedImage !== user.image ? (
                             <img
                                 class="avatar"
@@ -419,40 +410,34 @@ function ProfileView({
                 </div>
             </Section>
             <Section title="Name">
-                <form class="row" onSubmit={saveName}>
+                <form
+                    class="row"
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        ctx.run(auth.updateUser({ name: ctx.name.trim() }), "Couldn't save your name. Try again.");
+                    }}
+                >
                     <Input
                         style={{ flex: 1 }}
-                        value={name}
-                        onInput={(event) => setName(event.currentTarget.value)}
+                        value={ctx.name}
+                        onInput={(e) => ctx.setName(e.currentTarget.value)}
                         autocomplete="name"
                         aria-label="Name"
                         required
                     />
-                    <Button type="submit" disabled={busy || !name.trim() || name.trim() === user.name}>
+                    <Button type="submit" disabled={ctx.busy || !ctx.name.trim() || ctx.name.trim() === user.name}>
                         Save
                     </Button>
                 </form>
             </Section>
             <Section title="Leave Mistwood" note="Every app erases your data first, then Mistwood forgets you.">
-                <NavRow href="/delete" icon="alert" label="Delete account" danger onNavigate={onNavigate} />
+                <NavRow href="/delete" icon="alert" label="Delete account" danger onNavigate={ctx.navigate} />
             </Section>
         </>
     );
 }
 
-function WaysView({
-    email,
-    linked,
-    busy,
-    onRemove,
-    onConnect,
-}: RouteProps & {
-    email: string;
-    linked: string[];
-    busy: boolean;
-    onRemove: (id: "google" | "github", label: string) => void;
-    onConnect: (id: "google" | "github", label: string) => void;
-}) {
+function WaysView({ ctx }: RouteProps & { ctx: AccountCtx }) {
     return (
         <>
             <Section title="Always on">
@@ -461,14 +446,14 @@ function WaysView({
                     title="Email code"
                     sub={
                         <>
-                            Sent to <span class="hl">{email}</span>
+                            Sent to <span class="hl">{ctx.data.user.email}</span>
                         </>
                     }
                 />
             </Section>
             <Section title="Linked accounts" note="Sign in with one tap instead of waiting for a code.">
                 {PROVIDERS.map(({ id, name: label, icon }) => {
-                    const on = linked.includes(id);
+                    const on = ctx.data.linked.includes(id);
                     return (
                         <Row
                             key={id}
@@ -478,8 +463,15 @@ function WaysView({
                         >
                             <Button
                                 variant={on ? "quiet" : undefined}
-                                disabled={busy}
-                                onClick={() => (on ? onRemove : onConnect)(id, label)}
+                                disabled={ctx.busy}
+                                onClick={() =>
+                                    on
+                                        ? ctx.run(
+                                              auth.unlinkAccount({ providerId: id }),
+                                              `Couldn't remove ${label}. Try again.`,
+                                          )
+                                        : ctx.connectProvider(id, label)
+                                }
                             >
                                 {on ? "Remove" : "Connect"}
                             </Button>
@@ -491,19 +483,8 @@ function WaysView({
     );
 }
 
-function DevicesView({
-    sessions,
-    sessionId,
-    busy,
-    signOutHere,
-    revokeDevice,
-}: RouteProps & {
-    sessions: DeviceSession[];
-    sessionId: string;
-    busy: boolean;
-    signOutHere: () => void;
-    revokeDevice: (token: string) => void;
-}) {
+function DevicesView({ ctx }: RouteProps & { ctx: AccountCtx }) {
+    const { sessions, sessionId } = ctx.data;
     const here = sessions.filter((s) => s.id === sessionId);
     const others = sessions.filter((s) => s.id !== sessionId);
     const device = (s: DeviceSession) => (
@@ -516,8 +497,12 @@ function DevicesView({
         >
             <Button
                 variant="quiet"
-                disabled={busy}
-                onClick={() => (s.id === sessionId ? signOutHere() : revokeDevice(s.token))}
+                disabled={ctx.busy}
+                onClick={() =>
+                    s.id === sessionId
+                        ? ctx.signOutHere()
+                        : ctx.run(auth.revokeSession({ token: s.token }), "Couldn't sign out that device. Try again.")
+                }
             >
                 Sign out
             </Button>
@@ -538,18 +523,10 @@ function DevicesView({
     );
 }
 
-function AppsView({
-    apps,
-    busy,
-    disconnectApp,
-}: RouteProps & {
-    apps: ReturnType<typeof connectedApps>;
-    busy: boolean;
-    disconnectApp: (key: string, consentIds: string[]) => void;
-}) {
+function AppsView({ ctx }: RouteProps & { ctx: AccountCtx }) {
     return (
         <Section title="Apps" note="A connected app sees your name, email and picture.">
-            {appRows(apps).map((app) => {
+            {appRows(ctx.connected).map((app) => {
                 const on = app.consentIds.length > 0;
                 return (
                     <Row
@@ -566,8 +543,8 @@ function AppsView({
                         {on ? (
                             <Button
                                 variant="quiet"
-                                disabled={busy}
-                                onClick={() => disconnectApp(app.key, app.consentIds)}
+                                disabled={ctx.busy}
+                                onClick={() => ctx.disconnectApp(app.key, app.consentIds)}
                             >
                                 Disconnect
                             </Button>
@@ -693,18 +670,14 @@ function LegalView({ legal, failed }: RouteProps & { legal?: Legal; failed?: boo
     );
 }
 
-function BrowseView({
-    onNavigate,
-    signOut,
-    busy,
-}: RouteProps & { onNavigate: (href: string) => void; signOut: () => void; busy: boolean }) {
+function BrowseView({ ctx }: RouteProps & { ctx: AccountCtx }) {
     return (
         <div class="rows">
             {ABOUT_VIEWS.map((id) => {
                 const v = viewById(id);
-                return <NavRow key={id} href={v.path} icon={v.icon} label={v.label} onNavigate={onNavigate} />;
+                return <NavRow key={id} href={v.path} icon={v.icon} label={v.label} onNavigate={ctx.navigate} />;
             })}
-            <Button unstyled class="item leave" disabled={busy} onClick={signOut}>
+            <Button unstyled class="item leave" disabled={ctx.busy} onClick={ctx.signOutHere}>
                 {lead("signout")}
                 <div class="grow">
                     <b>Sign out</b>
@@ -714,15 +687,10 @@ function BrowseView({
     );
 }
 
-type Phase = "confirm" | "sent" | "failed" | "gone";
-
-function DeleteView({
-    email,
-    connectedNames,
-    busy,
-    del,
-}: RouteProps & { email: string; connectedNames: string[]; busy: boolean; del: DeleteFlow }) {
-    const actor = connectedNames.length > 0 ? connectedNames.join(", ") : "Each app";
+function DeleteView({ ctx }: RouteProps & { ctx: AccountCtx }) {
+    const { del, busy } = ctx;
+    const email = ctx.data.user.email;
+    const names = ctx.connected.map((app) => app.name);
     const keepButton = (
         <Button icon="back" wide disabled={busy} onClick={del.cancelDelete}>
             Keep my account
@@ -732,7 +700,7 @@ function DeleteView({
         <>
             <Section
                 title="What happens"
-                note={`${actor} erases your data first, then Mistwood forgets you. If anything doesn't finish, you'll see what and can try again.`}
+                note={`${names.length > 0 ? names.join(", ") : "Each app"} erases your data first, then Mistwood forgets you. If anything doesn't finish, you'll see what and can try again.`}
             />
             {del.phase === "confirm" && (
                 <>
@@ -932,12 +900,10 @@ export function Account({ initial }: { initial: AccountData }) {
     const [name, setName] = useState(initial.user.name);
     const [busy, setBusy] = useState(false);
     const [actionError, setActionError] = useState("");
-    const { user, sessionId, linked, sessions, consents, partial } = data;
-    const del = useDeleteFlow(user.email, setBusy, route, () => headingRef.current?.focus());
+    const del = useDeleteFlow(data.user.email, setBusy, route, () => headingRef.current?.focus());
 
     const meta = VIEWS.find((v) => v.path === path) ?? VIEWS[0];
-    const view = meta.id;
-    const legal = useLegalDocs(view);
+    const legal = useLegalDocs(meta.id);
 
     const refresh = async () => {
         const next = await loadAccount();
@@ -1016,17 +982,30 @@ export function Account({ initial }: { initial: AccountData }) {
         );
     }
 
-    const connected = connectedApps(consents);
-    const noticeText = actionError || (partial ? "Some account details couldn't load. Reload to try again." : "");
+    const ctx: AccountCtx = {
+        data,
+        connected: connectedApps(data.consents),
+        name,
+        setName,
+        busy,
+        navigate,
+        run,
+        savePicture,
+        signOutHere,
+        disconnectApp,
+        connectProvider,
+        del,
+    };
+    const noticeText = actionError || (data.partial ? "Some account details couldn't load. Reload to try again." : "");
 
     return (
         <div class="shell">
             <Side onNavigate={navigate} pending={leaving} signOut={signOutHere} busy={busy} />
             <main class="stage">
-                <article class="door account" data-view={view}>
+                <article class="door account" data-view={meta.id}>
                     <div
                         class="card-body"
-                        key={view}
+                        key={meta.id}
                         data-leaving={leaving ? "" : undefined}
                         onAnimationEnd={onLeft}
                         ref={legal.ref}
@@ -1039,41 +1018,10 @@ export function Account({ initial }: { initial: AccountData }) {
                         />
                         {noticeText && <Notice vt="account-notice">{noticeText}</Notice>}
                         <Router>
-                            <ProfileView
-                                path="/"
-                                default
-                                user={user}
-                                name={name}
-                                setName={setName}
-                                busy={busy}
-                                onNavigate={navigate}
-                                saveImage={savePicture}
-                                saveName={(event) => {
-                                    event.preventDefault();
-                                    run(auth.updateUser({ name: name.trim() }), "Couldn't save your name. Try again.");
-                                }}
-                            />
-                            <WaysView
-                                path="/ways"
-                                email={user.email}
-                                linked={linked}
-                                busy={busy}
-                                onRemove={(id, label) =>
-                                    run(auth.unlinkAccount({ providerId: id }), `Couldn't remove ${label}. Try again.`)
-                                }
-                                onConnect={connectProvider}
-                            />
-                            <DevicesView
-                                path="/devices"
-                                sessions={sessions}
-                                sessionId={sessionId}
-                                busy={busy}
-                                signOutHere={signOutHere}
-                                revokeDevice={(token) =>
-                                    run(auth.revokeSession({ token }), "Couldn't sign out that device. Try again.")
-                                }
-                            />
-                            <AppsView path="/apps" apps={connected} busy={busy} disconnectApp={disconnectApp} />
+                            <ProfileView path="/" default ctx={ctx} />
+                            <WaysView path="/ways" ctx={ctx} />
+                            <DevicesView path="/devices" ctx={ctx} />
+                            <AppsView path="/apps" ctx={ctx} />
                             <AboutView path="/about" onNavigate={navigate} />
                             <HelpView path="/help" onNavigate={navigate} />
                             <LegalView path="/about/terms" legal={legal.get("terms")} failed={legal.failed("terms")} />
@@ -1082,14 +1030,8 @@ export function Account({ initial }: { initial: AccountData }) {
                                 legal={legal.get("privacy")}
                                 failed={legal.failed("privacy")}
                             />
-                            <BrowseView path="/more" onNavigate={navigate} signOut={signOutHere} busy={busy} />
-                            <DeleteView
-                                path="/delete"
-                                email={user.email}
-                                connectedNames={connected.map((app) => app.name)}
-                                busy={busy}
-                                del={del}
-                            />
+                            <BrowseView path="/more" ctx={ctx} />
+                            <DeleteView path="/delete" ctx={ctx} />
                         </Router>
                     </div>
                     <i class="door-frost" aria-hidden="true" />
