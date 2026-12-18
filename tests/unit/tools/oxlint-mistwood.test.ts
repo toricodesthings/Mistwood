@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,21 +15,20 @@ interface LintPlugin {
     rules: Record<string, { create: (ctx: RuleContext) => { Program?: (node: object) => void } }>;
 }
 
-function lintFixture(relPath: string): string {
+const MISTWOOD_RULES = {
+    jsPlugins: [resolve(ROOT, "tools/oxlint-mistwood.mjs")],
+    rules: {
+        "mistwood/no-use-effect": "error",
+        "mistwood/primitives": "error",
+        "mistwood/no-third-party-origins": "error",
+        "mistwood/tests-dir": "error",
+    },
+};
+
+function lintFixture(relPath: string, config: object = MISTWOOD_RULES): string {
     const dir = mkdtempSync(join(tmpdir(), "mistwood-lint-"));
     const cfg = join(dir, "oxlint.json");
-    writeFileSync(
-        cfg,
-        JSON.stringify({
-            jsPlugins: [resolve(ROOT, "tools/oxlint-mistwood.mjs")],
-            rules: {
-                "mistwood/no-use-effect": "error",
-                "mistwood/primitives": "error",
-                "mistwood/no-third-party-origins": "error",
-                "mistwood/tests-dir": "error",
-            },
-        }),
-    );
+    writeFileSync(cfg, JSON.stringify(config));
     try {
         return execFileSync("pnpm", ["exec", "oxlint", "-c", cfg, "--format", "json", relPath], {
             cwd: ROOT,
@@ -65,5 +64,17 @@ describe("tools/oxlint-mistwood", () => {
         });
         visitor.Program?.({});
         expect(reports).toEqual(["location"]);
+    });
+    it("lets worker/ import only src/apps and src/consent from src/", () => {
+        const { overrides } = JSON.parse(readFileSync(resolve(ROOT, ".oxlintrc.json"), "utf8")) as {
+            overrides: Array<{ files: string[]; rules: object }>;
+        };
+        const worker = overrides.find((o) => o.files.includes("worker/**/*.ts"));
+        const parsed = JSON.parse(lintFixture("tests/fixtures/worker-imports.ts", { rules: worker?.rules })) as {
+            diagnostics: Array<{ message: string }>;
+        };
+        expect(parsed.diagnostics.map((d) => d.message)).toEqual([
+            "'../../src/views/Account' import is restricted from being used by a pattern.",
+        ]);
     });
 });

@@ -47,7 +47,7 @@
             }
         },
         {
-            "files": ["src/views/SignIn.tsx", "src/views/Allow.tsx", "worker/**/*.ts"],
+            "files": ["src/views/SignIn.tsx", "src/views/Allow.tsx"],
             "rules": {
                 "eslint/no-restricted-imports": [
                     "error",
@@ -71,6 +71,34 @@
             }
         },
         {
+            "files": ["worker/**/*.ts"],
+            "rules": {
+                "eslint/no-restricted-imports": [
+                    "error",
+                    {
+                        "patterns": [
+                            {
+                                "regex": "^(@radix-ui/|radix-ui$)",
+                                "message": "Import Radix primitives only inside src/ui/primitives/."
+                            },
+                            {
+                                "regex": "^(@neondatabase/serverless|drizzle-orm/neon-http|postgres)$",
+                                "message": "Import DB drivers only inside worker/db/ or scripts/."
+                            },
+                            {
+                                "regex": "^preact-iso$",
+                                "message": "Keep /sign-in, /allow, and worker outside preact-iso."
+                            },
+                            {
+                                "group": ["**/src/**", "!**/src/apps", "!**/src/consent"],
+                                "message": "The Worker imports only src/apps and src/consent from src/."
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
             "files": ["worker/db/**/*.ts", "scripts/**/*.ts"],
             "rules": {
                 "eslint/no-restricted-imports": [
@@ -84,6 +112,10 @@
                             {
                                 "regex": "^preact-iso$",
                                 "message": "Keep worker and scripts outside preact-iso."
+                            },
+                            {
+                                "group": ["**/src/**", "!**/src/apps", "!**/src/consent"],
+                                "message": "The Worker imports only src/apps and src/consent from src/."
                             }
                         ]
                     }
