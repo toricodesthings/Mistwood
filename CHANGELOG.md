@@ -4,6 +4,8 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+- The wood has finer moonlit detail, consistent shadows, and a smoother walk home through drifting mist.
+
 ## [1.3.0] - 2026-12-18
 
 - The wood opens sooner, moves more smoothly, uses less power, and rests while the window is in the background.

@@ -39,6 +39,8 @@
     --path: light-dark(#c2ae8c, #5c4d3d);
     --fog: light-dark(#f7f3e6, #c3cbc5);
     --hearth: light-dark(#f0b679, #f3b56c);
+    --hearth-core: light-dark(#ffefc9, #ffe2aa);
+    --shadow-scene: light-dark(#243225, #070c0e);
     --star: light-dark(transparent, #eef0ea);
     --bark: light-dark(#4a3a2c, #2a221c);
     --leaf: light-dark(#4a7049, #22312b);
@@ -644,20 +646,21 @@ a:hover { color: var(--ink-primary); }
     pointer-events: none;
 }
 
-.layer {
-    will-change: transform;
+.layer, .fog {
     /* The cottage door at (332, 646) in the viewBox: the point the walk home heads for, so the wood opens out around it. */
     transform-origin: calc(50% + (332 - 800) * var(--s)) calc(100% + (646 - 1000) * var(--s));
 }
+/* Promote panes only during the 1100 ms walk so settled 1.6×–2.9× home panes raster crisply at native scale. */
+.wood[data-walking] :is(.layer, .fog) { will-change: transform; }
 /* The world goes on past the frame; turning toward it shows what was already painted. */
 .layer > svg { overflow: visible; }
 
 /* Home: one camera pose over the same wood. Each pane grows as a plane at its depth would, and the head turn shifts all alike. */
-:root[data-home] .layer {
+:root[data-home] :is(.layer, .fog) {
     translate: calc(var(--home-x) - 50cqw + 468 * var(--s)) 0;
     scale: calc(1 / (1 - var(--dolly) * var(--d)));
 }
-:root[data-home] .layer.near { opacity: 0; scale: none; }
+:root[data-home] :is(.layer.near, .fog-near) { opacity: 0; scale: none; }
 @media (max-aspect-ratio: 3/4) { .wood { --home-x: 56cqw; } }
 
 .layer > svg, .sway > svg { display: block; width: 100%; height: 100%; }
@@ -685,9 +688,8 @@ a:hover { color: var(--ink-primary); }
 }
 
 /* Held on its first frame until the first paint of the wood is done (steady.ts plays it), so it never starts mid-raster. */
-.wood :is(.sky, .stars, .ridge, .midwood, .floor, .trunk-l, .trunk-r, .canopy, .props > svg),
+.wood :is(.sky, .stars, .ridge, .midwood, .floor, .trunk-l, .trunk-r, .canopy, .props > svg, .fog),
 .wood::after { animation-play-state: paused; }
-.wood .fog { animation-play-state: running, paused; }
 
 @keyframes expose {
     from { opacity: 0.3; }
@@ -720,61 +722,81 @@ a:hover { color: var(--ink-primary); }
 .lantern { animation: hearth 9s ease-in-out -4s infinite; }
 .shimmer { animation: breathe 5s ease-in-out var(--delay) infinite; }
 .bloom { animation: breathe 9s ease-in-out var(--delay) infinite; }
-.smoke { opacity: 0; animation: smoke 9s ease-out var(--delay) infinite; }
-.leaf { animation: sway var(--sway) ease-in-out var(--delay) infinite alternate; }
+.smoke { opacity: 0; animation: smoke var(--dur, 13s) ease-out var(--delay) infinite; }
+.leaf { animation: sway var(--sway) ease-in-out var(--delay) infinite; }
 
 @keyframes hearth {
     0%, 100% { opacity: 1; }
-    40% { opacity: 0.82; }
-    55% { opacity: 0.95; }
+    38% { opacity: 0.84; }
+    54% { opacity: 0.96; }
+    73% { opacity: 0.89; }
 }
 @keyframes breathe {
     50% { opacity: 0.55; }
 }
 @keyframes smoke {
-    0% { opacity: 0; translate: 0 0; scale: 0.6; }
-    20% { opacity: 0.3; }
-    100% { opacity: 0; translate: calc(14 * var(--s)) calc(-60 * var(--s)); scale: 2.6; }
+    0% { opacity: 0; translate: 0 0; scale: 0.55; }
+    18% { opacity: 0.34; translate: calc(var(--drift, 12) * 0.25 * var(--s)) calc(-13 * var(--s)); scale: 0.95; }
+    52% { opacity: 0.24; translate: calc(var(--drift, 12) * -0.15 * var(--s)) calc(-34 * var(--s)); scale: 1.65; }
+    82% { opacity: 0.1; translate: calc(var(--drift, 12) * 0.65 * var(--s)) calc(-52 * var(--s)); scale: 2.25; }
+    100% { opacity: 0; translate: calc(var(--drift, 12) * var(--s)) calc(-66 * var(--s)); scale: 2.75; }
 }
+/* Asymmetric breeze-and-settle curve paired with prime-ratio durations replaces metronomic pendulum sway. */
 @keyframes sway {
-    from { rotate: -2.2deg; }
-    to { rotate: 2.2deg; }
+    0%, 100% { rotate: -1.6deg; }
+    27% { rotate: 1.9deg; }
+    51% { rotate: -0.6deg; }
+    78% { rotate: 2.3deg; }
 }
 
-.fog { inset: auto -50% 0; width: 200%; }
-.fog-far {
-    bottom: 30%;
-    height: 34%;
-    background:
-        radial-gradient(30% 50% at 20% 60%, color-mix(in oklab, var(--fog) 22%, transparent), transparent 70%),
-        radial-gradient(26% 40% at 60% 50%, color-mix(in oklab, var(--fog) 18%, transparent), transparent 70%),
-        radial-gradient(30% 50% at 88% 60%, color-mix(in oklab, var(--fog) 20%, transparent), transparent 70%);
-    animation: drift 140s linear infinite alternate, wood-fade var(--arrive) var(--ease-arrive) backwards;
+/* Depth-registered fog panes: the outer .fog dollies with walk.ts and parallax.ts, while ::before drifts seamlessly
+   across a 4-tile 400% strip (0 → -25% = 1 full tile) with no ping-pong reversal or edge reveal during west pan. */
+.fog { overflow: visible; }
+.fog::before {
+    content: "";
+    position: absolute;
+    left: -100%;
+    width: 400%;
+    pointer-events: none;
+    background-size: 25% 100%;
+    background-repeat: repeat-x;
 }
-.fog-mid {
-    bottom: 14%;
-    height: 30%;
-    background:
-        radial-gradient(28% 50% at 12% 55%, color-mix(in oklab, var(--fog) 20%, transparent), transparent 70%),
-        radial-gradient(34% 46% at 48% 60%, color-mix(in oklab, var(--fog) 16%, transparent), transparent 70%),
-        radial-gradient(26% 50% at 80% 50%, color-mix(in oklab, var(--fog) 20%, transparent), transparent 70%);
-    animation: drift 100s linear -30s infinite alternate-reverse, wood-fade var(--arrive) var(--ease-arrive) backwards;
+.fog-far { animation: wood-fade var(--arrive) var(--ease-arrive) backwards; }
+.fog-far::before {
+    bottom: 28%;
+    height: 36%;
+    background-image:
+        radial-gradient(32% 52% at 18% 60%, color-mix(in oklab, var(--fog) 21%, transparent), transparent 70%),
+        radial-gradient(28% 42% at 54% 52%, color-mix(in oklab, var(--fog) 17%, transparent), transparent 70%),
+        radial-gradient(30% 50% at 86% 62%, color-mix(in oklab, var(--fog) 19%, transparent), transparent 70%);
+    animation: fog-drift 137s linear infinite;
 }
-.fog-near {
+.fog-mid { animation: wood-fade var(--arrive) var(--ease-arrive) backwards; }
+.fog-mid::before {
+    bottom: 13%;
+    height: 31%;
+    background-image:
+        radial-gradient(28% 50% at 14% 55%, color-mix(in oklab, var(--fog) 19%, transparent), transparent 70%),
+        radial-gradient(34% 46% at 48% 60%, color-mix(in oklab, var(--fog) 15%, transparent), transparent 70%),
+        radial-gradient(26% 50% at 82% 50%, color-mix(in oklab, var(--fog) 19%, transparent), transparent 70%);
+    animation: fog-drift 97s linear -31s infinite reverse;
+}
+.fog-near { animation: fog-lift var(--arrive) var(--ease-arrive) backwards; }
+.fog-near::before {
     bottom: -6%;
-    height: 30%;
-    background:
-        radial-gradient(30% 60% at 25% 70%, color-mix(in oklab, var(--fog) 26%, transparent), transparent 70%),
-        radial-gradient(32% 60% at 70% 75%, color-mix(in oklab, var(--fog) 24%, transparent), transparent 70%);
+    height: 32%;
+    background-image:
+        radial-gradient(32% 60% at 24% 70%, color-mix(in oklab, var(--fog) 24%, transparent), transparent 70%),
+        radial-gradient(34% 60% at 74% 75%, color-mix(in oklab, var(--fog) 22%, transparent), transparent 70%);
     filter: blur(6px);
-    transform-origin: 50% 100%;
-    animation: drift 70s linear -10s infinite alternate, fog-lift var(--arrive) var(--ease-arrive) backwards;
+    animation: fog-drift 67s linear -13s infinite;
 }
-@keyframes drift {
-    to { translate: 25% 0; }
+@keyframes fog-drift {
+    from { translate: 0 0; }
+    to { translate: -25% 0; }
 }
 @keyframes fog-lift {
-    from { scale: 1 4; opacity: 1; }
+    from { opacity: 0; translate: 0 28px; }
 }
 
 .motes.near span { filter: blur(var(--b)); }
@@ -791,9 +813,9 @@ a:hover { color: var(--ink-primary); }
 }
 @keyframes mote {
     0%, 100% { opacity: 0; translate: 0 0; }
-    30% { opacity: var(--o); }
-    60% { opacity: calc(var(--o) * 0.3); translate: var(--dx) var(--dy); }
-    80% { opacity: calc(var(--o) * 0.8); }
+    28% { opacity: var(--o); translate: calc(var(--dx) * 0.45) calc(var(--dy) * 0.35); }
+    62% { opacity: calc(var(--o) * 0.32); translate: var(--dx) var(--dy); }
+    82% { opacity: calc(var(--o) * 0.78); translate: calc(var(--dx) * 0.65) calc(var(--dy) * 0.55); }
 }
 
 .vignette {
@@ -833,7 +855,11 @@ a:hover { color: var(--ink-primary); }
 }
 @keyframes flake {
     0% { opacity: 0; translate: 0 0; }
-    12%, 85% { opacity: var(--o); }
+    12% { opacity: var(--o); }
+    25% { translate: calc(var(--dx) * 0.25 + var(--eddy, 12px)) 17.5vh; }
+    50% { translate: calc(var(--dx) * 0.5 - var(--eddy, 12px) * 0.7) 35vh; }
+    75% { translate: calc(var(--dx) * 0.75 + var(--eddy, 12px) * 0.85) 52.5vh; }
+    86% { opacity: var(--o); }
     100% { opacity: 0; translate: var(--dx) 70vh; }
 }
 
@@ -1203,11 +1229,8 @@ a:hover { color: var(--ink-primary); }
 .chev .icon { rotate: -90deg; color: var(--ink-muted); }
 
 /* Account arrival and settled transitions: layer entrances stay off while slow loops stay. */
-:where(:root[data-wood="settled"] .wood) :is(.sky, .stars, .ridge, .midwood, .floor, .trunk-l, .trunk-r, .canopy),
+:where(:root[data-wood="settled"] .wood) :is(.sky, .stars, .ridge, .midwood, .floor, .trunk-l, .trunk-r, .canopy, .fog),
 :where(:root[data-wood="settled"]) .wood::after { animation: none; }
-:where(:root[data-wood="settled"] .wood) .fog-far { animation: drift 140s linear infinite alternate; }
-:where(:root[data-wood="settled"] .wood) .fog-mid { animation: drift 100s linear -30s infinite alternate-reverse; }
-:where(:root[data-wood="settled"] .wood) .fog-near { animation: drift 70s linear -10s infinite alternate; }
 
 /* ---------- Theme toggle & View Transitions ---------- */
 .theme-toggle {
@@ -1403,8 +1426,11 @@ a:hover { color: var(--ink-primary); }
         transition-duration: 1ms !important;
     }
     .firefly, .snowfall { display: none; }
-    .wood :is(.sky, .stars, .ridge, .midwood, .floor, .trunk-l, .trunk-r, .canopy, .props > svg),
-    .wood::after, .wood .fog { animation-play-state: running; }
+    .wood :is(.sky, .stars, .ridge, .midwood, .floor, .trunk-l, .trunk-r, .canopy, .props > svg, .fog),
+    .wood::after { animation-play-state: running; }
+    .wood :is(.fog::before, .leaf, .smoke, .motes span, .star.tw, .shimmer, .bloom, .window, .hearth-glow, .lantern, .beam) {
+        animation: none;
+    }
     .overlay, .dialog, .menu, .tip, .side { animation: none; }
     .rail, .theme-toggle .icon { transition: none; }
     ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
