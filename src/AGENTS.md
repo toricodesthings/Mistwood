@@ -10,7 +10,7 @@ Never holds secrets, queries Postgres, loads third-party assets, or uses state/C
 - `onNavClick` in `src/views/Account.tsx` calls both `preventDefault()` and `stopPropagation()` because `preact-iso`'s window click listener ignores `defaultPrevented` and would skip `data-leaving` exit transitions.
 - `src/auth.ts` wraps `createAuthClient` in `settle` because `@neon/auth` throws `AuthApiError` instead of resolving `{ data, error }` and omits `emailOtp` / `oauth2` types.
 - `/about/terms` and `/about/privacy` fetch `/terms.html` and `/privacy.html` and extract sections with `DOMParser`.
-- `useEffect` is banned except for a browser subscription or third-party imperative API (with a one-line why comment); prefer derived values, event handlers, `key`, or refs.
+- `useEffect` is banned: use derived values, event handlers, `key`, refs, or a top-level subscription (`src/main.tsx`, `src/parallax.ts`).
 
 ## Primitives and shared UI
 

@@ -12,7 +12,7 @@ const noUseEffect = {
     meta: {
         type: "problem",
         messages: {
-            banned: "useEffect is banned; use derived values, event handlers, key, or refs (or disable with a one-line why for a browser subscription).",
+            banned: "useEffect is banned; use derived values, event handlers, key, refs, or a top-level subscription (see src/main.tsx).",
         },
     },
     create(context) {
