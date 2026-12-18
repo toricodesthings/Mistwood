@@ -115,7 +115,7 @@
                             },
                             {
                                 "group": ["**/src/**", "!**/src/apps", "!**/src/consent"],
-                                "message": "The Worker imports only src/apps and src/consent from src/."
+                                "message": "worker/ and scripts/ import only src/apps and src/consent from src/."
                             }
                         ]
                     }
