@@ -7,7 +7,7 @@ export const COOKIE = "__Secure-neon-auth.session_token=abc";
 
 export const makeEnv = (overrides: Record<string, unknown> = {}): Env =>
     ({
-        ASSETS: { fetch: vi.fn(), connect: vi.fn() },
+        ASSETS: { fetch: vi.fn().mockResolvedValue(new Response("page")), connect: vi.fn() },
         NEON_AUTH_BASE_URL: NEON,
         NEON_API_KEY: "neon-key",
         NEON_PROJECT_ID: "proj",
@@ -17,7 +17,18 @@ export const makeEnv = (overrides: Record<string, unknown> = {}): Env =>
         ...overrides,
     }) as unknown as Env;
 
-export const limiter = (success: boolean) => ({ limit: vi.fn(async (_opts: { key: string }) => ({ success })) });
+export const limiter = (success: boolean | number) => {
+    const seen = new Map<string, number>();
+    return {
+        limit: vi.fn(async ({ key }: { key: string }) => {
+            if (typeof success === "boolean") return { success };
+            seen.set(key, (seen.get(key) ?? 0) + 1);
+            return { success: seen.get(key)! <= success };
+        }),
+    };
+};
+
+export const get = (path: string, headers: Record<string, string> = {}) => new Request(`${ORIGIN}${path}`, { headers });
 
 export const post = (path: string, body: unknown, headers: Record<string, string> = {}) =>
     new Request(`${ORIGIN}${path}`, {
@@ -26,7 +37,8 @@ export const post = (path: string, body: unknown, headers: Record<string, string
         body: typeof body === "string" ? body : JSON.stringify(body),
     });
 
-export const json = (body: unknown, status = 200) => Response.json(body, { status });
+export const json = (body: unknown, status = 200, headers?: HeadersInit) => Response.json(body, { status, headers });
+export const ok204 = () => new Response(null, { status: 204 });
 
 export function setCookies(...values: string[]) {
     const headers = new Headers({ "content-type": "application/json" });
@@ -45,3 +57,9 @@ export function routeFetch(routes: Record<string, () => Response | Promise<Respo
     vi.stubGlobal("fetch", mock);
     return mock;
 }
+
+export const urls = (mock: ReturnType<typeof routeFetch>) => mock.mock.calls.map(([u]) => String(u));
+export const sent = (mock: ReturnType<typeof routeFetch>, n = 0) => {
+    const [url, init] = mock.mock.calls[n] as unknown as [URL, RequestInit];
+    return { url: String(url), init, headers: new Headers(init.headers) };
+};
