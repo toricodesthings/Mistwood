@@ -1,6 +1,6 @@
 import { useState } from "preact/hooks";
 import { Notice } from "./Notice";
-import { Input } from "./primitives";
+import { Input } from "./primitives/Input";
 import { cx } from "./primitives/cx";
 
 const CELLS = [0, 1, 2, 3, 4, 5];

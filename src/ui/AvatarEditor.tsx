@@ -2,7 +2,9 @@ import type { ComponentChildren } from "preact";
 import { useRef, useState } from "preact/hooks";
 import { MAX_FILE, MAX_ZOOM, cropSquare, toWebp } from "../avatar";
 import { Icon } from "./Icon";
-import { Button, Dialog, Input } from "./primitives";
+import { Button } from "./primitives/Button";
+import * as Dialog from "./primitives/Dialog";
+import { Input } from "./primitives/Input";
 
 type Picked = { src: string; img: HTMLImageElement };
 

@@ -1,5 +1,5 @@
 import { Notice } from "./Notice";
-import { Input } from "./primitives";
+import { Input } from "./primitives/Input";
 
 interface Props {
     id: string;

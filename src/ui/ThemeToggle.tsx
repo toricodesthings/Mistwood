@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import { Button } from "./primitives";
+import { Button } from "./primitives/Button";
 
 const root = document.documentElement;
 const light = () => root.dataset.theme === "light";

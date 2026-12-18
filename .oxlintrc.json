@@ -9,6 +9,7 @@
         "eslint/max-depth": ["error", { "max": 3 }],
         "eslint/max-params": ["error", { "max": 7 }],
         "import/no-cycle": "error",
+        "oxc/no-barrel-file": "error",
         "mistwood/no-use-effect": "error",
         "mistwood/primitives": "error",
         "mistwood/no-third-party-origins": "error",

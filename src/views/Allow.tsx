@@ -2,7 +2,7 @@ import { useState } from "preact/hooks";
 import { appForClient } from "../apps";
 import { auth, signOutEverywhere } from "../auth";
 import { scopeLines, type Scope } from "../consent";
-import { Button } from "../ui/primitives";
+import { Button } from "../ui/primitives/Button";
 import { Icon, Mark, type IconName } from "../ui/Icon";
 import { Notice } from "../ui/Notice";
 import { Trail } from "../ui/Trail";

@@ -21,7 +21,8 @@ import { AvatarEditor } from "../ui/AvatarEditor";
 import { CodeField } from "../ui/CodeField";
 import { Icon, Mark, MarkSvg, type IconName } from "../ui/Icon";
 import { Notice } from "../ui/Notice";
-import { Button, Input } from "../ui/primitives";
+import { Button } from "../ui/primitives/Button";
+import { Input } from "../ui/primitives/Input";
 import { arrive } from "../walk";
 
 export interface AccountData {

@@ -1,6 +1,7 @@
 import { useState } from "preact/hooks";
 import { Icon, type IconName } from "./Icon";
-import { Button, Tip, TooltipProvider } from "./primitives";
+import { Button } from "./primitives/Button";
+import { Tip, Provider as TooltipProvider } from "./primitives/Tooltip";
 
 export interface RailItem {
     href: string;
