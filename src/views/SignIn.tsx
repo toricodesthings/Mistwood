@@ -14,6 +14,10 @@ import { ThemeToggle } from "../ui/ThemeToggle";
 import { Trail } from "../ui/Trail";
 
 const query = new URLSearchParams(location.search);
+const SOCIALS = [
+    ["google", "Google"],
+    ["github", "GitHub"],
+] as const;
 
 export async function resume(signedIn = false) {
     if (signedIn ? query.has("sig") : canContinue(query)) {
@@ -52,6 +56,12 @@ export function SignIn() {
     const [error, setError] = useState("");
     const [errorAt, setErrorAt] = useState<"social" | "email" | "">("");
 
+    const begin = () => {
+        setBusy(true);
+        setError("");
+        setErrorAt("");
+    };
+
     const fail = (status: number | undefined, fallback: string, at: "social" | "email" = "email") => {
         setError(status === 429 ? TOO_MANY : fallback);
         setErrorAt(at);
@@ -59,18 +69,14 @@ export function SignIn() {
     };
 
     const social = async (provider: "google" | "github") => {
-        setBusy(true);
-        setError("");
-        setErrorAt("");
+        begin();
         const { error: failed } = await auth.signIn.social({ provider, callbackURL: location.href });
         if (failed) fail(failed.status, "Couldn't reach that provider. Try again, or use a code.", "social");
     };
 
     const sendCode = async (event: SubmitEvent) => {
         event.preventDefault();
-        setBusy(true);
-        setError("");
-        setErrorAt("");
+        begin();
         const { error: failed } = await auth.emailOtp.sendVerificationOtp({ email, type: "sign-in" });
         if (failed) return fail(failed.status, "Couldn't send a code. Check the address and try again.", "email");
         transition(() => {
@@ -81,9 +87,7 @@ export function SignIn() {
 
     const verify = async (event: SubmitEvent) => {
         event.preventDefault();
-        setBusy(true);
-        setError("");
-        setErrorAt("");
+        begin();
         const { data, error: failed } = await auth.signIn.emailOtp({ email, otp: code });
         if (failed) return fail(failed.status, "That code isn't right or has expired. Check it or ask for a new one.");
         if (!(data as { redirect?: boolean } | null)?.redirect) {
@@ -105,7 +109,6 @@ export function SignIn() {
                             <h1>Check your email</h1>
                             <p class="soft">Enter the code we sent to {email}</p>
                         </div>
-
                         <form class="stack-lg" onSubmit={verify}>
                             <CodeField
                                 id="code"
@@ -123,7 +126,7 @@ export function SignIn() {
                                 variant="quiet"
                                 icon="back"
                                 wide
-                                onClick={() => {
+                                onClick={() =>
                                     transition(
                                         () => {
                                             setSent(false);
@@ -132,8 +135,8 @@ export function SignIn() {
                                             setErrorAt("");
                                         },
                                         () => document.getElementById("email")?.focus(),
-                                    );
-                                }}
+                                    )
+                                }
                             >
                                 Use a different email
                             </Button>
@@ -142,43 +145,27 @@ export function SignIn() {
                 ) : (
                     <div key="start" class="stack-lg step-enter" style={{ gap: "24px" }}>
                         <div class="stack center">
-                            {app ? (
-                                <>
-                                    <Trail app={app} />
-                                    <h1>Sign in to {app.name}</h1>
-                                    <p class="soft">with your Mistwood account</p>
-                                </>
-                            ) : (
-                                <>
-                                    <Mark />
-                                    <h1>Sign in to Mistwood</h1>
-                                    <p class="soft">One account for every app in the wood.</p>
-                                </>
-                            )}
+                            {app ? <Trail app={app} /> : <Mark />}
+                            <h1>Sign in to {app ? app.name : "Mistwood"}</h1>
+                            <p class="soft">
+                                {app ? "with your Mistwood account" : "One account for every app in the wood."}
+                            </p>
                         </div>
-
                         {error && errorAt === "social" && <Notice vt="signin-notice">{error}</Notice>}
-
                         <div class="stack-lg">
                             <div class="stack provider-group" onPointerOver={slideTo} onPointerLeave={leaveGroup}>
-                                <Button
-                                    variant="provider"
-                                    icon="google"
-                                    wide
-                                    disabled={busy}
-                                    onClick={() => social("google")}
-                                >
-                                    Continue with Google
-                                </Button>
-                                <Button
-                                    variant="provider"
-                                    icon="github"
-                                    wide
-                                    disabled={busy}
-                                    onClick={() => social("github")}
-                                >
-                                    Continue with GitHub
-                                </Button>
+                                {SOCIALS.map(([id, label]) => (
+                                    <Button
+                                        key={id}
+                                        variant="provider"
+                                        icon={id}
+                                        wide
+                                        disabled={busy}
+                                        onClick={() => social(id)}
+                                    >
+                                        Continue with {label}
+                                    </Button>
+                                ))}
                             </div>
                             <div class="divider">or</div>
                             <form class="stack" onSubmit={sendCode}>
@@ -200,7 +187,6 @@ export function SignIn() {
                         </div>
                     </div>
                 )}
-
                 <p class="muted">
                     Signing in for the first time creates your Mistwood account. By continuing you agree to the{" "}
                     <a href="/terms">Terms</a> and <a href="/privacy">Privacy</a>.

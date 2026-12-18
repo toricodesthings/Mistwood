@@ -9,7 +9,6 @@ import { Trail } from "../ui/Trail";
 
 const query = new URLSearchParams(location.search);
 const allowedApp = appForClient(query.get("client_id"));
-
 const SCOPE_ICONS: Record<Scope, IconName> = {
     openid: "check",
     profile: "idcard",
@@ -36,25 +35,22 @@ export function Allow({ email }: { email?: string }) {
         );
     }
 
-    const answer = async (accept: boolean) => {
+    const act = async (fn: () => Promise<string | undefined>) => {
         setBusy(true);
         setError("");
-        const { error: failed } = await auth.oauth2.consent({ accept });
-        if (failed) {
-            setError("That didn't go through. Go back to the app and try again.");
-            setBusy(false);
-        }
-    };
-
-    const signOut = async () => {
-        setBusy(true);
-        setError("");
-        const failed = await signOutEverywhere(`/sign-in${location.search}`);
+        const failed = await fn();
         if (failed) {
             setError(failed);
             setBusy(false);
         }
     };
+
+    const answer = (accept: boolean) =>
+        act(async () =>
+            (await auth.oauth2.consent({ accept })).error
+                ? "That didn't go through. Go back to the app and try again."
+                : undefined,
+        );
 
     return (
         <main class="page">
@@ -63,7 +59,6 @@ export function Allow({ email }: { email?: string }) {
                     <Trail app={allowedApp} />
                     <h1>Continue to {allowedApp.name}</h1>
                 </div>
-
                 <div class="field">
                     <span class="label" id="scopes-label">
                         {allowedApp.name} will be able to
@@ -77,9 +72,7 @@ export function Allow({ email }: { email?: string }) {
                         ))}
                     </ul>
                 </div>
-
                 {error && <Notice>{error}</Notice>}
-
                 <div class="stack">
                     <Button variant="lit" wide disabled={busy} onClick={() => answer(true)}>
                         Allow
@@ -88,18 +81,20 @@ export function Allow({ email }: { email?: string }) {
                         Not now
                     </Button>
                 </div>
-
                 <p class="muted">
                     {allowedApp.name} keeps its own data. Mistwood never sees it. You can disconnect {allowedApp.name}{" "}
                     any time from your account.
                 </p>
-
                 {email && (
                     <div class="item">
                         <div class="grow">
                             <p class="muted wrap">Signed in as {email}</p>
                         </div>
-                        <Button variant="quiet" disabled={busy} onClick={signOut}>
+                        <Button
+                            variant="quiet"
+                            disabled={busy}
+                            onClick={() => act(() => signOutEverywhere(`/sign-in${location.search}`))}
+                        >
                             Sign out
                         </Button>
                     </div>

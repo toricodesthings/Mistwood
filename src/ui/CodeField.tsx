@@ -19,24 +19,6 @@ interface Props {
     error?: string;
 }
 
-function CodeCell({
-    digit,
-    isFocused,
-    isCaret,
-    invalid,
-}: {
-    digit?: string;
-    isFocused: boolean;
-    isCaret: boolean;
-    invalid: boolean;
-}) {
-    return (
-        <div class={cx("input", digit && "filled", isFocused && "focused", invalid && "invalid")}>
-            {digit ?? (isCaret ? <span class="caret" /> : null)}
-        </div>
-    );
-}
-
 export function CodeField({ id, label, hideLabel, value, onInput, autofocus, error }: Props) {
     const [focused, setFocused] = useState(Boolean(autofocus));
     const active = Math.min(value.length, 5);
@@ -66,15 +48,17 @@ export function CodeField({ id, label, hideLabel, value, onInput, autofocus, err
                     onInput={(event) => onInput(cleanCode(event.currentTarget.value))}
                 />
                 <div class="code" aria-hidden="true">
-                    {CELLS.map((i) => (
-                        <CodeCell
-                            key={i}
-                            digit={value[i]}
-                            isFocused={showActive && i === active}
-                            isCaret={showActive && i === active && value.length < 6}
-                            invalid={Boolean(error)}
-                        />
-                    ))}
+                    {CELLS.map((i) => {
+                        const isActive = showActive && i === active;
+                        return (
+                            <div
+                                key={i}
+                                class={cx("input", value[i] && "filled", isActive && "focused", error && "invalid")}
+                            >
+                                {value[i] ?? (isActive && value.length < 6 ? <span class="caret" /> : null)}
+                            </div>
+                        );
+                    })}
                 </div>
             </div>
             {error && <Notice id={`${id}-error`}>{error}</Notice>}

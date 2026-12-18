@@ -46,7 +46,16 @@ export type View =
     | "browse"
     | "delete";
 
-export const VIEWS: { id: View; path: string; icon: IconName; label: string; short?: string; lede?: string }[] = [
+interface ViewMeta {
+    id: View;
+    path: string;
+    icon: IconName;
+    label: string;
+    short?: string;
+    lede?: string;
+}
+
+export const VIEWS: ViewMeta[] = [
     { id: "profile", path: "/", icon: "user", label: "Profile", lede: "How you appear in every app in the wood." },
     {
         id: "ways",
@@ -86,10 +95,23 @@ export const VIEWS: { id: View; path: string; icon: IconName; label: string; sho
     { id: "delete", path: "/delete", icon: "alert", label: "Delete account", lede: "This can't be undone." },
 ];
 
+const viewById = (id: View) => VIEWS.find((v) => v.id === id)!;
 const PROVIDERS: { id: "google" | "github"; name: string; icon: IconName }[] = [
     { id: "google", name: "Google", icon: "google" },
     { id: "github", name: "GitHub", icon: "github" },
 ];
+const ABOUT_VIEWS: View[] = ["about", "help", "terms", "privacy"];
+const ABOUT_NOTES = [
+    [
+        "One door for the family",
+        "Mistwood is the shared sign-in for a small family of free apps. Each app keeps its own data; Mistwood only opens the door.",
+    ],
+    [
+        "Who you are, nothing else",
+        "Your name, email and picture, how you sign in, your devices and which apps you've allowed. What you do inside an app stays in that app.",
+    ],
+    ["Free, and kept quiet", "No ads, no paid plans, and emails only for your sign-in code."],
+] as const;
 
 type LegalName = "terms" | "privacy";
 type Legal = { lede: string; updated: string; sections: { title: string; html: string }[] };
@@ -101,42 +123,34 @@ function loadLegal(name: LegalName): Promise<Legal | null> {
     if (cached) return Promise.resolve(cached);
     const inflight = legalPending.get(name);
     if (inflight) return inflight;
+    const tidy = (t: string) => t.replace(/\s+/g, " ").trim();
     const req = fetch(`/${name}.html`)
         .then((res) => (res.ok ? res.text() : Promise.reject(new Error(String(res.status)))))
         .then((text) => {
-            const doc = new DOMParser().parseFromString(text, "text/html");
-            const article = doc.querySelector("article")!;
-            const tidy = (t: string) => t.replace(/\s+/g, " ").trim();
-            const local = (html: string) =>
-                html
-                    .replaceAll('href="/terms"', 'href="/about/terms"')
-                    .replaceAll('href="/privacy"', 'href="/about/privacy"');
+            const article = new DOMParser().parseFromString(text, "text/html").querySelector("article")!;
             const legal: Legal = {
                 lede: tidy(article.querySelector(":scope > .soft")!.textContent!),
                 updated: tidy(article.querySelector("time")!.textContent!),
                 sections: [...article.querySelectorAll("section")].map((s) => ({
                     title: tidy(s.querySelector("h2")!.textContent!),
-                    html: local(
-                        [...s.children]
-                            .filter((c) => c.tagName !== "H2")
-                            .map((c) => c.outerHTML)
-                            .join(""),
-                    ),
+                    html: [...s.children]
+                        .filter((c) => c.tagName !== "H2")
+                        .map((c) => c.outerHTML)
+                        .join("")
+                        .replaceAll('href="/terms"', 'href="/about/terms"')
+                        .replaceAll('href="/privacy"', 'href="/about/privacy"'),
                 })),
             };
             legalCache.set(name, legal);
             return legal;
         })
         .catch(() => null)
-        .finally(() => {
-            legalPending.delete(name);
-        });
+        .finally(() => legalPending.delete(name));
     legalPending.set(name, req);
     return req;
 }
 
 // All four reads start together; nothing waits on another.
-// Shared by a fresh load of / and a sign-in that finishes in place: both turn the camera in the wood already on screen.
 export function openAccount(root: HTMLElement, play: boolean) {
     document.title = "Your account · Mistwood";
     arrive(play);
@@ -163,7 +177,7 @@ async function loadAccount(): Promise<AccountData | undefined> {
     return {
         user: session.data.user,
         sessionId: session.data.session.id,
-        linked: (accounts.data ?? []).map((account) => account.providerId),
+        linked: (accounts.data ?? []).map((a) => a.providerId),
         sessions: sessions.data ?? [],
         consents: consents.data ?? [],
         partial: Boolean(accounts.error || sessions.error || consents.error),
@@ -182,8 +196,6 @@ function activeAgo(time: string | Date): string {
     return `Active ${new Intl.RelativeTimeFormat("en", { numeric: "auto" }).format(Math.round(elapsed / size), unit)}`;
 }
 
-const ABOUT_VIEWS: View[] = ["about", "help", "terms", "privacy"];
-
 export function onNavClick(href: string, onNavigate: (href: string) => void) {
     return (event: MouseEvent) => {
         if (
@@ -193,9 +205,8 @@ export function onNavClick(href: string, onNavigate: (href: string) => void) {
             event.ctrlKey ||
             event.shiftKey ||
             event.altKey
-        ) {
+        )
             return;
-        }
         event.preventDefault();
         // preact-iso's window click listener ignores defaultPrevented and would route before the page leaves.
         event.stopPropagation();
@@ -203,69 +214,11 @@ export function onNavClick(href: string, onNavigate: (href: string) => void) {
     };
 }
 
-function Side({
-    onNavigate,
-    pending,
-    signOut,
-    busy,
-}: {
-    onNavigate: (href: string) => void;
-    pending: string | null;
-    signOut: () => void;
-    busy: boolean;
-}) {
-    const { path: here } = useLocation();
-    const path = pending ?? here;
-    const view = VIEWS.find((v) => v.path === path)?.id ?? "profile";
-    const link = (id: View) => {
-        const { path: href, icon, label, short } = VIEWS.find((v) => v.id === id)!;
-        const current =
-            id === view || (id === "profile" && view === "delete") || (id === "browse" && ABOUT_VIEWS.includes(view));
-        return (
-            <a
-                key={id}
-                href={href}
-                class={`rail-link${id === "browse" ? " phone-only" : ""}`}
-                aria-current={current ? "page" : undefined}
-                onClick={onNavClick(href, onNavigate)}
-            >
-                <Icon name={icon} />
-                <span class="long">{label}</span>
-                <span class="short" aria-hidden="true">
-                    {short ?? label}
-                </span>
-            </a>
-        );
-    };
-    return (
-        <aside class="side">
-            <a class="side-head" href="/" onClick={onNavClick("/", onNavigate)}>
-                <MarkSvg />
-                <span>Mistwood</span>
-            </a>
-            <nav class="side-nav" aria-label="Your account">
-                <div class="side-group" role="group" aria-labelledby="nav-account">
-                    <p class="side-label" id="nav-account">
-                        Account
-                    </p>
-                    {(["profile", "ways", "devices", "apps", "browse"] as const).map(link)}
-                </div>
-                <div class="side-group" role="group" aria-labelledby="nav-about">
-                    <p class="side-label" id="nav-about">
-                        About Mistwood
-                    </p>
-                    {(["about", "help", "terms", "privacy"] as const).map(link)}
-                </div>
-            </nav>
-            <div class="side-foot">
-                <Button unstyled class="rail-link" disabled={busy} onClick={signOut}>
-                    <Icon name="signout" />
-                    <span class="long">Sign out</span>
-                </Button>
-            </div>
-        </aside>
-    );
-}
+const lead = (name: IconName) => (
+    <span class="lead">
+        <Icon name={name} />
+    </span>
+);
 
 const Section = ({
     title,
@@ -306,20 +259,124 @@ const Row = ({
     </div>
 );
 
-const lead = (name: IconName) => (
-    <span class="lead">
-        <Icon name={name} />
-    </span>
+const NavRow = ({
+    href,
+    icon,
+    label,
+    danger,
+    onNavigate,
+}: {
+    href: string;
+    icon: IconName;
+    label: string;
+    danger?: boolean;
+    onNavigate: (href: string) => void;
+}) => (
+    <a class={`item${danger ? " danger" : ""}`} href={href} onClick={onNavClick(href, onNavigate)}>
+        {lead(icon)}
+        <div class="grow">
+            <b>{label}</b>
+        </div>
+        <span class="chev">
+            <Icon name="chevron" />
+        </span>
+    </a>
 );
 
+const DocPart = ({
+    n,
+    title,
+    html,
+    children,
+}: {
+    n: number;
+    title: string;
+    html?: string;
+    children?: ComponentChildren;
+}) => (
+    <section class="doc-part">
+        <h2>
+            <span class="doc-num" aria-hidden="true">
+                {String(n).padStart(2, "0")}
+            </span>
+            {title}
+        </h2>
+        <div class="doc-body" dangerouslySetInnerHTML={html ? { __html: html } : undefined}>
+            {html ? undefined : children}
+        </div>
+    </section>
+);
+
+function Side({
+    onNavigate,
+    pending,
+    signOut,
+    busy,
+}: {
+    onNavigate: (href: string) => void;
+    pending: string | null;
+    signOut: () => void;
+    busy: boolean;
+}) {
+    const path = pending ?? useLocation().path;
+    const view = VIEWS.find((v) => v.path === path)?.id ?? "profile";
+    const link = (id: View) => {
+        const { path: href, icon, label, short } = viewById(id);
+        const current =
+            id === view || (id === "profile" && view === "delete") || (id === "browse" && ABOUT_VIEWS.includes(view));
+        return (
+            <a
+                key={id}
+                href={href}
+                class={`rail-link${id === "browse" ? " phone-only" : ""}`}
+                aria-current={current ? "page" : undefined}
+                onClick={onNavClick(href, onNavigate)}
+            >
+                <Icon name={icon} />
+                <span class="long">{label}</span>
+                <span class="short" aria-hidden="true">
+                    {short ?? label}
+                </span>
+            </a>
+        );
+    };
+    return (
+        <aside class="side">
+            <a class="side-head" href="/" onClick={onNavClick("/", onNavigate)}>
+                <MarkSvg />
+                <span>Mistwood</span>
+            </a>
+            <nav class="side-nav" aria-label="Your account">
+                <div class="side-group" role="group" aria-labelledby="nav-account">
+                    <p class="side-label" id="nav-account">
+                        Account
+                    </p>
+                    {(["profile", "ways", "devices", "apps", "browse"] as const).map(link)}
+                </div>
+                <div class="side-group" role="group" aria-labelledby="nav-about">
+                    <p class="side-label" id="nav-about">
+                        About Mistwood
+                    </p>
+                    {ABOUT_VIEWS.map(link)}
+                </div>
+            </nav>
+            <div class="side-foot">
+                <Button unstyled class="rail-link" disabled={busy} onClick={signOut}>
+                    <Icon name="signout" />
+                    <span class="long">Sign out</span>
+                </Button>
+            </div>
+        </aside>
+    );
+}
+
 type RouteProps = { path?: string; default?: boolean };
+type DeleteFlow = ReturnType<typeof useDeleteFlow>;
 
 function ProfileView({
     user,
     name,
     setName,
-    failedImage,
-    setFailedImage,
     busy,
     saveName,
     saveImage,
@@ -328,13 +385,12 @@ function ProfileView({
     user: SessionUser;
     name: string;
     setName: (v: string) => void;
-    failedImage: string | null;
-    setFailedImage: (v: string | null) => void;
     busy: boolean;
     saveName: (event: SubmitEvent) => void;
     saveImage: (webp: Blob) => void;
     onNavigate: (href: string) => void;
 }) {
+    const [failedImage, setFailedImage] = useState<string | null>(null);
     return (
         <>
             <Section title="Signed in as">
@@ -378,15 +434,7 @@ function ProfileView({
                 </form>
             </Section>
             <Section title="Leave Mistwood" note="Every app erases your data first, then Mistwood forgets you.">
-                <a class="item danger" href="/delete" onClick={onNavClick("/delete", onNavigate)}>
-                    {lead("alert")}
-                    <div class="grow">
-                        <b>Delete account</b>
-                    </div>
-                    <span class="chev">
-                        <Icon name="chevron" />
-                    </span>
-                </a>
+                <NavRow href="/delete" icon="alert" label="Delete account" danger onNavigate={onNavigate} />
             </Section>
         </>
     );
@@ -428,15 +476,13 @@ function WaysView({
                             title={label}
                             sub={on ? <span class="ok">Connected</span> : "Not connected"}
                         >
-                            {on ? (
-                                <Button variant="quiet" disabled={busy} onClick={() => onRemove(id, label)}>
-                                    Remove
-                                </Button>
-                            ) : (
-                                <Button disabled={busy} onClick={() => onConnect(id, label)}>
-                                    Connect
-                                </Button>
-                            )}
+                            <Button
+                                variant={on ? "quiet" : undefined}
+                                disabled={busy}
+                                onClick={() => (on ? onRemove : onConnect)(id, label)}
+                            >
+                                {on ? "Remove" : "Connect"}
+                            </Button>
                         </Row>
                     );
                 })}
@@ -543,30 +589,6 @@ function AppsView({
     );
 }
 
-const DocPart = ({
-    n,
-    title,
-    html,
-    children,
-}: {
-    n: number;
-    title: string;
-    html?: string;
-    children?: ComponentChildren;
-}) => (
-    <section class="doc-part">
-        <h2>
-            <span class="doc-num" aria-hidden="true">
-                {String(n).padStart(2, "0")}
-            </span>
-            {title}
-        </h2>
-        <div class="doc-body" dangerouslySetInnerHTML={html ? { __html: html } : undefined}>
-            {html ? undefined : children}
-        </div>
-    </section>
-);
-
 const RELEASES: Release[] = parseChangelog(changelog);
 const SHORT_DAY = new Intl.DateTimeFormat("en", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
@@ -582,29 +604,17 @@ function AboutView({ onNavigate }: RouteProps & { onNavigate: (href: string) => 
             <section class="about-block">
                 <h2 class="about-label">The wood</h2>
                 <div class="about-card">
-                    <div class="about-note">
-                        <h3>One door for the family</h3>
-                        <p>
-                            Mistwood is the shared sign-in for a small family of free apps. Each app keeps its own data;
-                            Mistwood only opens the door.
-                        </p>
-                    </div>
-                    <div class="about-note">
-                        <h3>Who you are, nothing else</h3>
-                        <p>
-                            Your name, email and picture, how you sign in, your devices and which apps you've allowed.
-                            What you do inside an app stays in that app.
-                        </p>
-                    </div>
-                    <div class="about-note">
-                        <h3>Free, and kept quiet</h3>
-                        <p>No ads, no paid plans, and emails only for your sign-in code.</p>
-                    </div>
+                    {ABOUT_NOTES.map(([title, body]) => (
+                        <div key={title} class="about-note">
+                            <h3>{title}</h3>
+                            <p>{body}</p>
+                        </div>
+                    ))}
                 </div>
             </section>
             <nav class="about-tiles" aria-label="More about Mistwood">
                 {(["help", "terms", "privacy"] as const).map((id) => {
-                    const v = VIEWS.find((x) => x.id === id)!;
+                    const v = viewById(id);
                     return (
                         <a key={id} class="tile" href={v.path} onClick={onNavClick(v.path, onNavigate)}>
                             <Icon name={v.icon} />
@@ -691,18 +701,8 @@ function BrowseView({
     return (
         <div class="rows">
             {ABOUT_VIEWS.map((id) => {
-                const v = VIEWS.find((x) => x.id === id)!;
-                return (
-                    <a key={id} class="item" href={v.path} onClick={onNavClick(v.path, onNavigate)}>
-                        {lead(v.icon)}
-                        <div class="grow">
-                            <b>{v.label}</b>
-                        </div>
-                        <span class="chev">
-                            <Icon name="chevron" />
-                        </span>
-                    </a>
-                );
+                const v = viewById(id);
+                return <NavRow key={id} href={v.path} icon={v.icon} label={v.label} onNavigate={onNavigate} />;
             })}
             <Button unstyled class="item leave" disabled={busy} onClick={signOut}>
                 {lead("signout")}
@@ -719,92 +719,59 @@ type Phase = "confirm" | "sent" | "failed" | "gone";
 function DeleteView({
     email,
     connectedNames,
-    phase,
-    code,
-    setCode,
     busy,
-    error,
-    sendCode,
-    deleteAccount,
-    runDelete,
-    cancelDelete,
-}: RouteProps & {
-    email: string;
-    connectedNames: string[];
-    phase: Exclude<Phase, "gone">;
-    code: string;
-    setCode: (v: string) => void;
-    busy: boolean;
-    error: string;
-    sendCode: () => void;
-    deleteAccount: (event: SubmitEvent) => void;
-    runDelete: () => void;
-    cancelDelete: () => void;
-}) {
-    const whatHappens =
-        connectedNames.length > 0
-            ? `${connectedNames.join(", ")} erases your data first, then Mistwood forgets you. If anything doesn't finish, you'll see what and can try again.`
-            : "Each app erases your data first, then Mistwood forgets you. If anything doesn't finish, you'll see what and can try again.";
+    del,
+}: RouteProps & { email: string; connectedNames: string[]; busy: boolean; del: DeleteFlow }) {
+    const actor = connectedNames.length > 0 ? connectedNames.join(", ") : "Each app";
+    const keepButton = (
+        <Button icon="back" wide disabled={busy} onClick={del.cancelDelete}>
+            Keep my account
+        </Button>
+    );
     return (
         <>
-            <Section title="What happens" note={whatHappens} />
-            {phase === "confirm" && (
+            <Section
+                title="What happens"
+                note={`${actor} erases your data first, then Mistwood forgets you. If anything doesn't finish, you'll see what and can try again.`}
+            />
+            {del.phase === "confirm" && (
                 <>
-                    {error && <Notice>{error}</Notice>}
+                    {del.error && <Notice>{del.error}</Notice>}
                     <Section title="Prove it's you" note={`We'll send a code to ${email}.`}>
-                        <Button variant="lit" wide disabled={busy} onClick={sendCode}>
+                        <Button variant="lit" wide disabled={busy} onClick={del.sendCode}>
                             Send me a code
                         </Button>
                     </Section>
                 </>
             )}
-            {phase === "sent" && (
+            {del.phase === "sent" && (
                 <div class="stack-lg">
-                    <form class="danger-zone" onSubmit={deleteAccount}>
+                    <form class="danger-zone" onSubmit={del.deleteAccount}>
                         <CodeField
                             id="delete-code"
                             label={`Enter the code we sent to ${email}`}
-                            value={code}
-                            onInput={setCode}
+                            value={del.code}
+                            onInput={del.setCode}
                             autofocus
-                            error={error}
+                            error={del.error}
                         />
-                        <Button variant="lit" type="submit" wide disabled={busy || code.length < 6}>
+                        <Button variant="lit" type="submit" wide disabled={busy || del.code.length < 6}>
                             Delete account
                         </Button>
                     </form>
-                    <Button icon="back" wide disabled={busy} onClick={cancelDelete}>
-                        Keep my account
-                    </Button>
+                    {keepButton}
                 </div>
             )}
-            {phase === "failed" && (
+            {del.phase === "failed" && (
                 <div class="stack-lg">
-                    {error && <Notice>{error}</Notice>}
-                    <Button variant="lit" wide disabled={busy} onClick={runDelete}>
+                    {del.error && <Notice>{del.error}</Notice>}
+                    <Button variant="lit" wide disabled={busy} onClick={del.runDelete}>
                         Try again
                     </Button>
-                    <Button icon="back" wide disabled={busy} onClick={cancelDelete}>
-                        Keep my account
-                    </Button>
+                    {keepButton}
                 </div>
             )}
         </>
-    );
-}
-
-function DeletedView() {
-    return (
-        <main class="page">
-            <div class="door">
-                <div class="stack center">
-                    <Mark />
-                    <h1>Your Mistwood account is deleted</h1>
-                    <p class="soft">Every app erased your data first, then Mistwood forgot you. Take care.</p>
-                </div>
-                <i class="door-frost" aria-hidden="true" />
-            </div>
-        </main>
     );
 }
 
@@ -815,20 +782,20 @@ const DELETE_STATUS: Record<number, { nextPhase?: Phase; message?: string; redir
     403: { nextPhase: "sent", message: "That code isn't right or has expired. Check it or ask for a new one." },
 };
 
-async function resolveDeleteOutcome(
-    response: Response | undefined,
-): Promise<{ nextPhase?: Phase; message?: string; redirect?: boolean }> {
+async function resolveDeleteOutcome(response: Response | undefined) {
     const status = response?.status;
     if (status && status in DELETE_STATUS) return DELETE_STATUS[status];
     if (status === 502 && response) {
         const { failed = [] } = (await response.json().catch(() => ({}))) as { failed?: string[] };
-        const message =
-            failed.length > 0
-                ? `${failed.join(", ")} didn't finish erasing. Nothing was deleted from Mistwood. Try again in a minute.`
-                : "Mistwood couldn't finish deleting your account. Try again in a minute.";
-        return { nextPhase: "failed", message };
+        return {
+            nextPhase: "failed" as Phase,
+            message:
+                failed.length > 0
+                    ? `${failed.join(", ")} didn't finish erasing. Nothing was deleted from Mistwood. Try again in a minute.`
+                    : "Mistwood couldn't finish deleting your account. Try again in a minute.",
+        };
     }
-    return { nextPhase: "failed", message: "Deleting isn't available right now. Try again in a minute." };
+    return { nextPhase: "failed" as Phase, message: "Deleting isn't available right now. Try again in a minute." };
 }
 
 function useCardTransition(path: string, route: (href: string) => void) {
@@ -860,7 +827,6 @@ function useCardTransition(path: string, route: (href: string) => void) {
         if (from > 0 && from !== door.offsetHeight) {
             const timing = { duration: 280, easing: "cubic-bezier(0.16, 1, 0.3, 1)" };
             door.animate([{ height: `${from}px` }, { height: `${door.offsetHeight}px` }], timing);
-            // No scrollbar while the card is still growing into its content.
             el.closest(".card-body")!.animate({ overflowY: ["hidden", "hidden"] }, timing);
         }
     };
@@ -877,14 +843,13 @@ function useDeleteFlow(
     const [code, setCode] = useState("");
     const [error, setError] = useState("");
 
-    const cancelDelete = () => {
+    const cancelDelete = () =>
         transition(() => {
             setPhase("confirm");
             setCode("");
             setError("");
             route("/");
         }, focusHeading);
-    };
 
     const sendCode = async () => {
         setBusy(true);
@@ -917,9 +882,9 @@ function useDeleteFlow(
         if (outcome.message) setError(outcome.message);
     };
 
-    const deleteAccount = async (event: SubmitEvent) => {
+    const deleteAccount = (event: SubmitEvent) => {
         event.preventDefault();
-        await runDelete();
+        return runDelete();
     };
 
     return { phase, code, setCode, error, cancelDelete, sendCode, runDelete, deleteAccount };
@@ -928,26 +893,19 @@ function useDeleteFlow(
 function useLegalDocs(view: View) {
     const [legalDocs, setLegalDocs] = useState<Partial<Record<LegalName, Legal | null>>>({});
     const isLegal = view === "terms" || view === "privacy";
-
     const ref = isLegal
         ? (el: HTMLElement | null) => {
               if (!el || view in legalDocs) return;
               const cached = legalCache.get(view);
-              if (cached) {
-                  setLegalDocs((prev) => (view in prev ? prev : { ...prev, [view]: cached }));
-                  return;
-              }
+              if (cached) return setLegalDocs((prev) => (view in prev ? prev : { ...prev, [view]: cached }));
               loadLegal(view).then((doc) => setLegalDocs((prev) => ({ ...prev, [view]: doc })));
           }
         : undefined;
-
-    const active = isLegal ? (legalDocs[view] ?? legalCache.get(view)) : undefined;
     const get = (which: LegalName) => legalDocs[which] ?? legalCache.get(which);
-    const failed = (which: LegalName) => legalDocs[which] === null;
-    return { ref, active, get, failed };
+    return { ref, active: isLegal ? get(view) : undefined, get, failed: (w: LegalName) => legalDocs[w] === null };
 }
 
-function AccountHeader({
+const CardHead = ({
     heading,
     label,
     lede,
@@ -957,17 +915,15 @@ function AccountHeader({
     label: string;
     lede?: string;
     updated?: string;
-}) {
-    return (
-        <header class="page-head">
-            <h1 ref={heading} tabIndex={-1}>
-                {label}
-            </h1>
-            {lede && <p class="soft">{lede}</p>}
-            {updated && <p class="page-meta">{updated}</p>}
-        </header>
-    );
-}
+}) => (
+    <header class="page-head">
+        <h1 ref={heading} tabIndex={-1}>
+            {label}
+        </h1>
+        {lede && <p class="soft">{lede}</p>}
+        {updated && <p class="page-meta">{updated}</p>}
+    </header>
+);
 
 export function Account({ initial }: { initial: AccountData }) {
     const { path, route } = useLocation();
@@ -976,7 +932,6 @@ export function Account({ initial }: { initial: AccountData }) {
     const [name, setName] = useState(initial.user.name);
     const [busy, setBusy] = useState(false);
     const [actionError, setActionError] = useState("");
-    const [failedImage, setFailedImage] = useState<string | null>(null);
     const { user, sessionId, linked, sessions, consents, partial } = data;
     const del = useDeleteFlow(user.email, setBusy, route, () => headingRef.current?.focus());
 
@@ -993,70 +948,73 @@ export function Account({ initial }: { initial: AccountData }) {
         });
     };
 
-    const run = async (action: Promise<{ error: { status: number } | null }>, fallback: string) => {
+    const attempt = async (fn: () => Promise<string | undefined>, reload = false) => {
         setBusy(true);
         setActionError("");
-        const { error: failed } = await action;
-        if (failed) {
-            setActionError(rateLimitMessage(failed.status, fallback));
+        const err = await fn();
+        if (err) setActionError(err);
+        if (reload) await refresh();
+        if (err || reload) setBusy(false);
+    };
+
+    const run = (action: Promise<{ error: { status: number } | null }>, fallback: string) =>
+        attempt(async () => {
+            const { error: failed } = await action;
+            if (failed) return rateLimitMessage(failed.status, fallback);
+            await refresh();
             setBusy(false);
-            return;
-        }
-        await refresh();
-        setBusy(false);
-    };
+            return undefined;
+        });
 
-    const savePicture = async (webp: Blob) => {
-        const failed = "Couldn't save your picture. Try again.";
-        setBusy(true);
-        setActionError("");
-        const res = await fetch("/api/account/picture", {
-            method: "PUT",
-            headers: { "content-type": "image/webp" },
-            body: webp,
-        }).catch(() => undefined);
-        const url = res?.ok ? ((await res.json().catch(() => null)) as { url?: string } | null)?.url : undefined;
-        if (!url) {
-            setActionError(rateLimitMessage(res?.status, failed));
+    const savePicture = (webp: Blob) =>
+        attempt(async () => {
+            const failed = "Couldn't save your picture. Try again.";
+            const res = await fetch("/api/account/picture", {
+                method: "PUT",
+                headers: { "content-type": "image/webp" },
+                body: webp,
+            }).catch(() => undefined);
+            const url = res?.ok ? ((await res.json().catch(() => null)) as { url?: string } | null)?.url : undefined;
+            if (!url) return rateLimitMessage(res?.status, failed);
+            const { error } = await auth.updateUser({ image: url });
+            if (error) return rateLimitMessage(error.status, failed);
+            await refresh();
             setBusy(false);
-            return;
-        }
-        await run(auth.updateUser({ image: url }), failed);
-    };
+            return undefined;
+        });
 
-    const signOutHere = async () => {
-        setBusy(true);
-        setActionError("");
-        const failed = await signOutEverywhere("/sign-in");
-        if (failed) {
-            setActionError(failed);
-            setBusy(false);
-        }
-    };
+    const signOutHere = () => attempt(() => signOutEverywhere("/sign-in"));
 
-    const disconnectApp = async (key: string, consentIds: string[]) => {
-        setBusy(true);
-        setActionError("");
-        // The app ends its sessions first, so a failure keeps the row for a retry.
-        const failed = (await notifyRevoke("disconnected", key))
-            ? (await Promise.all(consentIds.map((id) => auth.oauth2.deleteConsent({ id })))).find((r) => r.error)?.error
-            : { status: 0 };
-        if (failed) setActionError(rateLimitMessage(failed.status, "Couldn't disconnect that app. Try again."));
-        await refresh();
-        setBusy(false);
-    };
+    const disconnectApp = (key: string, consentIds: string[]) =>
+        attempt(async () => {
+            // The app ends its sessions first, so a failure keeps the row for a retry.
+            const failed = (await notifyRevoke("disconnected", key))
+                ? (await Promise.all(consentIds.map((id) => auth.oauth2.deleteConsent({ id })))).find((r) => r.error)
+                      ?.error
+                : { status: 0 };
+            return failed ? rateLimitMessage(failed.status, "Couldn't disconnect that app. Try again.") : undefined;
+        }, true);
 
-    const connectProvider = async (id: "google" | "github", label: string) => {
-        setBusy(true);
-        setActionError("");
-        const { error: failed } = await auth.linkSocial({ provider: id, callbackURL: location.href });
-        if (failed) {
-            setActionError(rateLimitMessage(failed.status, `Couldn't connect ${label}. Try again.`));
-            setBusy(false);
-        }
-    };
+    const connectProvider = (id: "google" | "github", label: string) =>
+        attempt(async () => {
+            const { error: failed } = await auth.linkSocial({ provider: id, callbackURL: location.href });
+            return failed ? rateLimitMessage(failed.status, `Couldn't connect ${label}. Try again.`) : undefined;
+        });
 
-    if (del.phase === "gone") return <DeletedView />;
+    if (del.phase === "gone") {
+        return (
+            <main class="page">
+                <div class="door">
+                    <div class="stack center">
+                        <Mark />
+                        <h1>Your Mistwood account is deleted</h1>
+                        <p class="soft">Every app erased your data first, then Mistwood forgot you. Take care.</p>
+                    </div>
+                    <i class="door-frost" aria-hidden="true" />
+                </div>
+            </main>
+        );
+    }
 
     const connected = connectedApps(consents);
     const noticeText = actionError || (partial ? "Some account details couldn't load. Reload to try again." : "");
@@ -1073,7 +1031,7 @@ export function Account({ initial }: { initial: AccountData }) {
                         onAnimationEnd={onLeft}
                         ref={legal.ref}
                     >
-                        <AccountHeader
+                        <CardHead
                             heading={heading}
                             label={meta.label}
                             lede={legal.active?.lede ?? meta.lede}
@@ -1087,8 +1045,6 @@ export function Account({ initial }: { initial: AccountData }) {
                                 user={user}
                                 name={name}
                                 setName={setName}
-                                failedImage={failedImage}
-                                setFailedImage={setFailedImage}
                                 busy={busy}
                                 onNavigate={navigate}
                                 saveImage={savePicture}
@@ -1131,15 +1087,8 @@ export function Account({ initial }: { initial: AccountData }) {
                                 path="/delete"
                                 email={user.email}
                                 connectedNames={connected.map((app) => app.name)}
-                                phase={del.phase}
-                                code={del.code}
-                                setCode={del.setCode}
                                 busy={busy}
-                                error={del.error}
-                                sendCode={del.sendCode}
-                                deleteAccount={del.deleteAccount}
-                                runDelete={del.runDelete}
-                                cancelDelete={del.cancelDelete}
+                                del={del}
                             />
                         </Router>
                     </div>
