@@ -45,6 +45,10 @@
       "Bash(pnpm db:migrate*)",
       "Bash(wrangler deploy*)",
       "Bash(pnpm exec wrangler deploy*)"
+    ],
+    "allow": [
+      "Read(./e2e_credentials.md)",
+      "Edit(./e2e_credentials.md)"
     ]
   }
 }

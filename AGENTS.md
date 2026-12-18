@@ -32,6 +32,7 @@ Shared account for the app family (Cadence, Wisp, Mixlog, …) at `accounts.mist
 ## Gotchas
 
 - **One writer to `neon_auth`:** `scripts/import-cadence.ts` (`node --experimental-strip-types`, pure core in `scripts/import-plan.ts`) is the only writer to `neon_auth`; the Worker only calls `revoke_oauth_tokens` (`drizzle/0001_revoke_oauth_tokens.sql`).
+- **E2E sign-in:** `e2e_credentials.md` (root, git-ignored, agents may read it) holds the dev-only test account and how to sign in without an email code.
 - **Sibling references:** `../Cadence` and `../Wisp` are read-only, because their code is the reference for the family's shared look; `.claude/settings.json` denies edits there.
 
 ## Commands and gates
