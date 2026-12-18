@@ -2,6 +2,7 @@ import { AUTH_PROXY_PREFIX, NO_STORE, continueSignIn, neonCookies, proxyAuth } f
 import { deleteAccount } from "./delete";
 import { PICTURE_PATH, savePicture, servePicture } from "./picture";
 import { revokeApps } from "./revoke";
+import { inTransit } from "../src/consent";
 import type { Env } from "./env";
 
 export const ACCOUNT_PATHS = [
@@ -34,6 +35,22 @@ function dispatchApi(request: Request, env: Env, url: URL): Promise<Response> | 
     return undefined;
 }
 
+// The handover page never shows the wood or any text, so it ships neither the scene nor the font preloads.
+async function withoutWood(page: Response): Promise<Response> {
+    if (!page.ok) return page;
+    const html = await page.text();
+    const start = html.indexOf('<div class="wood');
+    const end = html.indexOf('<div id="root">');
+    const body = (start >= 0 && end > start ? html.slice(0, start) + html.slice(end) : html).replace(
+        /<link\b[^>]*\bas="font"[^>]*>/g,
+        "",
+    );
+    const headers = new Headers(page.headers);
+    headers.delete("content-length");
+    headers.delete("etag");
+    return new Response(body, { status: page.status, headers });
+}
+
 export default {
     async fetch(request: Request, env: Env): Promise<Response> {
         const url = new URL(request.url);
@@ -43,6 +60,7 @@ export default {
         if (url.pathname === "/sign-in" && request.method === "GET") {
             const next = await continueSignIn(request, env, url);
             if (next) return next;
+            if (inTransit(url.searchParams)) return withoutWood(await env.ASSETS.fetch(request));
         }
 
         if (shouldRedirectToSignIn(request, url)) {

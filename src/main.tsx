@@ -1,7 +1,7 @@
 import { render } from "preact";
 import "./app.css";
 import { auth } from "./auth";
-import { canContinue } from "./consent";
+import { canContinue, inTransit } from "./consent";
 import { parallax } from "./parallax";
 import { openAccount } from "./views/Account";
 import { Allow } from "./views/Allow";
@@ -20,7 +20,11 @@ if (path === "/sign-in") {
     if (hasVerifier || !freshSignIn) {
         auth.getSession().then(async ({ data }) => {
             if (!data) {
-                if (hasVerifier) render(<SignIn />, root);
+                // The handover page came without the wood: fetch the whole sign-in page instead.
+                if (inTransit(params)) {
+                    params.delete("neon_auth_session_verifier");
+                    location.replace(`/sign-in?${params}`);
+                } else if (hasVerifier) render(<SignIn />, root);
                 return;
             }
             const next = await resume(hasVerifier);

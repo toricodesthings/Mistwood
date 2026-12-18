@@ -12,6 +12,11 @@ export function canContinue(query: URLSearchParams): boolean {
     return query.has("sig") && !/\b(login|create)\b/.test(query.get("prompt") ?? "");
 }
 
+/** Back from a provider on the way to an app: the page only hands over, so the Worker serves it without the wood. */
+export function inTransit(query: URLSearchParams): boolean {
+    return query.has("neon_auth_session_verifier") && query.has("sig");
+}
+
 export function scopeLines(scope: string): [Scope, string][] {
     const asked = new Set(scope.split(/\s+/));
     return LINES.filter(([name]) => asked.has(name));

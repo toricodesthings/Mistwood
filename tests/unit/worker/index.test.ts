@@ -105,6 +105,26 @@ describe("/sign-in", () => {
         expect(e.ASSETS.fetch).not.toHaveBeenCalled();
     });
 
+    it("serves the handover page without the wood or font preloads when the edge can't finish an app sign-in", async () => {
+        const html = `<head><link
+            rel="preload" as="font" type="font/woff2" crossorigin href="/a.woff2" /><link rel="stylesheet" href="/app.css"></head><body><div class="wood optics"><div class="layer"></div></div><div id="root"></div></body>`;
+        const e = makeEnv();
+        (e.ASSETS.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(
+            new Response(html, { headers: { "content-type": "text/html", etag: '"x"' } }),
+        );
+        const { res } = await call("/sign-in?neon_auth_session_verifier=v&sig=1", {}, e);
+        expect(await res.text()).toBe(
+            '<head><link rel="stylesheet" href="/app.css"></head><body><div id="root"></div></body>',
+        );
+        expect(res.headers.get("content-type")).toBe("text/html");
+        expect(res.headers.get("etag")).toBeNull();
+    });
+
+    it("keeps the wood when the provider's return leads to the account page", async () => {
+        const { res } = await call("/sign-in?neon_auth_session_verifier=v");
+        expect(res).toBe(page);
+    });
+
     it("serves the page when the flow can't be continued", async () => {
         const { res } = await call("/sign-in?sig=1");
         expect(res).toBe(page);
