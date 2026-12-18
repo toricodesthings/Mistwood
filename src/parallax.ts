@@ -1,37 +1,51 @@
 export const approach = (from: number, to: number, dt: number): number => to + (from - to) * Math.exp(-dt / 180);
 
-// Top-level subscription rather than useEffect: eases each wood layer toward the pointer, one rAF loop while it moves.
+// One glide toward the pointer: approach's curve, sampled finely enough that its chords never show, ending on the target.
+const SPAN = 900;
+const STEPS = 24;
+export const chase = (from: number, to: number): number[] =>
+    Array.from({ length: STEPS + 1 }, (_, i) => (i === STEPS ? to : approach(from, to, (i / STEPS) * SPAN)));
+
+// Retargets at most this often; between retargets the compositor carries the glide.
+const GAP = 50;
+
+// Top-level subscription rather than useEffect: eases each wood layer toward the pointer. Each glide is a Web Animation,
+// because writing a transform from script every frame re-layerizes the whole wood on the main thread.
 export function parallax(): void {
-    // Gathered as each glide starts: the account's props join the wood after sign-in.
-    const gather = () =>
-        [...document.querySelectorAll<HTMLElement>(".wood .layer")].map(
-            (el) => [el.style, Number(el.style.getPropertyValue("--d"))] as const,
-        );
-    let layers = gather();
-    let x = 0;
-    let y = 0;
-    let tx = 0;
-    let ty = 0;
-    let last = 0;
-    let frame = 0;
-    const tick = (now: number) => {
-        const dt = Math.max(0, Math.min(64, now - last));
+    const target = { x: 0, y: 0 };
+    // The glide in flight: from where, toward where, since when.
+    const glide = { fx: 0, fy: 0, x: 0, y: 0, at: -Infinity };
+    let glides: Animation[] = [];
+    let last = -Infinity;
+    let timer = 0;
+    const retarget = () => {
+        timer = 0;
+        const now = performance.now();
         last = now;
-        x = approach(x, tx, dt);
-        y = approach(y, ty, dt);
-        for (const [style, d] of layers)
-            style.transform = `translate3d(${(-x * d * 28).toFixed(2)}px, ${(-y * d * 12).toFixed(2)}px, 0)`;
-        frame = Math.abs(x - tx) + Math.abs(y - ty) < 0.001 ? 0 : requestAnimationFrame(tick);
+        Object.assign(glide, {
+            fx: approach(glide.fx, glide.x, now - glide.at),
+            fy: approach(glide.fy, glide.y, now - glide.at),
+            ...target,
+            at: now,
+        });
+        const xs = chase(glide.fx, glide.x);
+        const ys = chase(glide.fy, glide.y);
+        for (const a of glides) a.cancel();
+        // Gathered on each glide: the account's props join the wood after sign-in.
+        glides = [...document.querySelectorAll<HTMLElement>(".wood .layer")].map((el) => {
+            const d = Number(el.style.getPropertyValue("--d"));
+            const frames = xs.map((x, i) => ({
+                transform: `translate3d(${(-x * d * 28).toFixed(2)}px, ${(-ys[i] * d * 12).toFixed(2)}px, 0)`,
+            }));
+            return el.animate(frames, { duration: SPAN, fill: "forwards" });
+        });
     };
     addEventListener(
         "pointermove",
         (event) => {
-            tx = (event.clientX / innerWidth) * 2 - 1;
-            ty = (event.clientY / innerHeight) * 2 - 1;
-            if (frame) return;
-            layers = gather();
-            last = performance.now();
-            frame = requestAnimationFrame(tick);
+            target.x = (event.clientX / innerWidth) * 2 - 1;
+            target.y = (event.clientY / innerHeight) * 2 - 1;
+            if (!timer) timer = window.setTimeout(retarget, Math.max(0, last + GAP - performance.now()));
         },
         { passive: true },
     );
