@@ -89,6 +89,8 @@
     --shadow-mark: light-dark(rgb(60 35 15 / 0.2), rgb(0 0 0 / 0.7));
     --contact: light-dark(rgb(50 30 15 / 0.35), rgb(0 0 0 / 0.7));
 
+    --glass-bg: radial-gradient(120% 90% at 50% -10%, var(--glass-glow), transparent 62%), var(--glass-fill);
+    --glass-blur: blur(20px) saturate(var(--glass-sat, 1.6));
     --r-card: 28px;
     --r-item: 18px;
     --r-control: 14px;
@@ -171,27 +173,30 @@ a:hover { color: var(--ink-primary); }
     stroke-linejoin: round;
 }
 
-/* Shared column-flex containers and glass surfaces */
+/* Shared layout, shape, and glass surfaces */
 .door, .stack, .stack-lg, .field, .scopes, .danger-zone, .rail, .side, .side-nav, .side-group,
 .card-body, .page-head, .group, .doc-body, .rows, .releases, .release, .release-group,
-.about, .about-block, .about-card, .about-note, .tile {
-    display: flex;
-    flex-direction: column;
+.about, .about-block, .about-card, .about-note, .tile { display: flex; flex-direction: column; }
+
+.page, .mark, .pair-mw, .app-dot, .item .lead, .avatar, .avatar-veil, .dialog-x, .rail-link {
+    display: grid;
+    place-items: center;
 }
 
 .door, .dialog, .menu, .tip {
-    background: radial-gradient(120% 90% at 50% -10%, var(--glass-glow), transparent 62%), var(--glass-fill);
-    -webkit-backdrop-filter: blur(20px) saturate(var(--glass-sat, 1.6));
-    backdrop-filter: blur(20px) saturate(var(--glass-sat, 1.6));
+    background: var(--glass-bg);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
 }
 
-.item, .about-card, .tile {
-    border-radius: var(--r-item);
+.door, .dialog, .rail, ::view-transition-group(door) { border-radius: var(--r-card); corner-shape: var(--corner); }
+.item, .about-card, .tile, .crop, .danger-zone, .menu, .tabs { border-radius: var(--r-item); corner-shape: var(--corner); }
+.btn, .input, .provider-group::before, .notice, .scopes li, .menu-item, .select-trigger, .tab, .tip, .rail-link, .side::before {
+    border-radius: var(--r-control);
     corner-shape: var(--corner);
-    background: var(--item-fill);
-    box-shadow: var(--shadow-item);
 }
 
+.item, .about-card, .tile { background: var(--item-fill); box-shadow: var(--shadow-item); }
 .menu-label, .side-label, .release-kind, .about-label {
     font: 600 var(--t-fine)/1.2 var(--font-sans);
     letter-spacing: 0.08em;
@@ -199,21 +204,12 @@ a:hover { color: var(--ink-primary); }
 }
 
 /* ---------- Page and liquid-glass card ---------- */
-.page {
-    position: relative;
-    z-index: 2;
-    min-height: 100dvh;
-    display: grid;
-    place-items: center;
-    padding: 7vh 20px 40px;
-}
+.page { position: relative; z-index: 2; min-height: 100dvh; padding: 7vh 20px 40px; }
 
 .door {
     position: relative;
     width: min(460px, 100%);
     padding: 32px;
-    border-radius: var(--r-card);
-    corner-shape: var(--corner);
     isolation: isolate;
     box-shadow:
         inset 0 1px 0 var(--lens-top),
@@ -275,8 +271,6 @@ a:hover { color: var(--ink-primary); }
 .door > .muted { font-size: var(--t-fine); line-height: 1.5; }
 
 .mark {
-    display: grid;
-    place-items: center;
     width: 56px;
     height: 56px;
     margin-bottom: 8px;
@@ -333,8 +327,6 @@ a:hover { color: var(--ink-primary); }
     white-space: nowrap;
     text-decoration: none;
     border: 0;
-    border-radius: var(--r-control);
-    corner-shape: var(--corner);
     background: var(--control-fill);
     box-shadow: inset 0 1px 0 var(--control-catch), inset 0 0 0 1px var(--border-subtle), 0 6px 14px -8px var(--shadow-control);
     transition:
@@ -370,8 +362,6 @@ a:hover { color: var(--ink-primary); }
     position: absolute;
     inset: 0 0 auto;
     height: 48px;
-    border-radius: var(--r-control);
-    corner-shape: var(--corner);
     background: var(--hover-fill);
     translate: 0 calc(var(--i, 0) * var(--step));
     opacity: 0;
@@ -413,8 +403,6 @@ a:hover { color: var(--ink-primary); }
     border: 0;
     font: 400 var(--t-body)/1 var(--font-sans);
     color: var(--ink-primary);
-    border-radius: var(--r-control);
-    corner-shape: var(--corner);
     background: color-mix(in oklab, var(--ground-void) 55%, transparent);
     box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.35), inset 0 0 0 1px var(--border-subtle);
     transition: box-shadow 160ms ease-out;
@@ -462,8 +450,6 @@ a:hover { color: var(--ink-primary); }
     gap: 12px;
     align-items: flex-start;
     padding: 12px 16px;
-    border-radius: var(--r-control);
-    corner-shape: var(--corner);
     font-size: var(--t-body);
     color: var(--ink-primary);
     background: var(--feedback-error-soft);
@@ -495,8 +481,6 @@ a:hover { color: var(--ink-primary); }
     height: 52px;
     border-radius: 16px;
     corner-shape: var(--corner);
-    display: grid;
-    place-items: center;
     color: var(--ink-primary);
     background: linear-gradient(180deg, color-mix(in oklab, var(--moonlight) 16%, var(--item-fill-up)), var(--item-fill-up));
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 0 0 1px var(--glass-edge-line), 0 6px 14px -6px var(--contact);
@@ -534,8 +518,6 @@ a:hover { color: var(--ink-primary); }
 /* App names carry their own colour, and only there (manifesto §5). */
 .app-dot, .app-logo { flex: none; width: 34px; height: 34px; border-radius: 11px; corner-shape: var(--corner); }
 .app-dot {
-    display: grid;
-    place-items: center;
     font: 600 var(--t-body)/1 var(--font-display);
     color: #fff;
     background: linear-gradient(180deg, color-mix(in oklab, var(--app), white 18%), var(--app));
@@ -550,8 +532,6 @@ a:hover { color: var(--ink-primary); }
     gap: 12px;
     align-items: center;
     padding: 12px 16px;
-    border-radius: var(--r-control);
-    corner-shape: var(--corner);
     background: var(--item-fill);
     color: var(--ink-primary);
     font-size: var(--t-body);
@@ -576,8 +556,6 @@ a:hover { color: var(--ink-primary); }
     width: var(--lead);
     height: var(--lead);
     flex: none;
-    display: grid;
-    place-items: center;
     border-radius: 14px;
     corner-shape: var(--corner);
     background: var(--item-fill-up);
@@ -589,8 +567,6 @@ a:hover { color: var(--ink-primary); }
     height: 64px;
     border-radius: 50%;
     flex: none;
-    display: grid;
-    place-items: center;
     object-fit: cover;
     font: 520 var(--t-title)/1 var(--font-display);
     color: var(--ink-primary);
@@ -610,8 +586,6 @@ a:hover { color: var(--ink-primary); }
 .avatar-veil {
     position: absolute;
     inset: 0;
-    display: grid;
-    place-items: center;
     border-radius: 50%;
     background: var(--shadow-control);
     color: var(--primary-foreground);
@@ -622,24 +596,13 @@ a:hover { color: var(--ink-primary); }
 .avatar-edit:hover .avatar-veil, .avatar-edit:focus-visible .avatar-veil { opacity: 1; }
 @media (hover: none) { .avatar-veil { opacity: 0.55; } }
 
-.crop {
-    position: relative;
-    aspect-ratio: 1;
-    overflow: hidden;
-    border-radius: var(--r-item);
-    corner-shape: var(--corner);
-    background: var(--item-fill);
-    cursor: grab;
-    touch-action: none;
-}
+.crop { position: relative; aspect-ratio: 1; overflow: hidden; background: var(--item-fill); cursor: grab; touch-action: none; }
 .crop:active { cursor: grabbing; }
 .crop img { position: absolute; height: auto; max-width: none; user-select: none; pointer-events: none; }
 .zoom { width: 100%; accent-color: var(--accent-primary); }
 
 .danger-zone {
     padding: 20px;
-    border-radius: var(--r-item);
-    corner-shape: var(--corner);
     background: var(--feedback-error-soft);
     box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--feedback-error) 20%, transparent);
     gap: 16px;
@@ -753,7 +716,6 @@ a:hover { color: var(--ink-primary); }
 .dawn-sun, .dapple, .dawn-cleft { display: none; }
 .beam { mix-blend-mode: screen; animation: breathe 11s ease-in-out var(--delay) infinite; }
 .window { animation: hearth 7s ease-in-out infinite; }
-.window.w2 { animation-delay: -2.6s; }
 .hearth-glow { animation: breathe 7s ease-in-out infinite; }
 .lantern { animation: hearth 9s ease-in-out -4s infinite; }
 .shimmer { animation: breathe 5s ease-in-out var(--delay) infinite; }
@@ -916,22 +878,9 @@ a:hover { color: var(--ink-primary); }
     max-height: calc(100dvh - 32px);
     overflow-y: auto;
     padding: 28px;
-    border-radius: var(--r-card);
-    corner-shape: var(--corner);
     font-size: var(--t-body);
 }
-.dialog-x {
-    position: absolute;
-    inset: 14px 14px auto auto;
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border: 0;
-    border-radius: 50%;
-    color: var(--ink-muted);
-    background: transparent;
-}
+.dialog-x { position: absolute; inset: 14px 14px auto auto; width: 44px; height: 44px; border: 0; border-radius: 50%; color: var(--ink-muted); background: transparent; }
 .dialog-x:hover { color: var(--ink-primary); background: var(--hover-fill); }
 .dialog-header { display: grid; gap: 6px; }
 .dialog-footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
@@ -946,8 +895,6 @@ a:hover { color: var(--ink-primary); }
     max-height: var(--radix-dropdown-menu-content-available-height, 70dvh);
     overflow-y: auto;
     padding: 6px;
-    border-radius: var(--r-item);
-    corner-shape: var(--corner);
     transform-origin: var(--radix-popper-transform-origin);
 }
 .select-content { min-width: var(--radix-select-trigger-width); max-height: var(--radix-select-content-available-height); }
@@ -958,8 +905,6 @@ a:hover { color: var(--ink-primary); }
     gap: 10px;
     min-height: 44px;
     padding: 0 12px;
-    border-radius: var(--r-control);
-    corner-shape: var(--corner);
     font-size: var(--t-label);
     color: var(--ink-soft);
     cursor: pointer;
@@ -985,8 +930,6 @@ a:hover { color: var(--ink-primary); }
     border: 0;
     font: 400 var(--t-body)/1 var(--font-sans);
     color: var(--ink-primary);
-    border-radius: var(--r-control);
-    corner-shape: var(--corner);
     background: var(--control-fill);
     box-shadow: inset 0 1px 0 var(--control-catch), inset 0 0 0 1px var(--border-subtle);
 }
@@ -1020,29 +963,19 @@ a:hover { color: var(--ink-primary); }
 }
 .switch[data-state="checked"] .switch-thumb { translate: 18px 0; }
 
-.tabs {
-    display: flex;
-    gap: 4px;
-    padding: 4px;
-    border-radius: var(--r-item);
-    corner-shape: var(--corner);
-    background: var(--control-fill);
-    box-shadow: inset 0 0 0 1px var(--border-subtle);
-}
+.tabs { display: flex; gap: 4px; padding: 4px; background: var(--control-fill); box-shadow: inset 0 0 0 1px var(--border-subtle); }
 .tab {
     flex: 1;
     min-height: 44px;
     padding: 0 14px;
     border: 0;
-    border-radius: var(--r-control);
-    corner-shape: var(--corner);
     font: 520 var(--t-label)/1 var(--font-display);
     color: var(--ink-muted);
     background: transparent;
     transition: color 160ms ease-out, background-color 160ms ease-out;
 }
 .tab[data-state="active"] { color: var(--ink-primary); background: var(--item-fill-up); }
-.tip { padding: 8px 12px; border-radius: var(--r-control); corner-shape: var(--corner); font-size: var(--t-fine); animation-duration: 140ms; }
+.tip { padding: 8px 12px; font-size: var(--t-fine); animation-duration: 140ms; }
 
 .rail {
     flex: none;
@@ -1051,20 +984,14 @@ a:hover { color: var(--ink-primary); }
     gap: 6px;
     width: 60px;
     padding: 8px;
-    border-radius: var(--r-card);
-    corner-shape: var(--corner);
     background: var(--glass-fill);
     box-shadow: inset 0 1px 0 var(--lens-top), inset 0 0 0 1px var(--glass-edge-line);
 }
 .rail-link {
-    display: grid;
-    place-items: center;
     text-decoration: none;
     width: 44px;
     height: 44px;
     border: 0;
-    border-radius: var(--r-control);
-    corner-shape: var(--corner);
     color: var(--ink-muted);
     background: transparent;
     cursor: pointer;
@@ -1123,8 +1050,6 @@ a:hover { color: var(--ink-primary); }
     inset-inline: anchor(self-start) anchor(self-end);
     z-index: -1;
     pointer-events: none;
-    border-radius: var(--r-control);
-    corner-shape: var(--corner);
     background: var(--hover-fill);
 }
 @supports (position-anchor: --side-active) { .side .rail-link[aria-current="page"] { background: transparent; } }
@@ -1319,8 +1244,6 @@ a:hover { color: var(--ink-primary); }
 ::view-transition-group(door) {
     animation-duration: 280ms;
     animation-timing-function: var(--ease-out-expo);
-    border-radius: var(--r-card);
-    corner-shape: var(--corner);
     box-shadow: var(--shadow-ambient);
 }
 ::view-transition-image-pair(door) { overflow: clip; border-radius: inherit; corner-shape: inherit; }
@@ -1440,9 +1363,9 @@ a:hover { color: var(--ink-primary); }
         border-radius: 999px;
         corner-shape: round;
         mask-image: none;
-        background: radial-gradient(120% 90% at 50% -10%, var(--glass-glow), transparent 62%), var(--glass-fill);
-        -webkit-backdrop-filter: blur(20px) saturate(var(--glass-sat, 1.6));
-        backdrop-filter: blur(20px) saturate(var(--glass-sat, 1.6));
+        background: var(--glass-bg);
+        -webkit-backdrop-filter: var(--glass-blur);
+        backdrop-filter: var(--glass-blur);
         box-shadow: inset 0 1px 0 var(--lens-top), inset 0 0 0 1px var(--glass-edge-line), var(--shadow-ambient);
         animation: none;
     }
