@@ -36,7 +36,7 @@ Shared account for the app family (Cadence, Wisp, Mixlog, …) at `accounts.mist
 
 ## Commands and gates
 
-- Dev: `pnpm dev` (Vite + Worker); deploy: `pnpm deploy` (`vite build && wrangler deploy`); DB: `pnpm db:generate`, `pnpm db:check`, `pnpm db:migrate`.
+- Dev: `pnpm dev` (Vite + Worker); deploy: `pnpm deploy` (`CLOUDFLARE_ENV=production vite build && wrangler deploy`; top-level `wrangler.jsonc` is dev, `env.production` is prod); DB: `pnpm db:generate`, `pnpm db:check`, `pnpm db:migrate`.
 - Required gates: `pnpm typecheck`, `pnpm lint` (`oxlint && oxfmt --check && jscpd`), `pnpm test` (`vitest run`), and, from the `tori-repo` skill's `scripts/`, `node scan.mjs .` and `python3 -I links.py developer-docs --skip archive`.
 - Version lives in `package.json`; release with `pnpm release` only when the user asks.
 
