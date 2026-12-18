@@ -44,6 +44,7 @@ Shared account for the app family (Cadence, Wisp, Mixlog, …) at `accounts.mist
 ## Working rules
 
 - **Smallest change:** reuse what the repo has, then the platform, then an installed dependency, and write new code last, because every added dependency or wrapper is maintained alone. Keep validation, error handling, security and accessibility while cutting.
+- **Documentation:** use the globally installed Context7 MCP first for up-to-date docs when unfamiliar or debugging — except when the system being changed has its own MCP docs tool (e.g., Neon's docs, Cloudflare's docs), which takes priority over Context7.
 - **Commits:** commit each concern on its own as you go, and undo with `git revert` or a new commit, so history stays a true record. `.claude/settings.json` denies force-push and discarding uncommitted work.
 - **Proof:** prove each change works before calling it done: a deterministic test where one gives a clear yes or no (reuse or add one in `<area>/tests/`, mirroring the source), else real-surface output. Trivial changes need none; a fresh reviewer judges design work.
 - **Gates:** fix a lint, `jscpd` or complexity failure by splitting or extracting code; thresholds only ever go down.
