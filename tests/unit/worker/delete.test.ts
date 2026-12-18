@@ -1,10 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { deleteAccount } from "../../../worker/delete";
 import type { Env } from "../../../worker/env";
-import { COOKIE, NEON, ORIGIN, json, limiter, makeEnv, post, routeFetch } from "../../support/worker";
+import { COOKIE, NEON, ORIGIN, json, limiter, makeEnv, ok204, post, routeFetch, urls } from "../../support/worker";
 
 vi.mock("../../../src/apps", async () => ({ APPS: (await import("../../fixtures/apps")).APPS }));
-
 afterEach(() => vi.unstubAllGlobals());
 
 const SESSION = `${NEON}/get-session`;
@@ -17,14 +16,13 @@ const happy = (over: Record<string, () => Response | Promise<Response>> = {}) =>
     routeFetch({
         [SESSION]: () => json({ user: { id: "user-1", email: "a@b.c" } }),
         [OTP]: () => json({ success: true }),
-        [ALPHA]: () => new Response(null, { status: 204 }),
-        [BETA]: () => new Response(null, { status: 204 }),
-        [NEON_DELETE]: () => new Response(null, { status: 204 }),
+        [ALPHA]: ok204,
+        [BETA]: ok204,
+        [NEON_DELETE]: ok204,
         ...over,
     });
 const run = (env: Env = makeEnv(), request = post("/api/account/delete", { otp: "123456" })) =>
     deleteAccount(request, env);
-const urls = (mock: ReturnType<typeof routeFetch>) => mock.mock.calls.map(([u]) => String(u));
 
 describe("deleteAccount: preconditions", () => {
     it.each(["NEON_API_KEY", "NEON_PROJECT_ID", "NEON_BRANCH_ID"] as const)(
@@ -32,8 +30,7 @@ describe("deleteAccount: preconditions", () => {
         async (name) => {
             const mock = happy();
             const AUTH_SENSITIVE_LIMITER = limiter(true);
-            const res = await run(makeEnv({ [name]: undefined, AUTH_SENSITIVE_LIMITER }));
-            expect(res.status).toBe(503);
+            expect((await run(makeEnv({ [name]: undefined, AUTH_SENSITIVE_LIMITER }))).status).toBe(503);
             expect(mock).not.toHaveBeenCalled();
             expect(AUTH_SENSITIVE_LIMITER.limit).not.toHaveBeenCalled();
         },
@@ -45,12 +42,12 @@ describe("deleteAccount: preconditions", () => {
     ])("answers 403 for a %s Origin before the limiter or Neon", async (_, headers) => {
         const mock = happy();
         const AUTH_SENSITIVE_LIMITER = limiter(true);
-        const request = new Request(`${ORIGIN}/api/account/delete`, {
+        const req = new Request(`${ORIGIN}/api/account/delete`, {
             method: "POST",
             headers: { cookie: COOKIE, ...headers },
-            body: JSON.stringify({ otp: "1" }),
+            body: '{"otp":"1"}',
         });
-        expect((await run(makeEnv({ AUTH_SENSITIVE_LIMITER }), request)).status).toBe(403);
+        expect((await run(makeEnv({ AUTH_SENSITIVE_LIMITER }), req)).status).toBe(403);
         expect(mock).not.toHaveBeenCalled();
         expect(AUTH_SENSITIVE_LIMITER.limit).not.toHaveBeenCalled();
     });
@@ -58,17 +55,23 @@ describe("deleteAccount: preconditions", () => {
     it("answers 429 from the sensitive limiter, keyed by IP, before any lookup", async () => {
         const mock = happy();
         const AUTH_SENSITIVE_LIMITER = limiter(false);
-        const request = post("/api/account/delete", { otp: "1" }, { "cf-connecting-ip": "7.7.7.7" });
-        const res = await run(makeEnv({ AUTH_SENSITIVE_LIMITER }), request);
-        expect(res.status).toBe(429);
+        expect(
+            (
+                await run(
+                    makeEnv({ AUTH_SENSITIVE_LIMITER }),
+                    post("/api/account/delete", { otp: "1" }, { "cf-connecting-ip": "7.7.7.7" }),
+                )
+            ).status,
+        ).toBe(429);
         expect(AUTH_SENSITIVE_LIMITER.limit).toHaveBeenCalledWith({ key: "7.7.7.7" });
         expect(mock).not.toHaveBeenCalled();
     });
 
     it("answers 401 without calling Neon when no session cookie is sent", async () => {
         const mock = happy();
-        const request = post("/api/account/delete", { otp: "1" }, { cookie: "theme=dark" });
-        expect((await run(makeEnv(), request)).status).toBe(401);
+        expect((await run(makeEnv(), post("/api/account/delete", { otp: "1" }, { cookie: "theme=dark" }))).status).toBe(
+            401,
+        );
         expect(mock).not.toHaveBeenCalled();
     });
 
@@ -112,8 +115,7 @@ describe("deleteAccount: fresh code", () => {
     it("checks the code against the session's own email as a sign-in code", async () => {
         const mock = happy();
         await run();
-        const call = mock.mock.calls.find(([u]) => String(u) === OTP)!;
-        const init = call[1] as RequestInit;
+        const init = mock.mock.calls.find(([u]) => String(u) === OTP)![1] as RequestInit;
         expect(init.method).toBe("POST");
         expect(JSON.parse(init.body as string)).toEqual({ email: "a@b.c", type: "sign-in", otp: "123456" });
     });
@@ -123,11 +125,15 @@ describe("deleteAccount: erasing apps", () => {
     it("erases only apps that have an erase URL, each with its own secret and the user's id", async () => {
         const mock = happy();
         await run();
-        const erased = mock.mock.calls.filter(([u]) => [ALPHA, BETA].includes(String(u)));
+        const erased = mock.mock.calls.filter(([u]) => [ALPHA, BETA].includes(String(u))) as unknown as [
+            string,
+            RequestInit,
+        ][];
         expect(erased).toHaveLength(2);
-        for (const [url, init] of erased as unknown as [string, RequestInit][]) {
-            const secret = String(url) === ALPHA ? "alpha-secret" : "beta-secret";
-            expect((init.headers as Record<string, string>).authorization).toBe(`Bearer ${secret}`);
+        for (const [url, init] of erased) {
+            expect((init.headers as Record<string, string>).authorization).toBe(
+                `Bearer ${String(url) === ALPHA ? "alpha-secret" : "beta-secret"}`,
+            );
             expect(init.body).toBe(JSON.stringify({ sub: "user-1" }));
         }
         expect(urls(mock).some((u) => u.includes("quiet.test"))).toBe(false);
@@ -149,8 +155,7 @@ describe("deleteAccount: erasing apps", () => {
             [ALPHA]: () => new Response(null, { status: 500 }),
             [BETA]: () => new Response(null, { status: 503 }),
         });
-        const res = await run();
-        expect(await res.json()).toEqual({ failed: ["Alpha", "Beta"] });
+        expect(await (await run()).json()).toEqual({ failed: ["Alpha", "Beta"] });
         expect(urls(mock)).toEqual(expect.arrayContaining([ALPHA, BETA]));
     });
 
@@ -159,13 +164,12 @@ describe("deleteAccount: erasing apps", () => {
         ["a blank secret", { ERASE_SECRET_ALPHA: "   " }],
     ])("counts an app with %s as failed without calling it", async (_, over) => {
         const mock = happy();
-        const res = await run(makeEnv(over));
-        expect(await res.json()).toEqual({ failed: ["Alpha"] });
+        expect(await (await run(makeEnv(over))).json()).toEqual({ failed: ["Alpha"] });
         expect(urls(mock)).not.toContain(ALPHA);
     });
 
     it("honours ERASE_URL_<ID>, trimmed and without trailing slashes", async () => {
-        const mock = happy({ "https://erase.alpha.test/v1": () => new Response(null, { status: 204 }) });
+        const mock = happy({ "https://erase.alpha.test/v1": ok204 });
         await run(makeEnv({ ERASE_URL_ALPHA: " https://erase.alpha.test/v1/// " }));
         expect(urls(mock)).toContain("https://erase.alpha.test/v1");
         expect(urls(mock)).not.toContain(ALPHA);
@@ -173,42 +177,34 @@ describe("deleteAccount: erasing apps", () => {
 });
 
 describe("deleteAccount: forgetting the person", () => {
-    it("deletes the Neon user with the API key, then expires only Neon cookies", async () => {
+    it("deletes the Neon user with the API key, runs in order, and expires only Neon cookies", async () => {
         const mock = happy();
-        const request = post(
+        const req = post(
             "/api/account/delete",
             { otp: "123456" },
             { cookie: `${COOKIE}; __Secure-neon-auth.session_data=d; theme=dark` },
         );
-        const res = await run(makeEnv(), request);
+        const res = await run(makeEnv(), req);
         expect(res.status).toBe(204);
         expect(res.headers.get("cache-control")).toBe("no-store");
         expect(res.headers.getSetCookie()).toEqual([
             "__Secure-neon-auth.session_token=; Max-Age=0; Path=/; Secure; HttpOnly; SameSite=Lax",
             "__Secure-neon-auth.session_data=; Max-Age=0; Path=/; Secure; HttpOnly; SameSite=Lax",
         ]);
-        const call = mock.mock.calls.find(([u]) => String(u) === NEON_DELETE)!;
-        const init = call[1] as RequestInit;
+        const order = urls(mock);
+        expect([order[0], order[1], order.at(-1)]).toEqual([SESSION, OTP, NEON_DELETE]);
+        const init = mock.mock.calls.find(([u]) => String(u) === NEON_DELETE)![1] as RequestInit;
         expect(init.method).toBe("DELETE");
         expect((init.headers as Record<string, string>).authorization).toBe("Bearer neon-key");
-    });
-
-    it("runs the steps in order: session, code, erase, then delete", async () => {
-        const mock = happy();
-        await run();
-        const order = urls(mock);
-        expect(order[0]).toBe(SESSION);
-        expect(order[1]).toBe(OTP);
-        expect(order.at(-1)).toBe(NEON_DELETE);
     });
 
     it("encodes project, branch and user ids into the Neon URL", async () => {
         const mock = routeFetch({
             [SESSION]: () => json({ user: { id: "u/../x", email: "a@b.c" } }),
             [OTP]: () => json({ success: true }),
-            "https://alpha.test": () => new Response(null, { status: 204 }),
-            "https://beta.test": () => new Response(null, { status: 204 }),
-            "https://console.neon.tech": () => new Response(null, { status: 204 }),
+            "https://alpha.test": ok204,
+            "https://beta.test": ok204,
+            "https://console.neon.tech": ok204,
         });
         await run(makeEnv({ NEON_PROJECT_ID: "p/1", NEON_BRANCH_ID: "b?2" }));
         expect(urls(mock).at(-1)).toBe(

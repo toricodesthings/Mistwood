@@ -1,71 +1,46 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { json } from "../support/worker";
 
-vi.stubGlobal("location", { origin: "http://localhost:5173", href: "http://localhost:5173/" });
+const LOC = { origin: "http://localhost:5173", href: "http://localhost:5173/" };
+vi.stubGlobal("location", LOC);
 
 const { auth, notifyRevoke, TOO_MANY } = await import("../../src/auth");
 const { tooManyTries } = await import("../../worker/auth-proxy");
+const stubFetch = (impl: () => Promise<Response>) => {
+    const mock = vi.fn(impl);
+    vi.stubGlobal("fetch", mock);
+    return mock;
+};
 
 describe("auth client", () => {
     afterEach(() => {
         vi.unstubAllGlobals();
-        vi.stubGlobal("location", { origin: "http://localhost:5173", href: "http://localhost:5173/" });
+        vi.stubGlobal("location", LOC);
     });
 
-    it("resolves { data: null, error: { status } } on 401 instead of rejecting", async () => {
-        vi.stubGlobal(
-            "fetch",
-            vi.fn(async () => new Response(JSON.stringify({ message: "Unauthorized" }), { status: 401 })),
-        );
+    it("resolves { data: null, error: { status } } on errors, nested plugins, and network failures", async () => {
+        stubFetch(async () => json({ message: "Unauthorized" }, 401));
+        expect(await auth.listAccounts()).toEqual({ data: null, error: { status: 401 } });
 
-        const result = await auth.listAccounts();
-        expect(result).toEqual({ data: null, error: { status: 401 } });
-    });
+        stubFetch(async () => json({ message: "Too many requests" }, 429));
+        expect(await auth.emailOtp.sendVerificationOtp({ email: "a@b.c", type: "sign-in" })).toEqual({
+            data: null,
+            error: { status: 429 },
+        });
+        expect(await auth.oauth2.getConsents()).toEqual({ data: null, error: { status: 429 } });
 
-    it("preserves HTTP status on nested plugin calls like emailOtp and oauth2", async () => {
-        vi.stubGlobal(
-            "fetch",
-            vi.fn(async () => new Response(JSON.stringify({ message: "Too many requests" }), { status: 429 })),
-        );
-
-        const otp = await auth.emailOtp.sendVerificationOtp({ email: "a@b.c", type: "sign-in" });
-        expect(otp).toEqual({ data: null, error: { status: 429 } });
-
-        const consents = await auth.oauth2.getConsents();
-        expect(consents).toEqual({ data: null, error: { status: 429 } });
-    });
-
-    it("passes successful responses through unchanged", async () => {
-        vi.stubGlobal(
-            "fetch",
-            vi.fn(
-                async () =>
-                    new Response(JSON.stringify([{ providerId: "google" }]), {
-                        status: 200,
-                        headers: { "content-type": "application/json" },
-                    }),
-            ),
-        );
-
-        const result = await auth.listAccounts();
-        expect(result.error).toBeNull();
-        expect(result.data).toEqual([{ providerId: "google" }]);
-    });
-
-    it("resolves status 0 when the network fails, instead of rejecting", async () => {
-        vi.stubGlobal(
-            "fetch",
-            vi.fn(async () => Promise.reject(new TypeError("offline"))),
-        );
+        stubFetch(() => Promise.reject(new TypeError("offline")));
         expect(await auth.getSession()).toEqual({ data: null, error: { status: 0 } });
     });
 
-    it("talks to the same-origin proxy, never to Neon directly", async () => {
-        const fetchMock = vi.fn(async () => new Response("null", { status: 200 }));
-        vi.stubGlobal("fetch", fetchMock);
-        await auth.getSession();
-        const [input] = fetchMock.mock.calls[0] as unknown as [Request | URL | string];
-        const url = input instanceof Request ? input.url : String(input);
-        expect(url).toBe("http://localhost:5173/api/auth/get-session");
+    it("passes successful responses through unchanged and talks to the same-origin proxy", async () => {
+        const mock = stubFetch(async () => json([{ providerId: "google" }]));
+        const result = await auth.listAccounts();
+        expect(result).toEqual({ data: [{ providerId: "google" }], error: null });
+        const [input] = mock.mock.calls[0] as unknown as [Request | URL | string];
+        expect(input instanceof Request ? input.url : String(input)).toBe(
+            "http://localhost:5173/api/auth/list-accounts",
+        );
     });
 
     it("keeps non-promise members usable through the proxy", () => {
@@ -76,36 +51,27 @@ describe("auth client", () => {
 
 describe("notifyRevoke", () => {
     afterEach(() => vi.unstubAllGlobals());
-    const stub = (impl: () => Promise<Response>) => {
-        const mock = vi.fn(impl);
-        vi.stubGlobal("fetch", mock);
-        return mock;
-    };
 
-    it("posts the reason as JSON to the revoke endpoint", async () => {
-        const mock = stub(async () => new Response(null, { status: 200 }));
+    it("posts the reason (and optional appId) as JSON to /api/account/revoke", async () => {
+        const mock = stubFetch(async () => new Response(null, { status: 200 }));
         expect(await notifyRevoke("signed_out")).toBe(true);
         const [url, init] = mock.mock.calls[0] as unknown as [string, RequestInit];
         expect(url).toBe("/api/account/revoke");
         expect(init.method).toBe("POST");
         expect(init.headers).toEqual({ "content-type": "application/json" });
         expect(JSON.parse(init.body as string)).toEqual({ reason: "signed_out" });
-    });
 
-    it("names the app when given one", async () => {
-        const mock = stub(async () => new Response(null, { status: 200 }));
         await notifyRevoke("disconnected", "cadence");
-        const [, init] = mock.mock.calls[0] as unknown as [string, RequestInit];
-        expect(JSON.parse(init.body as string)).toEqual({ reason: "disconnected", appId: "cadence" });
+        expect(JSON.parse((mock.mock.calls[1] as unknown as [string, RequestInit])[1].body as string)).toEqual({
+            reason: "disconnected",
+            appId: "cadence",
+        });
     });
 
-    it("answers false when the server refuses", async () => {
-        stub(async () => new Response(null, { status: 502 }));
+    it("answers false when the server refuses or offline", async () => {
+        stubFetch(async () => new Response(null, { status: 502 }));
         expect(await notifyRevoke("signed_out")).toBe(false);
-    });
-
-    it("answers false instead of rejecting when offline", async () => {
-        stub(() => Promise.reject(new TypeError("offline")));
+        stubFetch(() => Promise.reject(new TypeError("offline")));
         expect(await notifyRevoke("signed_out")).toBe(false);
     });
 });
@@ -124,7 +90,7 @@ describe("auth client: error mapping", () => {
 
     async function withClient(client: object) {
         vi.resetModules();
-        vi.stubGlobal("location", { origin: "http://localhost:5173", href: "http://localhost:5173/" });
+        vi.stubGlobal("location", LOC);
         vi.doMock("@neon/auth", () => ({ createAuthClient: () => client }));
         return (await import("../../src/auth")).auth as unknown as Record<string, (...a: unknown[]) => unknown>;
     }
@@ -140,21 +106,18 @@ describe("auth client: error mapping", () => {
         expect(await client.listAccounts()).toEqual({ data: null, error: { status } });
     });
 
-    it("leaves non-promise and null results alone", async () => {
+    it("leaves non-promise, null, and resolved values untouched", async () => {
         const client = await withClient({
             plain: () => 7,
             nothing: () => null,
             thenless: () => ({ a: 1 }),
             nada: null,
+            ok: () => Promise.resolve({ data: 1, error: null }),
         });
         expect(client.plain()).toBe(7);
         expect(client.nothing()).toBeNull();
         expect(client.thenless()).toEqual({ a: 1 });
         expect(client.nada).toBeNull();
-    });
-
-    it("lets a resolved value through untouched", async () => {
-        const client = await withClient({ ok: () => Promise.resolve({ data: 1, error: null }) });
         expect(await client.ok()).toEqual({ data: 1, error: null });
     });
 });

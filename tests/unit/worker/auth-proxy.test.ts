@@ -7,38 +7,37 @@ import {
     sessionUser,
     tooManyTries,
 } from "../../../worker/auth-proxy";
-import { COOKIE, NEON, ORIGIN, json, limiter, makeEnv, post, routeFetch, setCookies } from "../../support/worker";
+import {
+    COOKIE,
+    NEON,
+    ORIGIN,
+    get,
+    json,
+    limiter,
+    makeEnv,
+    post,
+    routeFetch,
+    sent,
+    setCookies,
+} from "../../support/worker";
 
 afterEach(() => vi.unstubAllGlobals());
 
-const get = (path: string, headers: Record<string, string> = {}) => new Request(`${ORIGIN}${path}`, { headers });
 const proxy = (request: Request, env = makeEnv()) => proxyAuth(request, env, new URL(request.url));
-const sent = (mock: ReturnType<typeof routeFetch>, n = 0) => {
-    const [url, init] = mock.mock.calls[n] as unknown as [URL, RequestInit];
-    return { url: String(url), init, headers: init.headers as Headers };
-};
 
-describe("neonCookies", () => {
-    it("returns nothing without a cookie header", () => {
+describe("neonCookies & tooManyTries", () => {
+    it("keeps only Neon cookies, trimmed, in order, ignoring look-alikes", () => {
         expect(neonCookies(get("/"))).toEqual([]);
-    });
-
-    it("keeps only Neon cookies, trimmed, in order", () => {
-        const request = get("/", {
-            cookie: `theme=dark;  __Secure-neon-auth.session_token=a ;__Secure-neon-auth.session_data=b; other=1`,
-        });
-        expect(neonCookies(request)).toEqual([
-            "__Secure-neon-auth.session_token=a",
-            "__Secure-neon-auth.session_data=b",
-        ]);
-    });
-
-    it("ignores look-alike names", () => {
+        expect(
+            neonCookies(
+                get("/", {
+                    cookie: "theme=dark;  __Secure-neon-auth.session_token=a ;__Secure-neon-auth.session_data=b; other=1",
+                }),
+            ),
+        ).toEqual(["__Secure-neon-auth.session_token=a", "__Secure-neon-auth.session_data=b"]);
         expect(neonCookies(get("/", { cookie: "neon-auth.session_token=a; x__Secure-neon-auth.y=b" }))).toEqual([]);
     });
-});
 
-describe("tooManyTries", () => {
     it("answers 429 with a plain message, a retry hint and no caching", async () => {
         const res = tooManyTries();
         expect(res.status).toBe(429);
@@ -63,8 +62,7 @@ describe("fetchNeonAuth", () => {
             cookie: `${COOKIE}; theme=dark`,
         });
         await fetchNeonAuth(makeEnv(), request, "get-session", "", ORIGIN);
-        const { headers } = sent(mock);
-        expect(Object.fromEntries(headers)).toEqual({
+        expect(Object.fromEntries(sent(mock).headers)).toEqual({
             authorization: "Bearer t",
             "content-type": "application/json",
             referer: `${ORIGIN}/`,
@@ -75,17 +73,14 @@ describe("fetchNeonAuth", () => {
         });
     });
 
-    it("omits the cookie header when there are no Neon cookies", async () => {
+    it("omits cookie when no Neon cookies exist, builds upstream URL, and never follows redirects", async () => {
         const mock = routeFetch({ [NEON]: () => json({}) });
         await fetchNeonAuth(makeEnv(), get("/", { cookie: "theme=dark" }), "p", "", ORIGIN);
         expect(sent(mock).headers.has("cookie")).toBe(false);
-    });
 
-    it("builds the upstream URL from base, path and query, and never follows redirects", async () => {
-        const mock = routeFetch({ [NEON]: () => json({}) });
         const body = new TextEncoder().encode("{}").buffer as ArrayBuffer;
         await fetchNeonAuth(makeEnv(), post("/x", {}), "sign-in/social", "?a=1&b=2", ORIGIN, body);
-        const { url, init } = sent(mock);
+        const { url, init } = sent(mock, 1);
         expect(url).toBe(`${NEON}/sign-in/social?a=1&b=2`);
         expect(init.method).toBe("POST");
         expect(init.redirect).toBe("manual");
@@ -100,47 +95,32 @@ describe("sessionUser", () => {
         expect(mock).not.toHaveBeenCalled();
     });
 
-    it("looks the session up as a GET to get-session using the cookies", async () => {
+    it("looks up session as GET with cookies or authorization header", async () => {
         const mock = routeFetch({ [NEON]: () => json({ user: { id: "u1", email: "a@b.c" } }) });
-        const result = await sessionUser(post("/api/account/delete", { otp: "1" }), makeEnv(), ORIGIN);
-        expect(result).toEqual({ user: { id: "u1", email: "a@b.c" }, status: 200 });
-        const { url, init, headers } = sent(mock);
-        expect(url).toBe(`${NEON}/get-session`);
-        expect(init.method).toBe("GET");
-        expect(init.body).toBeUndefined();
-        expect(headers.get("cookie")).toBe(COOKIE);
-    });
-
-    it("accepts an authorization header alone", async () => {
-        const mock = routeFetch({ [NEON]: () => json({ user: { id: "u1" } }) });
-        const result = await sessionUser(get("/", { authorization: "Bearer t" }), makeEnv(), ORIGIN);
-        expect(result.user?.id).toBe("u1");
-        expect(sent(mock).headers.get("authorization")).toBe("Bearer t");
-    });
-
-    it("returns no user and the upstream status when the session is rejected", async () => {
-        routeFetch({ [NEON]: () => json({ message: "no" }, 401) });
-        expect(await sessionUser(get("/", { cookie: COOKIE }), makeEnv(), ORIGIN)).toEqual({
-            user: undefined,
-            status: 401,
-        });
-    });
-
-    it("returns no user when the body is null or not JSON", async () => {
-        routeFetch({ [NEON]: () => json(null) });
-        expect((await sessionUser(get("/", { cookie: COOKIE }), makeEnv(), ORIGIN)).user).toBeUndefined();
-        routeFetch({ [NEON]: () => new Response("<html>", { status: 200 }) });
-        expect(await sessionUser(get("/", { cookie: COOKIE }), makeEnv(), ORIGIN)).toEqual({
-            user: undefined,
+        expect(await sessionUser(post("/api/account/delete", { otp: "1" }), makeEnv(), ORIGIN)).toEqual({
+            user: { id: "u1", email: "a@b.c" },
             status: 200,
         });
+        const { url, init, headers } = sent(mock);
+        expect([url, init.method, init.body, headers.get("cookie")]).toEqual([
+            `${NEON}/get-session`,
+            "GET",
+            undefined,
+            COOKIE,
+        ]);
+
+        expect((await sessionUser(get("/", { authorization: "Bearer t" }), makeEnv(), ORIGIN)).user?.id).toBe("u1");
+        expect(sent(mock, 1).headers.get("authorization")).toBe("Bearer t");
     });
 
-    it("reports network_error when Neon is unreachable", async () => {
-        routeFetch({ [NEON]: () => Promise.reject(new TypeError("down")) });
-        expect(await sessionUser(get("/", { cookie: COOKIE }), makeEnv(), ORIGIN)).toEqual({
-            status: "network_error",
-        });
+    it.each([
+        ["rejected session", () => json({ message: "no" }, 401), { user: undefined, status: 401 }],
+        ["null body", () => json(null), { user: undefined, status: 200 }],
+        ["non-JSON body", () => new Response("<html>", { status: 200 }), { user: undefined, status: 200 }],
+        ["network error", () => Promise.reject(new TypeError("down")), { status: "network_error" }],
+    ])("handles %s", async (_, impl, expected) => {
+        routeFetch({ [NEON]: impl });
+        expect(await sessionUser(get("/", { cookie: COOKIE }), makeEnv(), ORIGIN)).toEqual(expected);
     });
 });
 
@@ -148,8 +128,13 @@ describe("proxyAuth: request gate", () => {
     it("lets GET and HEAD through without an Origin", async () => {
         const mock = routeFetch({ [NEON]: () => json({ ok: true }) });
         expect((await proxy(get("/api/auth/list-sessions", { cookie: COOKIE }))).status).toBe(200);
-        const head = new Request(`${ORIGIN}/api/auth/list-sessions`, { method: "HEAD", headers: { cookie: COOKIE } });
-        expect((await proxy(head)).status).toBe(200);
+        expect(
+            (
+                await proxy(
+                    new Request(`${ORIGIN}/api/auth/list-sessions`, { method: "HEAD", headers: { cookie: COOKIE } }),
+                )
+            ).status,
+        ).toBe(200);
         expect(mock).toHaveBeenCalledTimes(2);
     });
 
@@ -160,9 +145,13 @@ describe("proxyAuth: request gate", () => {
         ["same host, other port", "https://account.test:8443"],
     ])("rejects a body request with a %s Origin and never calls Neon", async (_, origin) => {
         const mock = routeFetch({});
-        const headers: Record<string, string> = origin ? { origin } : {};
-        const request = new Request(`${ORIGIN}/api/auth/sign-out`, { method: "POST", headers, body: "{}" });
-        const res = await proxy(request);
+        const res = await proxy(
+            new Request(`${ORIGIN}/api/auth/sign-out`, {
+                method: "POST",
+                headers: origin ? { origin } : {},
+                body: "{}",
+            }),
+        );
         expect(res.status).toBe(403);
         expect(res.headers.get("cache-control")).toBe("no-store");
         expect(mock).not.toHaveBeenCalled();
@@ -170,19 +159,12 @@ describe("proxyAuth: request gate", () => {
 
     it.each(["PUT", "PATCH", "DELETE"])("applies the Origin check to %s too", async (method) => {
         routeFetch({});
-        const request = new Request(`${ORIGIN}/api/auth/x`, { method, body: "{}" });
-        expect((await proxy(request)).status).toBe(403);
+        expect((await proxy(new Request(`${ORIGIN}/api/auth/x`, { method, body: "{}" }))).status).toBe(403);
     });
 
-    it("rejects an oversized declared Content-Length with 413 before reading", async () => {
-        const mock = routeFetch({});
-        const res = await proxy(post("/api/auth/update-user", "{}", { "content-length": "16385" }));
-        expect(res.status).toBe(413);
-        expect(mock).not.toHaveBeenCalled();
-    });
-
-    it("rejects an oversized actual body with 413, and accepts exactly the limit", async () => {
+    it("rejects oversized declared or actual bodies with 413, and accepts exactly the limit", async () => {
         const mock = routeFetch({ [NEON]: () => json({}) });
+        expect((await proxy(post("/api/auth/update-user", "{}", { "content-length": "16385" }))).status).toBe(413);
         expect((await proxy(post("/api/auth/update-user", "x".repeat(16_385)))).status).toBe(413);
         expect(mock).not.toHaveBeenCalled();
         expect((await proxy(post("/api/auth/update-user", "x".repeat(16_384)))).status).toBe(200);
@@ -190,23 +172,23 @@ describe("proxyAuth: request gate", () => {
 });
 
 describe("proxyAuth: rate limits", () => {
-    it("blocks every request when the general limiter says no, keyed by client IP", async () => {
-        const mock = routeFetch({});
-        const AUTH_LIMITER = limiter(false);
-        const res = await proxy(
-            get("/api/auth/list-sessions", { "cf-connecting-ip": "9.9.9.9" }),
-            makeEnv({ AUTH_LIMITER }),
-        );
-        expect(res.status).toBe(429);
-        expect(AUTH_LIMITER.limit).toHaveBeenCalledWith({ key: "9.9.9.9" });
+    it("enforces the general limiter keyed by IP (or 'unknown')", async () => {
+        const mock = routeFetch({ [NEON]: () => json({}) });
+        const blocked = limiter(false);
+        expect(
+            (
+                await proxy(
+                    get("/api/auth/list-sessions", { "cf-connecting-ip": "9.9.9.9" }),
+                    makeEnv({ AUTH_LIMITER: blocked }),
+                )
+            ).status,
+        ).toBe(429);
+        expect(blocked.limit).toHaveBeenCalledWith({ key: "9.9.9.9" });
         expect(mock).not.toHaveBeenCalled();
-    });
 
-    it("keys by 'unknown' when no client IP is present", async () => {
-        routeFetch({ [NEON]: () => json({}) });
-        const AUTH_LIMITER = limiter(true);
-        await proxy(get("/api/auth/list-sessions", { cookie: COOKIE }), makeEnv({ AUTH_LIMITER }));
-        expect(AUTH_LIMITER.limit).toHaveBeenCalledWith({ key: "unknown" });
+        const allowed = limiter(true);
+        await proxy(get("/api/auth/list-sessions", { cookie: COOKIE }), makeEnv({ AUTH_LIMITER: allowed }));
+        expect(allowed.limit).toHaveBeenCalledWith({ key: "unknown" });
     });
 
     it.each([
@@ -216,52 +198,47 @@ describe("proxyAuth: rate limits", () => {
         "email-otp/check-verification-otp",
     ])("applies the sensitive limiter to POST %s", async (path) => {
         const mock = routeFetch({ [NEON]: () => json({}) });
-        const AUTH_SENSITIVE_LIMITER = limiter(false);
-        const res = await proxy(post(`/api/auth/${path}`, { email: "a@b.c" }), makeEnv({ AUTH_SENSITIVE_LIMITER }));
+        const res = await proxy(
+            post(`/api/auth/${path}`, { email: "a@b.c" }),
+            makeEnv({ AUTH_SENSITIVE_LIMITER: limiter(false) }),
+        );
         expect(res.status).toBe(429);
         expect(mock).not.toHaveBeenCalled();
     });
 
-    it("does not apply the sensitive limiter to other POSTs or to GETs", async () => {
+    it("does not apply the sensitive limiter to other POSTs, GETs, or when unbound", async () => {
         routeFetch({ [NEON]: () => json({}) });
         const AUTH_SENSITIVE_LIMITER = limiter(false);
         const env = makeEnv({ AUTH_SENSITIVE_LIMITER });
         expect((await proxy(post("/api/auth/update-user", { name: "x" }), env)).status).toBe(200);
         expect((await proxy(get("/api/auth/sign-in/social", { cookie: COOKIE }), env)).status).toBe(200);
         expect(AUTH_SENSITIVE_LIMITER.limit).not.toHaveBeenCalled();
-    });
-
-    it("works with no limiters bound", async () => {
-        routeFetch({ [NEON]: () => json({}) });
         expect((await proxy(post("/api/auth/sign-in/social", {}))).status).toBe(200);
     });
 
-    it("limits sign-in codes per email, hashed, trimmed and case-folded", async () => {
-        routeFetch({ [NEON]: () => json({}) });
+    it("limits sign-in codes per hashed, normalized email and blocks with 429", async () => {
+        const mock = routeFetch({ [NEON]: () => json({}) });
         const AUTH_EMAIL_LIMITER = limiter(true);
-        const env = makeEnv({ AUTH_EMAIL_LIMITER });
         const path = "/api/auth/email-otp/send-verification-otp";
-        await proxy(post(path, { email: "  A@B.C " }), env);
-        await proxy(post(path, { email: "a@b.c" }), env);
+        await proxy(post(path, { email: "  A@B.C " }), makeEnv({ AUTH_EMAIL_LIMITER }));
+        await proxy(post(path, { email: "a@b.c" }), makeEnv({ AUTH_EMAIL_LIMITER }));
         const keys = AUTH_EMAIL_LIMITER.limit.mock.calls.map(([arg]) => arg.key);
         expect(keys[0]).toBe(keys[1]);
         expect(keys[0]).toMatch(/^[0-9a-f]{64}$/);
         expect(keys[0]).not.toContain("a@b.c");
-    });
 
-    it("answers 429 without calling Neon when the email limiter says no", async () => {
-        const mock = routeFetch({});
-        const env = makeEnv({ AUTH_EMAIL_LIMITER: limiter(false) });
-        const res = await proxy(post("/api/auth/email-otp/send-verification-otp", { email: "a@b.c" }), env);
-        expect(res.status).toBe(429);
-        expect(mock).not.toHaveBeenCalled();
+        const callsBefore = mock.mock.calls.length;
+        expect(
+            (await proxy(post(path, { email: "a@b.c" }), makeEnv({ AUTH_EMAIL_LIMITER: limiter(false) }))).status,
+        ).toBe(429);
+        expect(mock).toHaveBeenCalledTimes(callsBefore);
     });
 
     it.each([
         ["no email", {}],
         ["a blank email", { email: "   " }],
         ["a non-string email", { email: 42 }],
-        ["a body that isn't JSON", "not json"],
+        ["non-JSON", "not json"],
     ])("skips the email limiter for %s and lets Neon answer", async (_, body) => {
         const mock = routeFetch({ [NEON]: () => json({ error: "bad" }, 400) });
         const AUTH_EMAIL_LIMITER = limiter(false);
@@ -277,22 +254,28 @@ describe("proxyAuth: rate limits", () => {
     it("applies the email limiter only to the send-code path", async () => {
         routeFetch({ [NEON]: () => json({}) });
         const AUTH_EMAIL_LIMITER = limiter(false);
-        const res = await proxy(
-            post("/api/auth/email-otp/check-verification-otp", { email: "a@b.c" }),
-            makeEnv({ AUTH_EMAIL_LIMITER }),
-        );
-        expect(res.status).toBe(200);
+        expect(
+            (
+                await proxy(
+                    post("/api/auth/email-otp/check-verification-otp", { email: "a@b.c" }),
+                    makeEnv({ AUTH_EMAIL_LIMITER }),
+                )
+            ).status,
+        ).toBe(200);
         expect(AUTH_EMAIL_LIMITER.limit).not.toHaveBeenCalled();
     });
 });
 
 describe("proxyAuth: signed-out get-session", () => {
-    it("answers null at the edge without calling Neon", async () => {
-        const mock = routeFetch({});
+    it("answers null at the edge without calling Neon, but calls Neon for other paths", async () => {
+        const mock = routeFetch({ [NEON]: () => json([]) });
         const res = await proxy(get("/api/auth/get-session"));
         expect(await res.json()).toBeNull();
         expect(res.headers.get("cache-control")).toBe("no-store");
         expect(mock).not.toHaveBeenCalled();
+
+        await proxy(get("/api/auth/list-sessions"));
+        expect(mock).toHaveBeenCalledTimes(1);
     });
 
     it.each([
@@ -303,24 +286,14 @@ describe("proxyAuth: signed-out get-session", () => {
         const mock = routeFetch({ [NEON]: () => json({ user: { id: "u" } }) });
         expect(await (await proxy(request)).json()).toEqual({ user: { id: "u" } });
         expect(mock).toHaveBeenCalledTimes(1);
-    });
-
-    it("keeps the verifier in the upstream query", async () => {
-        const mock = routeFetch({ [NEON]: () => json(null) });
-        await proxy(get("/api/auth/get-session?neon_auth_session_verifier=v"));
-        expect(sent(mock).url).toBe(`${NEON}/get-session?neon_auth_session_verifier=v`);
-    });
-
-    it("does not short-circuit for a non-cookie request to another path", async () => {
-        const mock = routeFetch({ [NEON]: () => json([]) });
-        await proxy(get("/api/auth/list-sessions"));
-        expect(mock).toHaveBeenCalledTimes(1);
+        if (request.url.includes("verifier"))
+            expect(sent(mock).url).toBe(`${NEON}/get-session?neon_auth_session_verifier=v`);
     });
 });
 
 describe("proxyAuth: response", () => {
-    it("passes status and the three allowed headers, drops the rest, and forbids caching", async () => {
-        routeFetch({
+    it("passes status and allowed headers, drops the rest, sets origin, and forbids caching", async () => {
+        const mock = routeFetch({
             [NEON]: () =>
                 new Response("{}", {
                     status: 201,
@@ -335,6 +308,7 @@ describe("proxyAuth: response", () => {
         });
         const res = await proxy(post("/api/auth/update-user", { name: "x" }));
         expect(res.status).toBe(201);
+        expect(sent(mock).headers.get("origin")).toBe(ORIGIN);
         expect(res.headers.get("content-type")).toBe("application/json");
         expect(res.headers.get("location")).toBe("/next");
         expect(res.headers.get("x-neon-ret-request-id")).toBe("r1");
@@ -344,18 +318,15 @@ describe("proxyAuth: response", () => {
         expect(res.headers.get("x-content-type-options")).toBe("nosniff");
     });
 
-    it("returns upstream redirects as-is instead of following them", async () => {
+    it("returns upstream redirects and errors unchanged", async () => {
         routeFetch({ [NEON]: () => new Response(null, { status: 302, headers: { location: "https://app.test/cb" } }) });
-        const res = await proxy(post("/api/auth/sign-in/social", { provider: "google" }));
-        expect(res.status).toBe(302);
-        expect(res.headers.get("location")).toBe("https://app.test/cb");
-    });
+        const redir = await proxy(post("/api/auth/sign-in/social", { provider: "google" }));
+        expect([redir.status, redir.headers.get("location")]).toEqual([302, "https://app.test/cb"]);
 
-    it("passes upstream errors through unchanged", async () => {
         routeFetch({ [NEON]: () => json({ message: "Invalid OTP" }, 400) });
-        const res = await proxy(post("/api/auth/sign-in/email-otp", { email: "a@b.c", otp: "000000" }));
-        expect(res.status).toBe(400);
-        expect(await res.json()).toEqual({ message: "Invalid OTP" });
+        const err = await proxy(post("/api/auth/sign-in/email-otp", { email: "a@b.c", otp: "000000" }));
+        expect(err.status).toBe(400);
+        expect(await err.json()).toEqual({ message: "Invalid OTP" });
     });
 
     it("rewrites every Set-Cookie into a first-party cookie", async () => {
@@ -385,32 +356,34 @@ describe("proxyAuth: response", () => {
         expect(res.headers.get("cache-control")).toBe("no-store");
         expect(res.headers.getSetCookie()).toEqual([]);
     });
-
-    it("sends the browser's own origin upstream, not the client's header", async () => {
-        const mock = routeFetch({ [NEON]: () => json({}) });
-        await proxy(post("/api/auth/sign-out", {}));
-        expect(sent(mock).headers.get("origin")).toBe(ORIGIN);
-    });
 });
 
 describe("continueSignIn", () => {
     const url = (query: string) => new URL(`${ORIGIN}/sign-in${query}`);
-    const visit = (query: string, headers: Record<string, string> = { cookie: COOKIE }) => {
+    const visit = (query: string, headers: Record<string, string> = { cookie: COOKIE }, env = makeEnv()) => {
         const u = url(query);
-        return continueSignIn(new Request(u, { headers }), makeEnv(), u);
+        return continueSignIn(new Request(u, { headers }), env, u);
     };
     const oauth = (target: unknown = "https://app.test/cb?code=1", cookies?: Headers) =>
         routeFetch({
             [`${NEON}/oauth2/continue`]: () => new Response(JSON.stringify({ url: target }), { headers: cookies }),
         });
+    const sessionOk = (...cookies: string[]) =>
+        json({ user: { id: "u1" }, session: { id: "s1" } }, 200, setCookies(...cookies));
 
-    it("redirects straight back to the app and sends the query byte-for-byte", async () => {
-        const mock = oauth();
+    it("redirects straight back to the app, sends query byte-for-byte, and rewrites cookies", async () => {
+        const mock = oauth(
+            "https://app.test/cb?code=1",
+            setCookies("__Secure-neon-auth.session_token=new; Domain=neon.tech; SameSite=None"),
+        );
         const query = "?client_id=c&scope=openid+email&sig=abc%2B&state=s";
         const res = await visit(query);
-        expect(res?.status).toBe(302);
-        expect(res?.headers.get("location")).toBe("https://app.test/cb?code=1");
-        expect(res?.headers.get("cache-control")).toBe("no-store");
+        expect([res?.status, res?.headers.get("location"), res?.headers.get("cache-control")]).toEqual([
+            302,
+            "https://app.test/cb?code=1",
+            "no-store",
+        ]);
+        expect(res?.headers.getSetCookie()).toEqual(["__Secure-neon-auth.session_token=new; Secure; SameSite=Lax"]);
         const { init, headers } = sent(mock);
         expect(init.method).toBe("POST");
         expect(JSON.parse(new TextDecoder().decode(init.body as ArrayBuffer))).toEqual({
@@ -420,20 +393,11 @@ describe("continueSignIn", () => {
         expect(headers.get("cookie")).toBe(COOKIE);
     });
 
-    it("passes refreshed session cookies on as first-party cookies", async () => {
-        oauth(
-            "https://app.test/cb",
-            setCookies("__Secure-neon-auth.session_token=new; Domain=neon.tech; SameSite=None"),
-        );
-        const res = await visit("?sig=abc");
-        expect(res?.headers.getSetCookie()).toEqual(["__Secure-neon-auth.session_token=new; Secure; SameSite=Lax"]);
-    });
-
     it.each([
-        ["the app asked for a fresh sign-in", "?sig=abc&prompt=login"],
-        ["the app asked to create an account", "?sig=abc&prompt=create"],
-        ["login is among several prompts", "?sig=abc&prompt=select_account%20login"],
-    ])("leaves the page alone when %s", async (_, query) => {
+        ["prompt=login", "?sig=abc&prompt=login"],
+        ["prompt=create", "?sig=abc&prompt=create"],
+        ["login among prompts", "?sig=abc&prompt=select_account%20login"],
+    ])("leaves the page alone for %s", async (_, query) => {
         const mock = oauth();
         expect(await visit(query)).toBeUndefined();
         expect(mock).not.toHaveBeenCalled();
@@ -444,168 +408,142 @@ describe("continueSignIn", () => {
         expect((await visit(`?sig=abc&prompt=${prompt}`))?.status).toBe(302);
     });
 
-    it("leaves the page alone when there is no Neon session cookie", async () => {
+    it("leaves the page alone when there is no Neon session cookie or when rate limited", async () => {
         const mock = oauth();
         expect(await visit("?sig=abc", { cookie: "theme=dark" })).toBeUndefined();
         expect(await visit("?sig=abc", { cookie: "__Secure-neon-auth.session_challenge=chal" })).toBeUndefined();
+        const limited = limiter(false);
+        expect(await visit("?sig=abc", { cookie: COOKIE }, makeEnv({ AUTH_LIMITER: limited }))).toBeUndefined();
+        expect(limited.limit).toHaveBeenCalledWith({ key: "unknown" });
         expect(mock).not.toHaveBeenCalled();
     });
 
     it("redirects an already-signed-in direct /sign-in visit straight to /", async () => {
         const mock = routeFetch({
             [`${NEON}/get-session`]: () =>
-                new Response(JSON.stringify({ user: { id: "u1" }, session: { id: "s1" } }), {
-                    headers: setCookies("__Secure-neon-auth.session_token=refreshed; Domain=neon.tech; SameSite=None"),
-                }),
+                sessionOk("__Secure-neon-auth.session_token=refreshed; Domain=neon.tech; SameSite=None"),
         });
         const res = await visit("");
-        expect(res?.status).toBe(302);
-        expect(res?.headers.get("location")).toBe("/");
-        expect(res?.headers.get("cache-control")).toBe("no-store");
+        expect([res?.status, res?.headers.get("location"), res?.headers.get("cache-control")]).toEqual([
+            302,
+            "/",
+            "no-store",
+        ]);
         expect(res?.headers.getSetCookie()).toEqual([
             "__Secure-neon-auth.session_token=refreshed; Secure; SameSite=Lax",
         ]);
         expect(sent(mock).url).toBe(`${NEON}/get-session`);
     });
 
-    it("leaves a direct /sign-in visit alone when the session cookie is expired or Neon fails", async () => {
-        routeFetch({ [`${NEON}/get-session`]: () => json(null) });
-        expect(await visit("")).toBeUndefined();
-        routeFetch({ [`${NEON}/get-session`]: () => json({}, 401) });
-        expect(await visit("?client_id=c")).toBeUndefined();
-        routeFetch({ [`${NEON}/get-session`]: () => Promise.reject(new TypeError("down")) });
-        expect(await visit("")).toBeUndefined();
-    });
-
-    it("exchanges a social OAuth verifier on direct /sign-in and redirects to /?arrive with first-party cookies", async () => {
+    it("exchanges a social OAuth verifier on direct /sign-in and redirects to /?arrive", async () => {
         const mock = routeFetch({
             [`${NEON}/get-session`]: () =>
-                new Response(JSON.stringify({ user: { id: "u1" }, session: { id: "s1" } }), {
-                    headers: setCookies(
-                        "__Secure-neon-auth.session_token=fresh; Path=/; Domain=neon.tech; HttpOnly; SameSite=None",
-                        "__Secure-neon-auth.session_challenge=; Path=/; Max-Age=0",
-                    ),
-                }),
+                sessionOk(
+                    "__Secure-neon-auth.session_token=fresh; Path=/; Domain=neon.tech; HttpOnly; SameSite=None",
+                    "__Secure-neon-auth.session_challenge=; Path=/; Max-Age=0",
+                ),
         });
         const res = await visit("?neon_auth_session_verifier=tok%2B1", {
             cookie: "__Secure-neon-auth.session_challenge=chal",
         });
-        expect(res?.status).toBe(302);
-        expect(res?.headers.get("location")).toBe("/?arrive");
-        expect(res?.headers.get("cache-control")).toBe("no-store");
+        expect([res?.status, res?.headers.get("location"), res?.headers.get("cache-control")]).toEqual([
+            302,
+            "/?arrive",
+            "no-store",
+        ]);
         expect(res?.headers.getSetCookie()).toEqual([
             "__Secure-neon-auth.session_token=fresh; Path=/; HttpOnly; Secure; SameSite=Lax",
             "__Secure-neon-auth.session_challenge=; Path=/; Max-Age=0; Secure; SameSite=Lax",
         ]);
-        const { url: calledUrl, headers } = sent(mock);
-        expect(calledUrl).toBe(`${NEON}/get-session?neon_auth_session_verifier=tok%2B1`);
-        expect(headers.get("cookie")).toBe("__Secure-neon-auth.session_challenge=chal");
+        expect(sent(mock).url).toBe(`${NEON}/get-session?neon_auth_session_verifier=tok%2B1`);
+        expect(sent(mock).headers.get("cookie")).toBe("__Secure-neon-auth.session_challenge=chal");
     });
 
-    it("exchanges a verifier and continues app OAuth with the signed query preserved byte-for-byte", async () => {
+    it("exchanges a verifier and continues app OAuth preserving signed query and cookies", async () => {
         const mock = routeFetch({
             [`${NEON}/get-session`]: () =>
-                new Response(JSON.stringify({ user: { id: "u1" }, session: { id: "s1" } }), {
-                    headers: setCookies(
-                        "__Secure-neon-auth.session_token=fresh; Path=/; Domain=neon.tech; SameSite=None",
-                        "__Secure-neon-auth.session_challenge=; Path=/; Max-Age=0",
-                    ),
-                }),
+                sessionOk(
+                    "__Secure-neon-auth.session_token=fresh; Path=/; Domain=neon.tech; SameSite=None",
+                    "__Secure-neon-auth.session_challenge=; Path=/; Max-Age=0",
+                ),
             [`${NEON}/oauth2/continue`]: () =>
-                new Response(JSON.stringify({ url: "https://app.test/cb?code=1" }), {
-                    headers: setCookies("__Secure-neon-auth.session_data=d1; Domain=neon.tech; SameSite=None"),
-                }),
+                json(
+                    { url: "https://app.test/cb?code=1" },
+                    200,
+                    setCookies("__Secure-neon-auth.session_data=d1; Domain=neon.tech; SameSite=None"),
+                ),
         });
         const signed = "client_id=c&scope=openid+email&sig=abc%2B&state=s";
         const res = await visit(`?${signed}&neon_auth_session_verifier=v1`, {
             cookie: "__Secure-neon-auth.session_challenge=chal",
         });
-        expect(res?.status).toBe(302);
-        expect(res?.headers.get("location")).toBe("https://app.test/cb?code=1");
+        expect([res?.status, res?.headers.get("location")]).toEqual([302, "https://app.test/cb?code=1"]);
         expect(res?.headers.getSetCookie()).toEqual([
             "__Secure-neon-auth.session_token=fresh; Path=/; Secure; SameSite=Lax",
             "__Secure-neon-auth.session_challenge=; Path=/; Max-Age=0; Secure; SameSite=Lax",
             "__Secure-neon-auth.session_data=d1; Secure; SameSite=Lax",
         ]);
         const second = sent(mock, 1);
-        expect(second.url).toBe(`${NEON}/oauth2/continue`);
-        expect(second.headers.get("cookie")).toBe("__Secure-neon-auth.session_token=fresh");
+        expect([second.url, second.headers.get("cookie")]).toEqual([
+            `${NEON}/oauth2/continue`,
+            "__Secure-neon-auth.session_token=fresh",
+        ]);
         expect(JSON.parse(new TextDecoder().decode(second.init.body as ArrayBuffer))).toEqual({
             selected: true,
             oauth_query: signed,
         });
     });
 
-    it("continues app OAuth after a fresh social sign-in even when prompt=login was requested", async () => {
+    it("continues app OAuth after fresh social sign-in even with prompt=login, or falls back to / if continue fails", async () => {
         routeFetch({
-            [`${NEON}/get-session`]: () =>
-                new Response(JSON.stringify({ user: { id: "u1" }, session: { id: "s1" } }), {
-                    headers: setCookies("__Secure-neon-auth.session_token=fresh; Path=/"),
-                }),
+            [`${NEON}/get-session`]: () => sessionOk("__Secure-neon-auth.session_token=fresh; Path=/"),
             [`${NEON}/oauth2/continue`]: () => json({ url: "https://app.test/cb?code=2" }),
         });
-        const res = await visit("?sig=abc&prompt=login&neon_auth_session_verifier=v1", {
+        const ok = await visit("?sig=abc&prompt=login&neon_auth_session_verifier=v1", {
             cookie: "__Secure-neon-auth.session_challenge=chal",
         });
-        expect(res?.status).toBe(302);
-        expect(res?.headers.get("location")).toBe("https://app.test/cb?code=2");
-    });
+        expect([ok?.status, ok?.headers.get("location")]).toEqual([302, "https://app.test/cb?code=2"]);
 
-    it("falls back to / and keeps exchanged cookies when oauth2/continue fails after verifier exchange", async () => {
         routeFetch({
-            [`${NEON}/get-session`]: () =>
-                new Response(JSON.stringify({ user: { id: "u1" }, session: { id: "s1" } }), {
-                    headers: setCookies("__Secure-neon-auth.session_token=fresh; Path=/"),
-                }),
+            [`${NEON}/get-session`]: () => sessionOk("__Secure-neon-auth.session_token=fresh; Path=/"),
             [`${NEON}/oauth2/continue`]: () => json({ message: "expired" }, 400),
         });
-        const res = await visit("?sig=abc&neon_auth_session_verifier=v1", {
+        const fallback = await visit("?sig=abc&neon_auth_session_verifier=v1", {
             cookie: "__Secure-neon-auth.session_challenge=chal",
         });
-        expect(res?.status).toBe(302);
-        expect(res?.headers.get("location")).toBe("/");
-        expect(res?.headers.getSetCookie()).toEqual([
+        expect([fallback?.status, fallback?.headers.get("location")]).toEqual([302, "/"]);
+        expect(fallback?.headers.getSetCookie()).toEqual([
             "__Secure-neon-auth.session_token=fresh; Path=/; Secure; SameSite=Lax",
         ]);
     });
 
-    it("leaves the page alone when a verifier is rejected, empty, or rate limited", async () => {
-        routeFetch({ [`${NEON}/get-session`]: () => json(null) });
+    it.each([
+        ["null session", () => json(null)],
+        ["401 session", () => json({}, 401)],
+        ["network error", () => Promise.reject(new TypeError("down"))],
+    ])("leaves the page alone on direct or verifier visit when get-session returns %s", async (_, impl) => {
+        routeFetch({ [`${NEON}/get-session`]: impl });
+        expect(await visit("")).toBeUndefined();
         expect(await visit("?neon_auth_session_verifier=bad", {})).toBeUndefined();
-        routeFetch({ [`${NEON}/get-session`]: () => json({}, 401) });
-        expect(await visit("?neon_auth_session_verifier=bad", {})).toBeUndefined();
+    });
 
+    it("leaves the page alone for empty or rate-limited verifier", async () => {
         const mock = routeFetch({});
         expect(await visit("?neon_auth_session_verifier=", {})).toBeUndefined();
-        const u = url("?neon_auth_session_verifier=v1");
-        expect(await continueSignIn(new Request(u), makeEnv({ AUTH_LIMITER: limiter(false) }), u)).toBeUndefined();
+        expect(
+            await visit("?neon_auth_session_verifier=v1", {}, makeEnv({ AUTH_LIMITER: limiter(false) })),
+        ).toBeUndefined();
         expect(mock).not.toHaveBeenCalled();
     });
 
-    it("leaves the page alone when rate limited, without calling Neon", async () => {
-        const mock = oauth();
-        const u = url("?sig=abc");
-        const limited = limiter(false);
-        const res = await continueSignIn(
-            new Request(u, { headers: { cookie: COOKIE } }),
-            makeEnv({ AUTH_LIMITER: limited }),
-            u,
-        );
-        expect(res).toBeUndefined();
-        expect(limited.limit).toHaveBeenCalledWith({ key: "unknown" });
-        expect(mock).not.toHaveBeenCalled();
-    });
-
-    it("leaves the page alone when Neon fails, is unreachable, or answers oddly", async () => {
-        routeFetch({ [NEON]: () => json({}, 401) });
-        expect(await visit("?sig=abc")).toBeUndefined();
-        routeFetch({ [NEON]: () => Promise.reject(new TypeError("down")) });
-        expect(await visit("?sig=abc")).toBeUndefined();
-        routeFetch({ [NEON]: () => new Response("<html>") });
-        expect(await visit("?sig=abc")).toBeUndefined();
-        oauth(42);
-        expect(await visit("?sig=abc")).toBeUndefined();
-        routeFetch({ [NEON]: () => json({}) });
+    it.each([
+        ["401", () => json({}, 401)],
+        ["network error", () => Promise.reject(new TypeError("down"))],
+        ["non-JSON", () => new Response("<html>")],
+        ["non-string url", () => json({ url: 42 })],
+        ["missing url", () => json({})],
+    ])("leaves the page alone when oauth2/continue answers %s", async (_, impl) => {
+        routeFetch({ [NEON]: impl });
         expect(await visit("?sig=abc")).toBeUndefined();
     });
 });
