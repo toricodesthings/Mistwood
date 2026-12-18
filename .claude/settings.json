@@ -9,5 +9,42 @@
   },
   "enabledPlugins": {
     "tori-design@toricodesthings": true
+  },
+  "permissions": {
+    "deny": [
+      "Read(./.dev.vars*)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Edit(../Cadence/**)",
+      "Edit(../Wisp/**)",
+      "Read(.env)",
+      "Read(.env.*)",
+      "Bash(git * --hard*)",
+      "Bash(git checkout -- *)",
+      "Bash(git checkout .*)",
+      "Bash(git clean *)",
+      "Bash(git restore *)",
+      "Bash(git stash drop*)",
+      "Bash(git stash clear*)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f*)",
+      "Bash(gh pr merge*)",
+      "Bash(gh api *merge*)"
+    ],
+    "ask": [
+      "Bash(git push:*)",
+      "Bash(pnpm deploy:*)",
+      "Bash(pnpm release:*)",
+      "Bash(pnpm db:migrate:prod:*)",
+      "Bash(node --experimental-strip-types scripts/import-cadence.ts:*)",
+      "Bash(git push*)",
+      "Bash(git tag*)",
+      "Bash(pnpm release*)",
+      "Bash(pnpm db:migrate*)",
+      "Bash(wrangler deploy*)",
+      "Bash(pnpm exec wrangler deploy*)"
+    ]
   }
 }
