@@ -25,17 +25,27 @@ const ambient = (a: Animation) =>
     a.effect?.getComputedTiming().iterations === Infinity ||
     Boolean((a.effect as KeyframeEffect | null)?.target?.closest(".wood"));
 
+const hold = (a: Animation) => {
+    if (a.playState === "running" && ambient(a)) {
+        a.pause();
+        held.add(a);
+    }
+};
+// Loops mounted while resting (the account's props) start after the sweep, so each is caught as it starts.
+const late = (event: AnimationEvent) => {
+    for (const a of (event.target as Element).getAnimations())
+        if (a instanceof CSSAnimation && a.animationName === event.animationName) hold(a);
+};
+
 // Pauses through the animations themselves: a root attribute or class would restyle and re-raster every wood layer.
 export function rest(away: boolean): void {
     resting = away;
     if (away) {
-        for (const a of document.getAnimations())
-            if (a.playState === "running" && ambient(a)) {
-                a.pause();
-                held.add(a);
-            }
+        document.addEventListener("animationstart", late);
+        for (const a of document.getAnimations()) hold(a);
         return;
     }
+    document.removeEventListener("animationstart", late);
     for (const a of held) if (a.playState === "paused") a.play();
     held.clear();
 }

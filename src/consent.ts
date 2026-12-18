@@ -14,7 +14,7 @@ export function canContinue(query: URLSearchParams): boolean {
 
 /** Back from a provider on the way to an app: the page only hands over, so the Worker serves it without the wood. */
 export function inTransit(query: URLSearchParams): boolean {
-    return query.has("neon_auth_session_verifier") && query.has("sig");
+    return Boolean(query.get("neon_auth_session_verifier")) && query.has("sig");
 }
 
 export function scopeLines(scope: string): [Scope, string][] {

@@ -120,10 +120,13 @@ describe("/sign-in", () => {
         expect(res.headers.get("etag")).toBeNull();
     });
 
-    it("keeps the wood when the provider's return leads to the account page", async () => {
-        const { res } = await call("/sign-in?neon_auth_session_verifier=v");
-        expect(res).toBe(page);
-    });
+    it.each(["neon_auth_session_verifier=v", "neon_auth_session_verifier=&sig=1"])(
+        "keeps the wood unless the provider's return leads on to an app (%s)",
+        async (query) => {
+            const { res } = await call(`/sign-in?${query}`);
+            expect(res).toBe(page);
+        },
+    );
 
     it("serves the page when the flow can't be continued", async () => {
         const { res } = await call("/sign-in?sig=1");

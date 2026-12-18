@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { open, rest, steady } from "../../src/steady";
 
 afterEach(() => {
+    page([]);
     rest(false);
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
@@ -31,8 +32,18 @@ class FakeCSSAnimation {
 }
 
 const page = (animations: FakeCSSAnimation[]) => {
+    const listeners = new Set<(event: unknown) => void>();
     vi.stubGlobal("CSSAnimation", FakeCSSAnimation);
-    vi.stubGlobal("document", { getAnimations: () => animations });
+    vi.stubGlobal("document", {
+        getAnimations: () => animations,
+        addEventListener: (_: string, fn: (event: unknown) => void) => listeners.add(fn),
+        removeEventListener: (_: string, fn: (event: unknown) => void) => listeners.delete(fn),
+    });
+    // A loop mounted later, as the browser reports it starting.
+    return (a: FakeCSSAnimation) => {
+        animations.push(a);
+        for (const fn of listeners) fn({ animationName: a.animationName, target: { getAnimations: () => [a] } });
+    };
 };
 
 describe("steady", () => {
@@ -61,6 +72,23 @@ describe("rest", () => {
         rest(false);
         expect([loop, opening, fade].map((a) => a.playState)).toEqual(["running", "running", "running"]);
         expect(held.play).not.toHaveBeenCalled();
+    });
+
+    it("pauses a loop that starts while resting, and stops watching once someone looks", () => {
+        const mount = page([]);
+        const prop = new FakeCSSAnimation("breathe", "running", Infinity, true);
+        const card = new FakeCSSAnimation("card-in", "running", 1, false);
+
+        rest(true);
+        mount(prop);
+        mount(card);
+        expect([prop.playState, card.playState]).toEqual(["paused", "running"]);
+
+        rest(false);
+        expect(prop.playState).toBe("running");
+        const later = new FakeCSSAnimation("hearth", "running", Infinity, true);
+        mount(later);
+        expect(later.playState).toBe("running");
     });
 });
 
