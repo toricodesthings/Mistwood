@@ -41,29 +41,24 @@ Shared account for the app family (Cadence, Wisp, Mixlog, …) at `accounts.mist
 - Required gates: `pnpm typecheck`, `pnpm lint` (`oxlint && oxfmt --check && jscpd`), `pnpm test` (`vitest run`).
 - Version lives in `package.json`; release with `pnpm release` only when the user asks.
 
-## Before planning, coding or fixing
+## Working rules
 
-- **Think first:** trace flow and state assumptions; ask only if blocked before planning, and record non-blocking assumptions as `Assumed: …`, never open questions.
-- **Simplest thing:** order `skip (name extras) → existing → platform → dep → minimal code`; add no dep for a few lines or speculative wrappers/configs; delete over add; keep existing layers.
-- **Surgical:** trace every change (tests, changelog, `AGENTS.md`) to the request; update all callers, fixtures, configs, exports; preserve validation and error handling.
-- **Commits:** commit per concern as you work (fix, feature, refactor, docs separate; note if tangled). Undo via `git revert` or new commit, never amend/reset/rebase/force-push; push after review.
-- **Verifiable:** on bugs, grep callers, write failing test first, fix shared root cause. Test non-trivial logic in `<area>/tests/` mirroring source, never beside it.
-- **Never cut:** trust-boundary validation, data-loss error handling, security, accessibility.
-- **Build once:** one primitive per shared look or behaviour; components compose it. Add a prop rather than copy, restyle, rebuild or import headless bases outside `primitives/`.
-- **One job:** max two goals per function (`complexity ≤ 10`, `depth ≤ 3`, `params ≤ 7`); split by goal, never raise limits or disable lint.
-- **Deterministic first:** put checkable rules in lint or failing-fixture tests (`AGENTS.md` holds the rest). Keep `jscpd` ≤ 0.7% via extraction, never raising threshold; gates outrank review.
-- **Comments:** omit by default; one line only for non-obvious *why*, never restating code, history or rules. Mark shortcuts `shortcut: <limit>, <when to upgrade>`.
-- **Report:** end with 1–2 lines: skipped/unchecked items and user risks.
+- **Smallest change:** reuse what the repo has, then the platform, then an installed dependency, and write new code last, because every added dependency or wrapper is maintained alone. Keep validation, error handling, security and accessibility while cutting.
+- **Commits:** commit each concern on its own as you go, and undo with `git revert` or a new commit, so history stays a true record. `.claude/settings.json` denies force-push and discarding uncommitted work.
+- **Proof:** prove each change works before calling it done: a deterministic test where one gives a clear yes or no (reuse or add one in `<area>/tests/`, mirroring the source), else real-surface output. Trivial changes need none; a fresh reviewer judges design work.
+- **Gates:** fix a lint, `jscpd` or complexity failure by splitting or extracting code; thresholds only ever go down.
+- **Comments:** the best comment is the code's contract and types; comment only an unchangeable external constraint, legal header, or `shortcut: <limit>, <when to upgrade>`, and encode internal rules in types, tests, or lint.
+- **Report:** end with one or two lines on what you skipped or couldn't check, and any risk to the user.
 
 ## Agent files and docs
 
-- **Skills:** load `tori-repo` before structural, function, primitive, lint or doc moves; `tori-agents-writing` before writing or editing agent files, docs, READMEs, skills, plans, PRs or prompts; `tori-design` before UI edits. Run `tori-design-review` and `tori-repo-review` only when asked.
-- **Truth vs humans:** `AGENTS.md` is agent truth; `README.md` is for humans. Skip reading READMEs, keep them unlinked, and edit them only when asked or when lines turn wrong.
-- **Pointers:** place `CLAUDE.md` (`@AGENTS.md`) beside every `AGENTS.md`; keep content in `AGENTS.md`.
-- **Waterfall:** read root-to-target `AGENTS.md`. State current code only (edit in place, zero history/plans); keep each fact once in its nearest `AGENTS.md`.
-- **Private docs:** `developer-docs/` (git-ignored, never committed) holds all docs. Open `developer-docs/AGENTS.md` by explicit path (search skips it), cite paths in backticks only (never links), and keep docs out of other folders.
+- **Waterfall:** before editing a file, read every `AGENTS.md` from the root down to its folder. Claude Code loads them itself; other agents only load the ones above where they started.
+- **Truth:** `AGENTS.md` describes the code as it is now; `README.md` is for people and may lag, so take rules from `AGENTS.md` and never link the two. Edit a README only when asked or when your change makes a line wrong.
+- **Pointers:** each `AGENTS.md` has a `CLAUDE.md` beside it holding `@AGENTS.md`, so every agent reads the same file.
+- **Edits:** when a change makes an `AGENTS.md` line wrong, fix that line in the same change. History and plans go in `CHANGELOG.md` and `developer-docs/`.
+- **Private docs:** `developer-docs/` is git-ignored, so search skips it. Open `developer-docs/AGENTS.md` by path, and cite its files in backticks, never as links, because those links break for everyone else.
 
 ## Versions and changelog
 
-- **Version:** keep in the one file under Commands and gates; never copy it, and update or tag only via the release command when asked.
-- **Changelog:** one plain bullet (≤ 120 chars) under `## [Unreleased]` in root `CHANGELOG.md` per user-visible change (internal work gets none; word security fixes vaguely until shipped).
+- **Version:** lives in the one file named under Commands and gates. Change it or tag only through the release command, and only when the user asks.
+- **Changelog:** one plain bullet (≤ 120 chars) under `## [Unreleased]` in root `CHANGELOG.md` per user-visible change. Internal work gets none, and security fixes stay vague until shipped.
