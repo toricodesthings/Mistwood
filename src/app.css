@@ -1498,7 +1498,9 @@ a:hover {
     pointer-events: none;
 }
 
-.ridge {
+/* Blurs sit on the painted svg, not the pane: a filter over a composited pane is redrawn every frame, and over swaying
+   leaves it re-layerizes the whole scene on every main-thread frame. Inside the pane it is rastered once. */
+.ridge > svg {
     filter: blur(0.6px);
 }
 
@@ -1564,7 +1566,7 @@ a:hover {
     opacity: 0.3;
 }
 
-.optics .canopy {
+.optics .canopy .sway > svg {
     filter: blur(1.4px);
 }
 
