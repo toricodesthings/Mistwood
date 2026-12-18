@@ -4,6 +4,9 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+- The wood opens sooner, moves more smoothly, uses less power, and rests while the window is in the background.
+- Returning to an app after signing in no longer loads the wood, so the hand-off is quicker.
+
 ## [1.2.3] - 2026-12-10
 
 ### Changed
