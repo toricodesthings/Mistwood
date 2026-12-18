@@ -10,7 +10,7 @@ Never holds secrets, queries Postgres, loads third-party assets, or uses state/C
 - `onNavClick` in `src/views/Account.tsx` calls both `preventDefault()` and `stopPropagation()` because `preact-iso`'s window click listener ignores `defaultPrevented` and would skip `data-leaving` exit transitions.
 - `src/auth.ts` wraps `createAuthClient` in `settle` because `@neon/auth` throws `AuthApiError` instead of resolving `{ data, error }` and omits `emailOtp` / `oauth2` types.
 - `/about/terms` and `/about/privacy` fetch `/terms.html` and `/privacy.html` and extract sections with `DOMParser`.
-- `useEffect` is banned: use derived values, event handlers, `key`, refs, or a top-level subscription (`src/main.tsx`, `src/parallax.ts`).
+- `useEffect` is banned: use derived values, event handlers, `key`, refs, or a top-level subscription (`src/scene.ts`, `src/parallax.ts`).
 
 ## Primitives and shared UI
 
@@ -24,3 +24,4 @@ Never holds secrets, queries Postgres, loads third-party assets, or uses state/C
 
 - `src/wood.ts` (`paint(COMPOSITION)`) is injected into `index.html` at build time by the `wood` plugin in `vite.config.ts`.
 - `src/walk.ts` and `src/parallax.ts` read `.wood > .layer` CSS `--d`, `--dolly`, and `translate` directly; `src/transition.ts` coordinates View Transitions.
+- `src/scene.ts` is its own entry, injected ahead of the app bundle by the `wood` plugin: it plays the held opening (`open` in `src/steady.ts`) and rests the wood through the Web Animations API, never a root attribute, which would re-raster every layer.

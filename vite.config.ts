@@ -3,7 +3,7 @@ import preact from "@preact/preset-vite";
 import { defineConfig } from "vite";
 import { COMPOSITION, paint } from "./src/wood.ts";
 
-const scene = paint(COMPOSITION);
+const woodHtml = paint(COMPOSITION);
 
 export default defineConfig({
     // Keep preact-iso unbundled in dev so it shares Preact's hook instance.
@@ -13,14 +13,29 @@ export default defineConfig({
         cloudflare(),
         {
             name: "wood",
-            transformIndexHtml: (html) => html.replace('<div id="root">', `${scene}<div id="root">`),
+            transformIndexHtml: {
+                order: "post",
+                // The scene's own entry loads ahead of the app bundle, so the opening never waits on it.
+                handler(html, { bundle }) {
+                    const entry = Object.values(bundle ?? {}).find((c) => c.type === "chunk" && c.name === "scene");
+                    const src = entry?.type === "chunk" ? entry.fileName : "src/scene.ts";
+                    const preloads = entry?.type === "chunk" ? entry.imports.filter((f) => !html.includes(f)) : [];
+                    const tags = [
+                        `<script type="module" crossorigin src="/${src}"></script>`,
+                        ...preloads.map((f) => `<link rel="modulepreload" crossorigin href="/${f}">`),
+                    ].join("");
+                    return html
+                        .replace('<script src="/theme.js"></script>', `$&${tags}`)
+                        .replace('<div id="root">', `${woodHtml}<div id="root">`);
+                },
+            },
         },
     ],
     environments: {
         client: {
             build: {
                 rollupOptions: {
-                    input: { index: "index.html", privacy: "privacy.html", terms: "terms.html" },
+                    input: { index: "index.html", privacy: "privacy.html", terms: "terms.html", scene: "src/scene.ts" },
                 },
             },
         },

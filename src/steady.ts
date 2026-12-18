@@ -1,0 +1,52 @@
+// The wood's own clock: when its opening may start, and resting it while nobody is looking.
+
+// Resolves after two on-time frames in a row, or 600 ms: a page that has just loaded is still painting the wood
+// for the first time, and motion started then stutters.
+export const steady = () =>
+    new Promise<void>((resolve) => {
+        const start = performance.now();
+        let last = start;
+        let calm = 0;
+        const tick = (now: number) => {
+            calm = now - last < 20 ? calm + 1 : 0;
+            last = now;
+            if (calm >= 2 || now - start > 600) resolve();
+            else requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+    });
+
+const OPENING = new Set(["wood-fade", "wood-surface", "arrive-near", "arrive-canopy", "expose", "fog-lift"]);
+const held = new Set<Animation>();
+let resting = false;
+
+// The wood's own motion, and any loop anywhere; one-off UI motion finishes, so a flow never waits on focus.
+const ambient = (a: Animation) =>
+    a.effect?.getComputedTiming().iterations === Infinity ||
+    Boolean((a.effect as KeyframeEffect | null)?.target?.closest(".wood"));
+
+// Pauses through the animations themselves: a root attribute or class would restyle and re-raster every wood layer.
+export function rest(away: boolean): void {
+    resting = away;
+    if (away) {
+        for (const a of document.getAnimations())
+            if (a.playState === "running" && ambient(a)) {
+                a.pause();
+                held.add(a);
+            }
+        return;
+    }
+    for (const a of held) if (a.playState === "paused") a.play();
+    held.clear();
+}
+
+// The opening is held on its first frame in CSS until the wood's first paint settles.
+export function open(): Promise<void> {
+    return steady().then(() => {
+        for (const a of document.getAnimations())
+            if (a instanceof CSSAnimation && OPENING.has(a.animationName) && a.playState === "paused") {
+                if (resting) held.add(a);
+                else a.play();
+            }
+    });
+}

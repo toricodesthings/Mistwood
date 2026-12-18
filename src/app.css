@@ -1243,7 +1243,7 @@ a:hover {
     animation: expose var(--arrive) var(--ease-arrive) backwards;
 }
 
-/* Held on its first frame until the first paint of the wood is done (main.tsx plays it), so it never starts mid-raster. */
+/* Held on its first frame until the first paint of the wood is done (steady.ts plays it), so it never starts mid-raster. */
 .wood :is(.sky, .stars, .ridge, .midwood, .floor, .trunk-l, .trunk-r, .canopy, .props > svg),
 .wood::after {
     animation-play-state: paused;
@@ -1568,10 +1568,6 @@ a:hover {
 
 .optics .canopy .sway > svg {
     filter: blur(1.4px);
-}
-
-:root[data-rest] .wood * {
-    animation-play-state: paused;
 }
 
 @media (max-width: 640px) {

@@ -4,21 +4,8 @@ import { auth } from "./auth";
 import { canContinue } from "./consent";
 import { parallax } from "./parallax";
 import { openAccount } from "./views/Account";
-import { steady } from "./walk";
 import { Allow } from "./views/Allow";
 import { SignIn, resume } from "./views/SignIn";
-
-// Top-level subscriptions rather than useEffect: the wood rests while nobody is looking at it.
-const rest = () => document.documentElement.toggleAttribute("data-rest", document.hidden || !document.hasFocus());
-rest();
-for (const type of ["blur", "focus"]) addEventListener(type, rest);
-document.addEventListener("visibilitychange", rest);
-
-// The wood's opening is held in CSS until its first paint settles: started mid-raster, it stutters.
-const OPENING = new Set(["wood-fade", "wood-surface", "arrive-near", "arrive-canopy", "expose", "fog-lift"]);
-steady().then(() => {
-    for (const a of document.getAnimations()) if (a instanceof CSSAnimation && OPENING.has(a.animationName)) a.play();
-});
 
 const root = document.getElementById("root")!;
 const path = location.pathname;

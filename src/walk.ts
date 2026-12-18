@@ -1,4 +1,5 @@
 // Post-sign-in walk: one camera in one wood, walking up the path toward the cottage door while the head turns left.
+import { steady } from "./steady";
 import { COMPOSITION, type Composition } from "./wood";
 import { bench, front, home, pathLanterns, place, woodpile } from "./world";
 
@@ -71,22 +72,6 @@ function accountProps(c: Composition) {
         floor: pathLanterns(c, [0.04, 0.12], 0.3),
     };
 }
-
-// Resolves after two on-time frames in a row, or 600 ms: a page that has just loaded (the return from Google or GitHub)
-// is still painting the wood for the first time, and a walk started then stutters.
-export const steady = () =>
-    new Promise<void>((resolve) => {
-        const start = performance.now();
-        let last = start;
-        let calm = 0;
-        const tick = (now: number) => {
-            calm = now - last < 20 ? calm + 1 : 0;
-            last = now;
-            if (calm >= 2 || now - start > 600) resolve();
-            else requestAnimationFrame(tick);
-        };
-        requestAnimationFrame(tick);
-    });
 
 export function arrive(play: boolean) {
     const wood = document.querySelector<HTMLElement>(".wood");

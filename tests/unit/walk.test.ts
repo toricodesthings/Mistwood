@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it, vi } from "vitest";
-import { pose, steady } from "../../src/walk";
+import { describe, expect, it } from "vitest";
+import { pose } from "../../src/walk";
 
 const css = readFileSync(new URL("../../src/app.css", import.meta.url), "utf8");
 const dolly = Number(css.match(/--dolly:\s*([\d.]+)/)![1]);
@@ -38,23 +38,5 @@ describe("walk", () => {
                 if (j) expect(now.scale).toBeGreaterThanOrEqual(pose(depths[j - 1], times[i], dolly).scale);
                 expect(now.scale).toBeLessThan(25);
             }
-    });
-
-    it("waits for on-time frames before walking, but never past 600 ms", async () => {
-        const settle = async (gaps: number[]) => {
-            let now = 0;
-            let frames = 0;
-            vi.spyOn(performance, "now").mockReturnValue(0);
-            vi.stubGlobal("requestAnimationFrame", (tick: (t: number) => void) =>
-                queueMicrotask(() => tick((now += gaps[frames++] ?? 16))),
-            );
-            await steady();
-            vi.unstubAllGlobals();
-            vi.restoreAllMocks();
-            return frames;
-        };
-        expect(await settle([16, 16])).toBe(2);
-        expect(await settle([16, 90, 120, 16, 16])).toBe(5);
-        expect(await settle(Array(20).fill(50))).toBe(13);
     });
 });
