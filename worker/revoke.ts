@@ -65,9 +65,7 @@ async function resolveRevokeRequest(request: Request) {
 }
 
 export async function revokeApps(request: Request, env: Env): Promise<Response> {
-    if (!env.DATABASE_URL) return reply(503);
-
-    const gate = await checkOriginAndRate(request, env.AUTH_LIMITER);
+    const gate = await checkOriginAndRate(request, env.AUTH_LIMITER, Boolean(env.DATABASE_URL));
     if (gate instanceof Response) return gate;
 
     const { user, status } = await sessionUser(request, env, gate.origin);
@@ -78,7 +76,7 @@ export async function revokeApps(request: Request, env: Env): Promise<Response> 
 
     const { reason, targets, clientIds } = await resolveRevokeRequest(request);
     const [tokensEnded, results] = await Promise.all([
-        revokeTokens(env.DATABASE_URL, user.id, clientIds),
+        revokeTokens(env.DATABASE_URL!, user.id, clientIds),
         Promise.all(targets.map((app) => revokeApp(env, app, user.id!, reason))),
     ]);
     return reply(tokensEnded && results.every((r) => r.ok) ? 200 : 502, { results });

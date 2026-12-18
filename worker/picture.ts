@@ -33,9 +33,7 @@ async function upsertPicture(databaseUrl: string, userId: string, bytes: Uint8Ar
 }
 
 export async function savePicture(request: Request, env: Env): Promise<Response> {
-    if (!env.DATABASE_URL) return reply(503);
-
-    const gate = await checkOriginAndRate(request, env.AUTH_LIMITER);
+    const gate = await checkOriginAndRate(request, env.AUTH_LIMITER, Boolean(env.DATABASE_URL));
     if (gate instanceof Response) return gate;
 
     const headerError = checkPictureHeaders(request);
@@ -49,7 +47,7 @@ export async function savePicture(request: Request, env: Env): Promise<Response>
     const bytes = new Uint8Array(raw);
     if (!isWebp(bytes)) return reply(400);
 
-    const updatedAt = await upsertPicture(env.DATABASE_URL, user.id, bytes);
+    const updatedAt = await upsertPicture(env.DATABASE_URL!, user.id, bytes);
     return reply(200, { url: `${gate.origin}${PICTURE_PATH}${user.id}?v=${updatedAt.getTime()}` });
 }
 

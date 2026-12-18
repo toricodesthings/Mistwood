@@ -4,7 +4,9 @@ import { clientIp, reply, sameOrigin, tooManyTries } from "./http";
 export async function checkOriginAndRate(
     request: Request,
     limiter?: Env["AUTH_LIMITER"],
+    ready = true,
 ): Promise<{ origin: string } | Response> {
+    if (!ready) return reply(503);
     const origin = new URL(request.url).origin;
     if (!sameOrigin(request, origin)) return reply(403);
 

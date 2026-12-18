@@ -55,9 +55,7 @@ async function deleteNeonUser(env: Env, userId: string): Promise<boolean> {
 const hasNeonConfig = (env: Env) => Boolean(env.NEON_API_KEY && env.NEON_PROJECT_ID && env.NEON_BRANCH_ID);
 
 export async function deleteAccount(request: Request, env: Env): Promise<Response> {
-    if (!hasNeonConfig(env)) return reply(503);
-
-    const gate = await checkOriginAndRate(request, env.AUTH_SENSITIVE_LIMITER);
+    const gate = await checkOriginAndRate(request, env.AUTH_SENSITIVE_LIMITER, hasNeonConfig(env));
     if (gate instanceof Response) return gate;
 
     const { user } = await sessionUser(request, env, gate.origin);
