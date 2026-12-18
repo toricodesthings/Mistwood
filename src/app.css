@@ -17,77 +17,77 @@
     --t-label: 14px;
     --t-fine: 12px;
 
-    /* Ground: umber-black, never blue-black or green-black. */
-    --ground-void: #0c0b0a;
-    --ground-deep: #121110;
-    --ground-base: #1a1816;
+    /* Ground: umber-black (dark) / warm parchment (light). */
+    --ground-void: light-dark(#ece6de, #0c0b0a);
+    --ground-deep: light-dark(#e4ddd3, #121110);
+    --ground-base: light-dark(#dad2c7, #1a1816);
 
-    /* Scene pigments: frosted slate mist with a touch of green, a dusting of snow, warm hearth. */
-    --sky-top: #12161a;
-    --sky-mid: #20262a;
-    --sky-low: #3a4240;
-    --moon: #f1f1e6;
-    --moonlight: #cfd8d2;
-    --ridge: #353e3e;
-    --far: #283131;
-    --mid: #1b2422;
-    --near: #0f1412;
-    --bark-rim: #b4c0b8;
-    --floor: #222a25;
-    --floor-far: #48514b;
-    --moss: #435a45;
-    --path: #5c4d3d;
-    --fog: #c3cbc5;
-    --hearth: #f3b56c;
-    --star: #eef0ea;
-    --bark: #2a221c;
-    --leaf: #22312b;
-    --leaf-lit: color-mix(in oklab, #7c9886, #dde3dc 42%);
-    --grass-lit: #a3b897;
-    --bloom: #b8e8d6;
-    --snow: #dde3dc;
-    --mote: #f7e0a4;
+    /* Scene pigments: first light in summer (light) / frosted slate mist with snow and warm hearth (dark). */
+    --sky-top: light-dark(#9dbccb, #12161a);
+    --sky-mid: light-dark(#d6e0da, #20262a);
+    --sky-low: light-dark(#f7e3bd, #3a4240);
+    --moon: light-dark(#fff7e4, #f1f1e6);
+    --moonlight: light-dark(#ffe0a8, #cfd8d2);
+    --ridge: light-dark(#a9b9ad, #353e3e);
+    --far: light-dark(#7c9584, #283131);
+    --mid: light-dark(#4d6a53, #1b2422);
+    --near: light-dark(#26301f, #0f1412);
+    --bark-rim: light-dark(#f5cf8e, #b4c0b8);
+    --floor: light-dark(#6d7a4c, #222a25);
+    --floor-far: light-dark(#c3c7a0, #48514b);
+    --moss: light-dark(#6f9150, #435a45);
+    --path: light-dark(#c2ae8c, #5c4d3d);
+    --fog: light-dark(#f7f3e6, #c3cbc5);
+    --hearth: light-dark(#f0b679, #f3b56c);
+    --star: light-dark(transparent, #eef0ea);
+    --bark: light-dark(#4a3a2c, #2a221c);
+    --leaf: light-dark(#4a7049, #22312b);
+    --leaf-lit: light-dark(#d7e08a, color-mix(in oklab, #7c9886, #dde3dc 42%));
+    --grass-lit: light-dark(#d9e290, #a3b897);
+    --bloom: light-dark(#fff6d8, #b8e8d6);
+    --snow: light-dark(#f0f1d6, #dde3dc);
+    --mote: light-dark(#fff3cf, #f7e0a4);
 
-    --ink-primary: #ede7df;
-    --ink-soft: #bfb6ab;
-    --ink-muted: #948b81;
+    --ink-primary: light-dark(#231c17, #ede7df);
+    --ink-soft: light-dark(#4e443c, #bfb6ab);
+    --ink-muted: light-dark(#665b52, #948b81);
 
-    /* Rim tint + frost tint stack to 62% at the core (1 - 0.6 × 0.633). Text sits only on the core. */
-    --glass-fill: color-mix(in oklab, #0d0c0b 40%, transparent);
-    --frost: color-mix(in oklab, #0d0c0b 36.7%, transparent);
-    --glass-glow: color-mix(in oklab, var(--moonlight) 7%, transparent);
-    --glass-rim: color-mix(in oklab, white 16%, transparent);
-    --glass-edge-line: color-mix(in oklab, white 7%, transparent);
-    --lens-top: rgb(255 255 255 / 0.22);
-    --lens-glow: rgb(255 255 255 / 0.09);
-    --lens-caustic: color-mix(in oklab, var(--moonlight) 14%, transparent);
-    --edge-cool: rgb(255 255 255 / 0.26);
-    --edge-warm: color-mix(in oklab, var(--hearth) 10%, transparent);
-    --item-fill: color-mix(in oklab, white 4.5%, transparent);
-    --item-fill-up: color-mix(in oklab, white 7.5%, transparent);
-    --control-fill: color-mix(in oklab, white 5.5%, transparent);
-    --control-catch: color-mix(in oklab, white 12%, transparent);
-    --border-subtle: color-mix(in oklab, white 9%, transparent);
+    /* Rim + frost tint stack to 62% (dark) / 80% (light) at the core so text holds contrast over the wood. */
+    --glass-fill: light-dark(color-mix(in oklab, #f6f1ea 50%, transparent), color-mix(in oklab, #0d0c0b 40%, transparent));
+    --frost: light-dark(color-mix(in oklab, #f6f1ea 60%, transparent), color-mix(in oklab, #0d0c0b 36.7%, transparent));
+    --glass-glow: light-dark(color-mix(in oklab, #f3c99a 12%, transparent), color-mix(in oklab, var(--moonlight) 7%, transparent));
+    --glass-rim: light-dark(color-mix(in oklab, white 85%, transparent), color-mix(in oklab, white 16%, transparent));
+    --glass-edge-line: light-dark(rgb(60 40 25 / 0.1), color-mix(in oklab, white 7%, transparent));
+    --lens-top: light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.22));
+    --lens-glow: light-dark(rgb(255 255 255 / 0.4), rgb(255 255 255 / 0.09));
+    --lens-caustic: light-dark(color-mix(in oklab, var(--hearth) 20%, transparent), color-mix(in oklab, var(--moonlight) 14%, transparent));
+    --edge-cool: light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.26));
+    --edge-warm: light-dark(color-mix(in oklab, var(--hearth) 22%, transparent), color-mix(in oklab, var(--hearth) 10%, transparent));
+    --item-fill: light-dark(color-mix(in oklab, white 42%, transparent), color-mix(in oklab, white 4.5%, transparent));
+    --item-fill-up: light-dark(color-mix(in oklab, white 62%, transparent), color-mix(in oklab, white 7.5%, transparent));
+    --control-fill: light-dark(color-mix(in oklab, white 58%, transparent), color-mix(in oklab, white 5.5%, transparent));
+    --control-catch: light-dark(rgb(255 255 255 / 0.8), color-mix(in oklab, white 12%, transparent));
+    --border-subtle: light-dark(rgb(60 40 25 / 0.1), color-mix(in oklab, white 9%, transparent));
     /* Hover: a surface must change by at least 2x its resting alpha, plus a ring. */
-    --hover-fill: color-mix(in oklab, white 12%, transparent);
-    --hover-ring: color-mix(in oklab, white 22%, transparent);
+    --hover-fill: light-dark(color-mix(in oklab, white 88%, transparent), color-mix(in oklab, white 12%, transparent));
+    --hover-ring: light-dark(rgb(60 40 25 / 0.22), color-mix(in oklab, white 22%, transparent));
 
-    --accent-primary: #b43c32;
-    --accent-soft: color-mix(in oklab, #b43c32 22%, transparent);
-    --primary-foreground: #f6e7de;
-    --on-feedback: #210d07;
+    --accent-primary: light-dark(#a23b22, #b43c32);
+    --accent-soft: light-dark(color-mix(in oklab, #a23b22 12%, transparent), color-mix(in oklab, #b43c32 22%, transparent));
+    --primary-foreground: light-dark(#fff6f0, #f6e7de);
+    --on-feedback: light-dark(#fff6f0, #210d07);
     --lit-lift: 7%;
     /* Berry for icons and text on dark glass: lighter than the button fill so it stays visible. */
-    --accent-ink: #e0614f;
-    --ok: #9cc49a;
-    --feedback-error: #e0b25a;
-    --feedback-error-soft: color-mix(in oklab, #e0b25a 13%, transparent);
+    --accent-ink: light-dark(var(--accent-primary), #e0614f);
+    --ok: light-dark(#3d6b3b, #9cc49a);
+    --feedback-error: light-dark(#7c4e05, #e0b25a);
+    --feedback-error-soft: light-dark(color-mix(in oklab, #b98a2a 14%, transparent), color-mix(in oklab, #e0b25a 13%, transparent));
 
     --shadow-ambient: 0 40px 90px -30px rgb(0 0 0 / 0.85), 0 12px 28px -12px rgb(0 0 0 / 0.6);
     --shadow-item: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 6px 16px -10px rgb(0 0 0 / 0.7);
-    --shadow-control: rgb(0 0 0 / 0.7);
-    --shadow-mark: rgb(0 0 0 / 0.7);
-    --contact: rgb(0 0 0 / 0.7);
+    --shadow-control: light-dark(rgb(60 35 15 / 0.18), rgb(0 0 0 / 0.7));
+    --shadow-mark: light-dark(rgb(60 35 15 / 0.2), rgb(0 0 0 / 0.7));
+    --contact: light-dark(rgb(50 30 15 / 0.35), rgb(0 0 0 / 0.7));
 
     --r-card: 28px;
     --r-item: 18px;
@@ -105,85 +105,14 @@
 }
 
 :root[data-theme="light"] {
-    & {
-        color-scheme: light;
-        --ground-void: #ece6de;
-        --ground-deep: #e4ddd3;
-        --ground-base: #dad2c7;
-
-        /* First light in summer: a clear sky warming at the horizon, sunlit yellow-green leaves. */
-        --sky-top: #9dbccb;
-        --sky-mid: #d6e0da;
-        --sky-low: #f7e3bd;
-        --moon: #fff7e4;
-        --moonlight: #ffe0a8;
-        --ridge: #a9b9ad;
-        --far: #7c9584;
-        --mid: #4d6a53;
-        --near: #26301f;
-        --bark-rim: #f5cf8e;
-        --floor: #6d7a4c;
-        --floor-far: #c3c7a0;
-        --moss: #6f9150;
-        --path: #c2ae8c;
-        --fog: #f7f3e6;
-        --hearth: #f0b679;
-        --star: transparent;
-        --bark: #4a3a2c;
-        --leaf: #4a7049;
-        --leaf-lit: #d7e08a;
-        --grass-lit: #d9e290;
-        --bloom: #fff6d8;
-        --snow: #f0f1d6;
-        --mote: #fff3cf;
-
-        --ink-primary: #231c17;
-        --ink-soft: #4e443c;
-        --ink-muted: #665b52;
-
-        /* 1 - 0.5 × 0.4 = 80% at the core so dark ink holds contrast over the sunlit wood. */
-        --glass-fill: color-mix(in oklab, #f6f1ea 50%, transparent);
-        --frost: color-mix(in oklab, #f6f1ea 60%, transparent);
-        --glass-sat: 1.25;
-        --glass-glow: color-mix(in oklab, #f3c99a 12%, transparent);
-        --glass-rim: color-mix(in oklab, white 85%, transparent);
-        --glass-edge-line: rgb(60 40 25 / 0.1);
-        --lens-top: rgb(255 255 255 / 0.95);
-        --lens-glow: rgb(255 255 255 / 0.4);
-        --lens-caustic: color-mix(in oklab, var(--hearth) 20%, transparent);
-        --edge-cool: rgb(255 255 255 / 0.7);
-        --edge-warm: color-mix(in oklab, var(--hearth) 22%, transparent);
-        --item-fill: color-mix(in oklab, white 42%, transparent);
-        --item-fill-up: color-mix(in oklab, white 62%, transparent);
-        --control-fill: color-mix(in oklab, white 58%, transparent);
-        --control-catch: rgb(255 255 255 / 0.8);
-        --border-subtle: rgb(60 40 25 / 0.1);
-        --hover-fill: color-mix(in oklab, white 88%, transparent);
-        --hover-ring: rgb(60 40 25 / 0.22);
-
-        --accent-primary: #a23b22;
-        --accent-soft: color-mix(in oklab, #a23b22 12%, transparent);
-        --primary-foreground: #fff6f0;
-        --on-feedback: #fff6f0;
-        --lit-lift: 16%;
-        --accent-ink: var(--accent-primary);
-        --ok: #3d6b3b;
-        --feedback-error: #7c4e05;
-        --feedback-error-soft: color-mix(in oklab, #b98a2a 14%, transparent);
-
-        --shadow-ambient: 0 40px 90px -34px rgb(60 35 15 / 0.45), 0 12px 28px -14px rgb(60 35 15 / 0.3);
-        --shadow-item: 0 1px 0 rgb(255 255 255 / 0.6) inset, 0 6px 16px -10px rgb(60 35 15 / 0.25);
-        --shadow-control: rgb(60 35 15 / 0.18);
-        --shadow-mark: rgb(60 35 15 / 0.2);
-        --contact: rgb(50 30 15 / 0.35);
-    }
+    color-scheme: light;
+    --glass-sat: 1.25;
+    --lit-lift: 16%;
+    --shadow-ambient: 0 40px 90px -34px rgb(60 35 15 / 0.45), 0 12px 28px -14px rgb(60 35 15 / 0.3);
+    --shadow-item: 0 1px 0 rgb(255 255 255 / 0.6) inset, 0 6px 16px -10px rgb(60 35 15 / 0.25);
 }
 
-*,
-*::before,
-*::after {
-    box-sizing: border-box;
-}
+*, *::before, *::after { box-sizing: border-box; }
 
 html {
     font-family: var(--font-sans);
@@ -193,11 +122,7 @@ html {
     -webkit-font-smoothing: antialiased;
 }
 
-html,
-body {
-    margin: 0;
-    min-height: 100%;
-}
+html, body { margin: 0; min-height: 100%; }
 
 body {
     min-height: 100dvh;
@@ -207,65 +132,33 @@ body {
     overflow-x: hidden;
 }
 
-#root {
-    position: relative;
-    z-index: 2;
-}
+#root { position: relative; z-index: 2; }
 
-h1,
-h2 {
+h1, h2 {
     font-family: var(--font-display);
     font-weight: 520;
     letter-spacing: -0.02em;
     margin: 0;
     text-wrap: balance;
 }
+h1 { font-size: var(--t-title); line-height: 1.18; }
+h2 { font-size: var(--t-body); line-height: 1.3; }
+p { margin: 0; }
 
-h1 {
-    font-size: var(--t-title);
-    line-height: 1.18;
-}
-
-h2 {
-    font-size: var(--t-body);
-    line-height: 1.3;
-}
-
-p {
-    margin: 0;
-}
-
-.soft {
-    color: var(--ink-soft);
-    text-wrap: pretty;
-}
-
-.muted {
-    color: var(--ink-muted);
-    font-size: var(--t-label);
-    text-wrap: pretty;
-}
-
-a {
-    color: var(--ink-soft);
-    text-underline-offset: 3px;
-}
-
-a:hover {
-    color: var(--ink-primary);
-}
+.soft { color: var(--ink-soft); text-wrap: pretty; }
+.muted { color: var(--ink-muted); font-size: var(--t-label); text-wrap: pretty; }
+.hl { color: var(--ink-primary); text-decoration: underline; text-underline-offset: 3px; }
+.ok { color: var(--ok); }
+.wrap { overflow-wrap: anywhere; }
+a { color: var(--ink-soft); text-underline-offset: 3px; }
+a:hover { color: var(--ink-primary); }
 
 *:focus-visible {
     outline: none;
-    box-shadow:
-        0 0 0 2px var(--ground-void),
-        0 0 0 4px color-mix(in oklab, var(--accent-primary) 80%, transparent);
+    box-shadow: 0 0 0 2px var(--ground-void), 0 0 0 4px color-mix(in oklab, var(--accent-primary) 80%, transparent);
     transition: box-shadow 220ms var(--ease-out-expo);
 }
-
-::selection {
-    background: var(--accent-soft);
-}
+::selection { background: var(--accent-soft); }
 
 .icon {
     width: 18px;
@@ -276,6 +169,33 @@ a:hover {
     stroke-width: 1.7;
     stroke-linecap: round;
     stroke-linejoin: round;
+}
+
+/* Shared column-flex containers and glass surfaces */
+.door, .stack, .stack-lg, .field, .scopes, .danger-zone, .rail, .side, .side-nav, .side-group,
+.card-body, .page-head, .group, .doc-body, .rows, .releases, .release, .release-group,
+.about, .about-block, .about-card, .about-note, .tile {
+    display: flex;
+    flex-direction: column;
+}
+
+.door, .dialog, .menu, .tip {
+    background: radial-gradient(120% 90% at 50% -10%, var(--glass-glow), transparent 62%), var(--glass-fill);
+    -webkit-backdrop-filter: blur(20px) saturate(var(--glass-sat, 1.6));
+    backdrop-filter: blur(20px) saturate(var(--glass-sat, 1.6));
+}
+
+.item, .about-card, .tile {
+    border-radius: var(--r-item);
+    corner-shape: var(--corner);
+    background: var(--item-fill);
+    box-shadow: var(--shadow-item);
+}
+
+.menu-label, .side-label, .release-kind, .about-label {
+    font: 600 var(--t-fine)/1.2 var(--font-sans);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
 }
 
 /* ---------- Page and liquid-glass card ---------- */
@@ -295,28 +215,15 @@ a:hover {
     border-radius: var(--r-card);
     corner-shape: var(--corner);
     isolation: isolate;
-    background:
-        radial-gradient(120% 90% at 50% -10%, var(--glass-glow), transparent 62%),
-        var(--glass-fill);
-    -webkit-backdrop-filter: blur(20px) saturate(var(--glass-sat, 1.6));
-    backdrop-filter: blur(20px) saturate(var(--glass-sat, 1.6));
     box-shadow:
         inset 0 1px 0 var(--lens-top),
         inset 0 0 0 1px var(--glass-edge-line),
         inset 0 26px 32px -28px var(--lens-glow),
         inset 0 -30px 38px -30px var(--lens-caustic),
         var(--shadow-ambient);
-    display: flex;
-    flex-direction: column;
     gap: 24px;
     font-size: var(--t-body);
     animation: card-in 380ms var(--ease-out-expo) 40ms backwards;
-}
-
-@media (max-width: 767px) {
-    .door {
-        padding: 24px;
-    }
 }
 
 /* Refractive rim: moonlight catches top-right, hearth bottom-left. */
@@ -329,16 +236,8 @@ a:hover {
     border-radius: inherit;
     corner-shape: var(--corner);
     pointer-events: none;
-    background: linear-gradient(
-        215deg,
-        var(--edge-cool),
-        color-mix(in oklab, var(--edge-cool) 25%, transparent) 26%,
-        transparent 55%,
-        var(--edge-warm)
-    );
-    -webkit-mask:
-        linear-gradient(#000 0 0) content-box,
-        linear-gradient(#000 0 0);
+    background: linear-gradient(215deg, var(--edge-cool), color-mix(in oklab, var(--edge-cool) 25%, transparent) 26%, transparent 55%, var(--edge-warm));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
     mask-composite: exclude;
 }
@@ -348,9 +247,7 @@ a:hover {
     content: "";
     position: absolute;
     z-index: -2;
-    left: 8%;
-    right: 8%;
-    bottom: -34px;
+    inset: auto 8% -34px;
     height: 40px;
     border-radius: 50%;
     background: radial-gradient(closest-side, var(--contact), transparent);
@@ -375,10 +272,7 @@ a:hover {
     mask-composite: intersect;
 }
 
-.door > .muted {
-    font-size: var(--t-fine);
-    line-height: 1.5;
-}
+.door > .muted { font-size: var(--t-fine); line-height: 1.5; }
 
 .mark {
     display: grid;
@@ -389,58 +283,22 @@ a:hover {
     border-radius: 18px;
     corner-shape: var(--corner);
     color: var(--ink-primary);
-    background:
-        radial-gradient(80% 80% at 50% 0%, color-mix(in oklab, var(--moonlight) 16%, transparent), transparent 70%),
-        var(--item-fill);
-    box-shadow:
-        inset 0 1px 0 var(--glass-rim),
-        0 0 0 1px var(--glass-edge-line),
-        0 10px 24px -14px var(--shadow-mark);
+    background: radial-gradient(80% 80% at 50% 0%, color-mix(in oklab, var(--moonlight) 16%, transparent), transparent 70%), var(--item-fill);
+    box-shadow: inset 0 1px 0 var(--glass-rim), 0 0 0 1px var(--glass-edge-line), 0 10px 24px -14px var(--shadow-mark);
 }
+.mark svg { width: 32px; height: 32px; }
+.moon-dot { color: var(--hearth); }
 
-.mark svg {
-    width: 32px;
-    height: 32px;
-}
-
-.moon-dot {
-    color: var(--hearth);
-}
-
-.stack {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
-
-.stack.center {
-    align-items: center;
-    text-align: center;
-    gap: 8px;
-}
-
-.stack-lg {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-}
-
-.row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.wrap {
-    overflow-wrap: anywhere;
-}
+.stack { gap: 12px; }
+.stack.center { align-items: center; text-align: center; gap: 8px; }
+.stack-lg { gap: 16px; }
+.row { display: flex; align-items: center; gap: 12px; }
 
 /* Every child of the card rises once, in reading order. */
 .door > * {
     animation: rise 300ms var(--ease-out-expo) backwards;
     animation-delay: calc(100ms + var(--i, 0) * 35ms);
 }
-
 .door > :nth-child(1) { --i: 0; }
 .door > :nth-child(2) { --i: 1; }
 .door > :nth-child(3) { --i: 2; }
@@ -450,25 +308,14 @@ a:hover {
 .door > :nth-child(7) { --i: 6; }
 .door > :nth-child(8) { --i: 7; }
 .door > :nth-child(9) { --i: 8; }
-
-.step-enter {
-    animation: rise 240ms var(--ease-out-expo) backwards;
-}
+.step-enter { animation: rise 240ms var(--ease-out-expo) backwards; }
 
 /* No blur: a filter on the glass card keeps its entrance off the compositor, and it stutters the walk home. */
 @keyframes card-in {
-    from {
-        opacity: 0;
-        translate: 0 18px;
-        scale: 0.98;
-    }
+    from { opacity: 0; translate: 0 18px; scale: 0.98; }
 }
-
 @keyframes rise {
-    from {
-        opacity: 0;
-        translate: 0 10px;
-    }
+    from { opacity: 0; translate: 0 10px; }
 }
 
 /* ---------- Controls ---------- */
@@ -489,10 +336,7 @@ a:hover {
     border-radius: var(--r-control);
     corner-shape: var(--corner);
     background: var(--control-fill);
-    box-shadow:
-        inset 0 1px 0 var(--control-catch),
-        inset 0 0 0 1px var(--border-subtle),
-        0 6px 14px -8px var(--shadow-control);
+    box-shadow: inset 0 1px 0 var(--control-catch), inset 0 0 0 1px var(--border-subtle), 0 6px 14px -8px var(--shadow-control);
     transition:
         scale var(--spring-snap),
         translate 140ms var(--ease-out-expo),
@@ -501,104 +345,26 @@ a:hover {
         box-shadow 120ms ease-out,
         filter 120ms ease-out;
 }
-
-.btn:not(:disabled) {
-    cursor: pointer;
-}
-
-@media (hover: hover) {
-    .btn:not(:disabled, .lit, .quiet):hover {
-        background: var(--hover-fill);
-        box-shadow:
-            inset 0 1px 0 var(--control-catch),
-            inset 0 0 0 1px var(--hover-ring),
-            0 10px 22px -10px var(--shadow-control),
-            0 6px 18px -12px color-mix(in oklab, var(--accent-ink) 40%, transparent);
-    }
-}
-
-.btn:active:not(:disabled) {
-    scale: 0.97;
-    translate: 0;
-}
-
-.btn.wide {
-    width: 100%;
-}
-
+.btn:not(:disabled) { cursor: pointer; }
+.btn:active:not(:disabled) { scale: 0.97; translate: 0; }
+.btn.wide { width: 100%; }
 .btn.lit {
     --tone: var(--accent-primary);
     color: var(--primary-foreground);
-    background: linear-gradient(
-        180deg,
-        color-mix(in oklab, var(--tone), white var(--lit-lift)),
-        var(--tone) 58%,
-        color-mix(in oklab, var(--tone), black 8%)
-    );
-    box-shadow:
-        inset 0 1px 0 rgb(255 255 255 / 0.22),
-        inset 0 -1px 0 rgb(0 0 0 / 0.16),
-        0 12px 26px -12px color-mix(in oklab, var(--tone) 55%, transparent);
+    background: linear-gradient(180deg, color-mix(in oklab, var(--tone), white var(--lit-lift)), var(--tone) 58%, color-mix(in oklab, var(--tone), black 8%));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 -1px 0 rgb(0 0 0 / 0.16), 0 12px 26px -12px color-mix(in oklab, var(--tone) 55%, transparent);
 }
-
-@media (hover: hover) {
-    .btn.lit:not(:disabled):hover {
-        filter: brightness(1.05) saturate(1.03);
-        translate: 0 -0.5px;
-        box-shadow:
-            inset 0 1px 0 rgb(255 255 255 / 0.3),
-            inset 0 -1px 0 rgb(0 0 0 / 0.16),
-            0 14px 26px -12px color-mix(in oklab, var(--tone) 65%, transparent);
-    }
-}
-
-.btn.quiet {
-    background: transparent;
-    box-shadow: none;
-    color: var(--ink-soft);
-}
-
-@media (hover: hover) {
-    .btn.quiet:not(:disabled):hover {
-        background: var(--hover-fill);
-        color: var(--ink-primary);
-    }
-}
-
-.btn.danger {
-    color: var(--feedback-error);
-}
-
-.btn.lit.danger {
-    --tone: var(--feedback-error);
-    color: var(--on-feedback);
-}
-
-.item > .btn {
-    margin-block: -4px;
-}
-
-.btn:disabled {
-    opacity: 0.5;
-    cursor: default;
-}
-
-.btn:not(.lit) .icon {
-    color: var(--ink-soft);
-}
-
-.btn.quiet .icon {
-    color: var(--ink-muted);
-}
+.btn.quiet { background: transparent; box-shadow: none; color: var(--ink-soft); }
+.btn.danger { color: var(--feedback-error); }
+.btn.lit.danger { --tone: var(--feedback-error); color: var(--on-feedback); }
+.item > .btn { margin-block: -4px; }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.btn:not(.lit) .icon { color: var(--ink-soft); }
+.btn.quiet .icon { color: var(--ink-muted); }
 
 /* Provider group: one highlight slides between the buttons (index set by slideTo in SignIn).
    shortcut: --step assumes 48px buttons with a 12px gap, update it if either changes. */
-.provider-group {
-    --step: 60px;
-    position: relative;
-    isolation: isolate;
-}
-
+.provider-group { --step: 60px; position: relative; isolation: isolate; }
 .provider-group::before {
     content: "";
     position: absolute;
@@ -612,18 +378,11 @@ a:hover {
     pointer-events: none;
     transition: opacity 160ms ease-out;
 }
-
 .provider-group[data-live]::before {
     opacity: 1;
-    transition:
-        opacity 160ms ease-out,
-        translate 300ms var(--ease-out-expo);
+    transition: opacity 160ms ease-out, translate 300ms var(--ease-out-expo);
 }
-
-.btn.provider {
-    background: transparent;
-}
-
+.btn.provider { background: transparent; }
 /* Resting fill sits under the sliding highlight. */
 .btn.provider::before {
     content: "";
@@ -634,51 +393,16 @@ a:hover {
     corner-shape: inherit;
     background: var(--control-fill);
 }
-
 /* Extends each hit area across the gap so the highlight never loses the pointer between buttons. */
-.btn.provider::after {
-    content: "";
-    position: absolute;
-    inset: -6px 0;
-}
-
-@media (hover: hover) {
-    .btn.provider:not(:disabled):hover {
-        background: transparent;
-    }
-}
+.btn.provider::after { content: ""; position: absolute; inset: -6px 0; }
 
 /* Provider icons light up in rowan berry, shifted a touch toward each brand so they stay berry-red. */
-.btn .icon {
-    transition: color 120ms ease-out;
-}
+.btn .icon { transition: color 120ms ease-out; }
+.btn:hover .icon-google { --brand: #4285f4; }
+.btn:hover .icon-github { --brand: #a371f7; }
 
-.btn:hover .icon-google {
-    --brand: #4285f4;
-}
-
-.btn:hover .icon-github {
-    --brand: #a371f7;
-}
-
-@media (hover: hover) {
-    .btn:not(:disabled):hover .icon-google,
-    .btn:not(:disabled):hover .icon-github {
-        color: color-mix(in oklch, var(--accent-ink) 82%, var(--brand));
-    }
-}
-
-.field {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.field label,
-.field .label {
-    font-size: var(--t-label);
-    color: var(--ink-soft);
-}
+.field { gap: 8px; }
+.field label, .field .label { font-size: var(--t-label); color: var(--ink-soft); }
 
 .input {
     width: 100%;
@@ -692,46 +416,20 @@ a:hover {
     border-radius: var(--r-control);
     corner-shape: var(--corner);
     background: color-mix(in oklab, var(--ground-void) 55%, transparent);
-    box-shadow:
-        inset 0 2px 6px rgb(0 0 0 / 0.35),
-        inset 0 0 0 1px var(--border-subtle);
+    box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.35), inset 0 0 0 1px var(--border-subtle);
     transition: box-shadow 160ms ease-out;
 }
-
-:where(:root[data-theme="light"]) {
-    .input {
-        background: color-mix(in oklab, white 55%, transparent);
-        box-shadow:
-            inset 0 2px 5px rgb(60 35 15 / 0.08),
-            inset 0 0 0 1px var(--border-subtle);
-    }
-}
-
-.input::placeholder {
-    color: var(--ink-muted);
-}
-
-.input:focus,
-.input.focused {
+.input::placeholder { color: var(--ink-muted); }
+.input:focus, .input.focused {
     outline: none;
-    box-shadow:
-        inset 0 2px 6px rgb(0 0 0 / 0.3),
-        inset 0 0 0 1px color-mix(in oklab, var(--accent-primary) 70%, transparent),
-        0 0 0 4px var(--accent-soft);
+    box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.3), inset 0 0 0 1px color-mix(in oklab, var(--accent-primary) 70%, transparent), 0 0 0 4px var(--accent-soft);
 }
-
-.input[aria-invalid="true"],
-.input.invalid {
-    box-shadow:
-        inset 0 2px 6px rgb(0 0 0 / 0.3),
-        inset 0 0 0 1px color-mix(in oklab, var(--feedback-error) 70%, transparent);
+.input[aria-invalid="true"], .input.invalid {
+    box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.3), inset 0 0 0 1px color-mix(in oklab, var(--feedback-error) 70%, transparent);
 }
 
 /* Six visual cells backed by one real input for paste and autofill. */
-.code-wrap {
-    position: relative;
-}
-
+.code-wrap { position: relative; }
 .code-input {
     position: absolute;
     inset: 0;
@@ -744,18 +442,8 @@ a:hover {
     font-size: var(--t-body);
     cursor: text;
 }
-
-.code-input:focus-visible {
-    box-shadow: none;
-}
-
-.code {
-    display: grid;
-    grid-template-columns: repeat(6, 1fr);
-    gap: 8px;
-    pointer-events: none;
-}
-
+.code-input:focus-visible { box-shadow: none; }
+.code { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; pointer-events: none; }
 .code .input {
     justify-content: center;
     padding: 0;
@@ -763,22 +451,10 @@ a:hover {
     font-variant-numeric: tabular-nums;
     min-height: 56px;
 }
-
-.code .input.filled {
-    animation: rise 180ms var(--ease-out-expo) backwards;
-}
-
-.caret {
-    width: 1.5px;
-    height: 22px;
-    background: var(--accent-primary);
-    animation: blink 1.1s steps(1) infinite;
-}
-
+.code .input.filled { animation: rise 180ms var(--ease-out-expo) backwards; }
+.caret { width: 1.5px; height: 22px; background: var(--accent-primary); animation: blink 1.1s steps(1) infinite; }
 @keyframes blink {
-    50% {
-        opacity: 0;
-    }
+    50% { opacity: 0; }
 }
 
 .notice {
@@ -794,11 +470,7 @@ a:hover {
     box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--feedback-error) 26%, transparent);
     animation: rise 240ms var(--ease-out-expo) backwards;
 }
-
-.notice .icon {
-    color: var(--feedback-error);
-    margin-top: 3px;
-}
+.notice .icon { color: var(--feedback-error); margin-top: 3px; }
 
 .divider {
     display: flex;
@@ -808,9 +480,7 @@ a:hover {
     font-size: var(--t-fine);
     line-height: 1.5;
 }
-
-.divider::before,
-.divider::after {
+.divider::before, .divider::after {
     content: "";
     flex: 1;
     height: 1px;
@@ -818,20 +488,7 @@ a:hover {
 }
 
 /* ---------- Mistwood → trail → app ---------- */
-.pair {
-    --trail-from: var(--moonlight);
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin-bottom: 8px;
-}
-
-:where(:root[data-theme="light"]) {
-    .pair {
-        --trail-from: var(--ink-muted);
-    }
-}
-
+.pair { --trail-from: var(--moonlight); display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
 .pair-mw {
     flex: none;
     width: 52px;
@@ -842,50 +499,17 @@ a:hover {
     place-items: center;
     color: var(--ink-primary);
     background: linear-gradient(180deg, color-mix(in oklab, var(--moonlight) 16%, var(--item-fill-up)), var(--item-fill-up));
-    box-shadow:
-        inset 0 1px 0 rgb(255 255 255 / 0.14),
-        inset 0 0 0 1px var(--glass-edge-line),
-        0 6px 14px -6px var(--contact);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 0 0 1px var(--glass-edge-line), 0 6px 14px -6px var(--contact);
 }
+.pair-mw svg { width: 30px; height: 30px; }
 
-.pair-mw svg {
-    width: 30px;
-    height: 30px;
-}
-
-.trail {
-    position: relative;
-    width: 96px;
-    height: 28px;
-}
-
-.trail svg {
-    display: block;
-    overflow: visible;
-    fill: none;
-    stroke: url(#trail-ink);
-    stroke-linecap: round;
-}
-
-.trail path {
-    stroke-dasharray: 1;
-    animation: trail-draw 700ms var(--ease-out-expo) 160ms backwards;
-}
-
-.trail-line {
-    stroke-width: 1.6;
-}
-
-.trail-glow {
-    stroke-width: 6;
-    opacity: 0.22;
-    filter: blur(3px);
-}
-
+.trail { position: relative; width: 96px; height: 28px; }
+.trail svg { display: block; overflow: visible; fill: none; stroke: url(#trail-ink); stroke-linecap: round; }
+.trail path { stroke-dasharray: 1; animation: trail-draw 700ms var(--ease-out-expo) 160ms backwards; }
+.trail-line { stroke-width: 1.6; }
+.trail-glow { stroke-width: 6; opacity: 0.22; filter: blur(3px); }
 @keyframes trail-draw {
-    from {
-        stroke-dashoffset: 1;
-    }
+    from { stroke-dashoffset: 1; }
 }
 
 .firefly {
@@ -901,72 +525,26 @@ a:hover {
     opacity: 0;
     animation: firefly 9s ease-in-out 1.6s infinite;
 }
-
 @keyframes firefly {
-    0% {
-        offset-distance: 0%;
-        opacity: 0;
-    }
-    8% {
-        opacity: 1;
-    }
-    30% {
-        opacity: 1;
-    }
-    38%,
-    100% {
-        offset-distance: 100%;
-        opacity: 0;
-    }
+    0% { offset-distance: 0%; opacity: 0; }
+    8%, 30% { opacity: 1; }
+    38%, 100% { offset-distance: 100%; opacity: 0; }
 }
 
 /* App names carry their own colour, and only there (manifesto §5). */
+.app-dot, .app-logo { flex: none; width: 34px; height: 34px; border-radius: 11px; corner-shape: var(--corner); }
 .app-dot {
-    flex: none;
-    width: 34px;
-    height: 34px;
-    border-radius: 11px;
-    corner-shape: var(--corner);
     display: grid;
     place-items: center;
     font: 600 var(--t-body)/1 var(--font-display);
     color: #fff;
     background: linear-gradient(180deg, color-mix(in oklab, var(--app), white 18%), var(--app));
-    box-shadow:
-        inset 0 1px 0 rgb(255 255 255 / 0.3),
-        0 6px 14px -6px color-mix(in oklab, var(--app) 70%, transparent);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 6px 14px -6px color-mix(in oklab, var(--app) 70%, transparent);
 }
+.app-logo.lg, .app-dot.lg { width: 52px; height: 52px; border-radius: 16px; }
+.app-dot.lg { font-size: 24px; }
 
-.app-logo {
-    flex: none;
-    width: 34px;
-    height: 34px;
-    border-radius: 11px;
-    corner-shape: var(--corner);
-}
-
-.app-logo.lg {
-    width: 52px;
-    height: 52px;
-    border-radius: 16px;
-}
-
-.app-dot.lg {
-    width: 52px;
-    height: 52px;
-    border-radius: 16px;
-    font-size: 24px;
-}
-
-.scopes {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
+.scopes { list-style: none; margin: 0; padding: 0; gap: 4px; }
 .scopes li {
     display: flex;
     gap: 12px;
@@ -978,50 +556,20 @@ a:hover {
     color: var(--ink-primary);
     font-size: var(--t-body);
 }
-
-.scopes li .icon {
-    color: var(--ink-muted);
-}
+.scopes li .icon { color: var(--ink-muted); }
 
 /* ---------- Account ---------- */
-.account {
-    width: min(560px, 100%);
-    gap: 24px;
-}
-
+.account { width: min(560px, 100%); gap: 24px; }
 .item {
     display: flex;
     align-items: center;
     gap: 14px;
     min-height: 64px;
     padding: 12px 14px 12px 16px;
-    border-radius: var(--r-item);
-    corner-shape: var(--corner);
-    background: var(--item-fill);
-    box-shadow: var(--shadow-item);
     transition: background-color 120ms ease-out, box-shadow 120ms ease-out;
 }
-
-@media (hover: hover) {
-    .item:hover {
-        background: var(--hover-fill);
-        box-shadow:
-            var(--shadow-item),
-            inset 0 0 0 1px var(--hover-ring);
-    }
-}
-
-.item .grow {
-    flex: 1;
-    min-width: 0;
-}
-
-.item b {
-    font-weight: 500;
-    display: block;
-    overflow-wrap: anywhere;
-}
-
+.item .grow { flex: 1; min-width: 0; }
+.item b { font-weight: 500; display: block; overflow-wrap: anywhere; }
 /* As tall as the title line plus the muted line beside it. */
 .item .lead {
     --lead: calc(1.5 * (var(--t-body) + var(--t-label)));
@@ -1047,12 +595,8 @@ a:hover {
     font: 520 var(--t-title)/1 var(--font-display);
     color: var(--ink-primary);
     background: radial-gradient(circle at 35% 30%, #d9b99b, #8a6a52 70%);
-    box-shadow:
-        0 0 0 3px color-mix(in oklab, var(--ground-void) 60%, transparent),
-        0 0 0 4px var(--border-subtle),
-        0 12px 24px -10px rgb(0 0 0 / 0.7);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ground-void) 60%, transparent), 0 0 0 4px var(--border-subtle), 0 12px 24px -10px rgb(0 0 0 / 0.7);
 }
-
 .avatar-edit {
     position: relative;
     flex: none;
@@ -1074,19 +618,10 @@ a:hover {
     opacity: 0;
     transition: opacity 160ms ease-out;
 }
-.avatar-veil .icon {
-    width: 22px;
-    height: 22px;
-}
-.avatar-edit:hover .avatar-veil,
-.avatar-edit:focus-visible .avatar-veil {
-    opacity: 1;
-}
-@media (hover: none) {
-    .avatar-veil {
-        opacity: 0.55;
-    }
-}
+.avatar-veil .icon { width: 22px; height: 22px; }
+.avatar-edit:hover .avatar-veil, .avatar-edit:focus-visible .avatar-veil { opacity: 1; }
+@media (hover: none) { .avatar-veil { opacity: 0.55; } }
+
 .crop {
     position: relative;
     aspect-ratio: 1;
@@ -1097,20 +632,9 @@ a:hover {
     cursor: grab;
     touch-action: none;
 }
-.crop:active {
-    cursor: grabbing;
-}
-.crop img {
-    position: absolute;
-    height: auto;
-    max-width: none;
-    user-select: none;
-    pointer-events: none;
-}
-.zoom {
-    width: 100%;
-    accent-color: var(--accent-primary);
-}
+.crop:active { cursor: grabbing; }
+.crop img { position: absolute; height: auto; max-width: none; user-select: none; pointer-events: none; }
+.zoom { width: 100%; accent-color: var(--accent-primary); }
 
 .danger-zone {
     padding: 20px;
@@ -1118,8 +642,6 @@ a:hover {
     corner-shape: var(--corner);
     background: var(--feedback-error-soft);
     box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--feedback-error) 20%, transparent);
-    display: flex;
-    flex-direction: column;
     gap: 16px;
 }
 
@@ -1134,10 +656,7 @@ a:hover {
     white-space: nowrap;
     border: 0;
 }
-
-[hidden] {
-    display: none !important;
-}
+[hidden] { display: none !important; }
 
 /* ---------- The wood: depth, light and motion ---------- */
 .wood {
@@ -1154,10 +673,7 @@ a:hover {
     --home-x: 74cqw;
 }
 
-.layer,
-.fog,
-.motes,
-.vignette {
+.layer, .fog, .motes, .vignette {
     position: absolute;
     inset: -3%;
     width: 106%;
@@ -1170,67 +686,29 @@ a:hover {
     /* The cottage door at (332, 646) in the viewBox: the point the walk home heads for, so the wood opens out around it. */
     transform-origin: calc(50% + (332 - 800) * var(--s)) calc(100% + (646 - 1000) * var(--s));
 }
-
 /* The world goes on past the frame; turning toward it shows what was already painted. */
-.layer > svg {
-    overflow: visible;
-}
+.layer > svg { overflow: visible; }
 
 /* Home: one camera pose over the same wood. Each pane grows as a plane at its depth would, and the head turn shifts all alike. */
 :root[data-home] .layer {
     translate: calc(var(--home-x) - 50cqw + 468 * var(--s)) 0;
     scale: calc(1 / (1 - var(--dolly) * var(--d)));
 }
-:root[data-home] .layer.near {
-    opacity: 0;
-    scale: none;
-}
+:root[data-home] .layer.near { opacity: 0; scale: none; }
+@media (max-aspect-ratio: 3/4) { .wood { --home-x: 56cqw; } }
 
-@media (max-aspect-ratio: 3/4) {
-    .wood {
-        --home-x: 56cqw;
-    }
-}
-
-/* On the svg, not the pane: a second opacity animation on the pane would take the walk off the compositor. */
-.props > svg {
-    animation: wood-fade var(--arrive) var(--ease-arrive) backwards;
-}
-
-.layer > svg,
-.sway > svg {
-    display: block;
-    width: 100%;
-    height: 100%;
-}
-
+.layer > svg, .sway > svg { display: block; width: 100%; height: 100%; }
 .sway {
     position: absolute;
     inset: 0;
     transform-origin: calc(50% + (var(--ox) - 800) * var(--s)) calc(100% + (var(--oy) - 1000) * var(--s));
 }
 
-.sky,
-.stars {
-    animation: wood-fade var(--arrive) var(--ease-arrive) backwards;
-}
-
-.ridge {
-    animation: wood-surface var(--arrive) var(--ease-arrive) backwards;
-}
-
-.midwood {
-    animation: wood-surface var(--arrive) var(--ease-arrive) backwards;
-}
-
-.floor {
-    animation: wood-surface var(--arrive) var(--ease-arrive) backwards;
-}
-
-.trunk-l,
-.trunk-r {
-    animation: arrive-near var(--arrive) var(--ease-arrive) backwards;
-}
+/* On the svg, not the pane: a second opacity animation on the pane would take the walk off the compositor. */
+.sky, .stars, .props > svg { animation: wood-fade var(--arrive) var(--ease-arrive) backwards; }
+.ridge, .midwood, .floor { animation: wood-surface var(--arrive) var(--ease-arrive) backwards; }
+.trunk-l, .trunk-r { animation: arrive-near var(--arrive) var(--ease-arrive) backwards; }
+.canopy { animation: arrive-canopy var(--arrive) var(--ease-arrive) backwards; }
 
 /* Exposure: a black wash multiplies every colour alike, so fading it out reads as the wood lighting up. */
 .wood::after {
@@ -1245,156 +723,63 @@ a:hover {
 
 /* Held on its first frame until the first paint of the wood is done (steady.ts plays it), so it never starts mid-raster. */
 .wood :is(.sky, .stars, .ridge, .midwood, .floor, .trunk-l, .trunk-r, .canopy, .props > svg),
-.wood::after {
-    animation-play-state: paused;
-}
-.wood .fog {
-    animation-play-state: running, paused;
-}
+.wood::after { animation-play-state: paused; }
+.wood .fog { animation-play-state: running, paused; }
 
 @keyframes expose {
-    from {
-        opacity: 0.3;
-    }
+    from { opacity: 0.3; }
 }
-
 @keyframes wood-fade {
-    from {
-        opacity: 0;
-    }
+    from { opacity: 0; }
 }
-
 @keyframes wood-surface {
-    from {
-        opacity: 0;
-        translate: 0 18px;
-    }
+    from { opacity: 0; translate: 0 18px; }
 }
-
 /* The last steps of a walk in: the near trees start further off and grow from their roots as the camera comes to rest.
    Only opacity, scale and translate, so it stays on the compositor; the translate moves the pivot from the door
    (the .layer origin) to the bottom centre for trunks and the top centre for the canopy: t = (1 - scale)(pivot - door). */
 @keyframes arrive-near {
-    from {
-        opacity: 0.2;
-        scale: 0.8;
-        translate: calc(0.2 * 468 * var(--s)) calc(0.2 * 354 * var(--s));
-    }
+    from { opacity: 0.2; scale: 0.8; translate: calc(0.2 * 468 * var(--s)) calc(0.2 * 354 * var(--s)); }
 }
-
 @keyframes arrive-canopy {
-    from {
-        opacity: 0;
-        scale: 0.85;
-        translate: calc(0.15 * 468 * var(--s)) calc(0.15 * (354 * var(--s) - 106cqh));
-    }
+    from { opacity: 0; scale: 0.85; translate: calc(0.15 * 468 * var(--s)) calc(0.15 * (354 * var(--s) - 106cqh)); }
 }
 
-.star.tw {
-    animation: twinkle var(--dur, 6s) ease-in-out var(--delay) infinite;
-}
-
+.star.tw { animation: twinkle var(--dur, 6s) ease-in-out var(--delay) infinite; }
 @keyframes twinkle {
-    50% {
-        opacity: 0.25;
-    }
+    50% { opacity: 0.25; }
 }
 
-.dawn-sun {
-    display: none;
-}
-
-.beam {
-    mix-blend-mode: screen;
-    animation: breathe 11s ease-in-out var(--delay) infinite;
-}
-
-.window {
-    animation: hearth 7s ease-in-out infinite;
-}
-
-.window.w2 {
-    animation-delay: -2.6s;
-}
-
-.hearth-glow {
-    animation: breathe 7s ease-in-out infinite;
-}
-
-.lantern {
-    animation: hearth 9s ease-in-out -4s infinite;
-}
-
-.shimmer {
-    animation: breathe 5s ease-in-out var(--delay) infinite;
-}
-
-.bloom {
-    animation: breathe 9s ease-in-out var(--delay) infinite;
-}
-
-.smoke {
-    opacity: 0;
-    animation: smoke 9s ease-out var(--delay) infinite;
-}
+.dawn-sun, .dapple, .dawn-cleft { display: none; }
+.beam { mix-blend-mode: screen; animation: breathe 11s ease-in-out var(--delay) infinite; }
+.window { animation: hearth 7s ease-in-out infinite; }
+.window.w2 { animation-delay: -2.6s; }
+.hearth-glow { animation: breathe 7s ease-in-out infinite; }
+.lantern { animation: hearth 9s ease-in-out -4s infinite; }
+.shimmer { animation: breathe 5s ease-in-out var(--delay) infinite; }
+.bloom { animation: breathe 9s ease-in-out var(--delay) infinite; }
+.smoke { opacity: 0; animation: smoke 9s ease-out var(--delay) infinite; }
+.leaf { animation: sway var(--sway) ease-in-out var(--delay) infinite alternate; }
 
 @keyframes hearth {
-    0%,
-    100% {
-        opacity: 1;
-    }
-    40% {
-        opacity: 0.82;
-    }
-    55% {
-        opacity: 0.95;
-    }
+    0%, 100% { opacity: 1; }
+    40% { opacity: 0.82; }
+    55% { opacity: 0.95; }
 }
-
 @keyframes breathe {
-    50% {
-        opacity: 0.55;
-    }
+    50% { opacity: 0.55; }
 }
-
 @keyframes smoke {
-    0% {
-        opacity: 0;
-        translate: 0 0;
-        scale: 0.6;
-    }
-    20% {
-        opacity: 0.3;
-    }
-    100% {
-        opacity: 0;
-        translate: calc(14 * var(--s)) calc(-60 * var(--s));
-        scale: 2.6;
-    }
+    0% { opacity: 0; translate: 0 0; scale: 0.6; }
+    20% { opacity: 0.3; }
+    100% { opacity: 0; translate: calc(14 * var(--s)) calc(-60 * var(--s)); scale: 2.6; }
 }
-
-.leaf {
-    animation: sway var(--sway) ease-in-out var(--delay) infinite alternate;
-}
-
-.canopy {
-    animation: arrive-canopy var(--arrive) var(--ease-arrive) backwards;
-}
-
 @keyframes sway {
-    from {
-        rotate: -2.2deg;
-    }
-    to {
-        rotate: 2.2deg;
-    }
+    from { rotate: -2.2deg; }
+    to { rotate: 2.2deg; }
 }
 
-.fog {
-    inset: auto -50% 0;
-    width: 200%;
-}
-
+.fog { inset: auto -50% 0; width: 200%; }
 .fog-far {
     bottom: 30%;
     height: 34%;
@@ -1402,11 +787,8 @@ a:hover {
         radial-gradient(30% 50% at 20% 60%, color-mix(in oklab, var(--fog) 22%, transparent), transparent 70%),
         radial-gradient(26% 40% at 60% 50%, color-mix(in oklab, var(--fog) 18%, transparent), transparent 70%),
         radial-gradient(30% 50% at 88% 60%, color-mix(in oklab, var(--fog) 20%, transparent), transparent 70%);
-    animation:
-        drift 140s linear infinite alternate,
-        wood-fade var(--arrive) var(--ease-arrive) backwards;
+    animation: drift 140s linear infinite alternate, wood-fade var(--arrive) var(--ease-arrive) backwards;
 }
-
 .fog-mid {
     bottom: 14%;
     height: 30%;
@@ -1414,11 +796,8 @@ a:hover {
         radial-gradient(28% 50% at 12% 55%, color-mix(in oklab, var(--fog) 20%, transparent), transparent 70%),
         radial-gradient(34% 46% at 48% 60%, color-mix(in oklab, var(--fog) 16%, transparent), transparent 70%),
         radial-gradient(26% 50% at 80% 50%, color-mix(in oklab, var(--fog) 20%, transparent), transparent 70%);
-    animation:
-        drift 100s linear -30s infinite alternate-reverse,
-        wood-fade var(--arrive) var(--ease-arrive) backwards;
+    animation: drift 100s linear -30s infinite alternate-reverse, wood-fade var(--arrive) var(--ease-arrive) backwards;
 }
-
 .fog-near {
     bottom: -6%;
     height: 30%;
@@ -1427,28 +806,16 @@ a:hover {
         radial-gradient(32% 60% at 70% 75%, color-mix(in oklab, var(--fog) 24%, transparent), transparent 70%);
     filter: blur(6px);
     transform-origin: 50% 100%;
-    animation:
-        drift 70s linear -10s infinite alternate,
-        fog-lift var(--arrive) var(--ease-arrive) backwards;
+    animation: drift 70s linear -10s infinite alternate, fog-lift var(--arrive) var(--ease-arrive) backwards;
 }
-
 @keyframes drift {
-    to {
-        translate: 25% 0;
-    }
+    to { translate: 25% 0; }
 }
-
 @keyframes fog-lift {
-    from {
-        scale: 1 4;
-        opacity: 1;
-    }
+    from { scale: 1 4; opacity: 1; }
 }
 
-.motes.near span {
-    filter: blur(var(--b));
-}
-
+.motes.near span { filter: blur(var(--b)); }
 .motes span {
     position: absolute;
     width: 4px;
@@ -1460,23 +827,11 @@ a:hover {
     opacity: 0;
     animation: mote var(--dur) ease-in-out var(--delay) infinite;
 }
-
 @keyframes mote {
-    0%,
-    100% {
-        opacity: 0;
-        translate: 0 0;
-    }
-    30% {
-        opacity: var(--o);
-    }
-    60% {
-        opacity: calc(var(--o) * 0.3);
-        translate: var(--dx) var(--dy);
-    }
-    80% {
-        opacity: calc(var(--o) * 0.8);
-    }
+    0%, 100% { opacity: 0; translate: 0 0; }
+    30% { opacity: var(--o); }
+    60% { opacity: calc(var(--o) * 0.3); translate: var(--dx) var(--dy); }
+    80% { opacity: calc(var(--o) * 0.8); }
 }
 
 .vignette {
@@ -1487,44 +842,22 @@ a:hover {
         radial-gradient(120% 90% at 50% 45%, transparent 60%, color-mix(in oklab, var(--ground-void) 45%, transparent) 100%),
         linear-gradient(0deg, color-mix(in oklab, var(--ground-void) 30%, transparent), transparent 18%);
 }
-
-.grain {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    opacity: 0.07;
-    mix-blend-mode: overlay;
-    pointer-events: none;
-}
+.grain { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.07; mix-blend-mode: overlay; pointer-events: none; }
 
 /* Blurs sit on the painted svg, not the pane: a filter over a composited pane is redrawn every frame, and over swaying
    leaves it re-layerizes the whole scene on every main-thread frame. Inside the pane it is rastered once. */
-.ridge > svg {
-    filter: blur(0.6px);
-}
+.ridge > svg { filter: blur(0.6px); }
 
 /* Optics pass */
-.optics .wrap,
-.optics .beam {
-    mix-blend-mode: screen;
-}
+.optics .wrap, .optics .beam { mix-blend-mode: screen; }
+.optics .beam { animation: none; opacity: 0.3; }
+.optics .hearth-wrap { mix-blend-mode: soft-light; }
+.optics .hearth-spill { mix-blend-mode: color-dodge; opacity: 0.5; animation: hearth 7s ease-in-out infinite; }
+.optics .cast { opacity: 0.3; }
+.optics .canopy .sway > svg { filter: blur(1.4px); }
+@media (max-width: 640px) { .optics .beam { opacity: 0.2; } }
 
-.optics .beam {
-    animation: none;
-    opacity: 0.3;
-}
-
-.dapple,
-.dawn-cleft {
-    display: none;
-}
-
-.snowfall {
-    inset: -10% -3% -3%;
-    height: 113%;
-}
-
+.snowfall { inset: -10% -3% -3%; height: 113%; }
 .snowfall span {
     position: absolute;
     width: 3px;
@@ -1536,157 +869,42 @@ a:hover {
     opacity: 0;
     animation: flake var(--dur) linear var(--delay) infinite;
 }
-
 @keyframes flake {
-    0% {
-        opacity: 0;
-        translate: 0 0;
-    }
-    12%,
-    85% {
-        opacity: var(--o);
-    }
-    100% {
-        opacity: 0;
-        translate: var(--dx) 70vh;
-    }
-}
-
-.optics .hearth-wrap {
-    mix-blend-mode: soft-light;
-}
-
-.optics .hearth-spill {
-    mix-blend-mode: color-dodge;
-    opacity: 0.5;
-    animation: hearth 7s ease-in-out infinite;
-}
-
-.optics .cast {
-    opacity: 0.3;
-}
-
-.optics .canopy .sway > svg {
-    filter: blur(1.4px);
-}
-
-@media (max-width: 640px) {
-    .optics .beam {
-        opacity: 0.2;
-    }
+    0% { opacity: 0; translate: 0 0; }
+    12%, 85% { opacity: var(--o); }
+    100% { opacity: 0; translate: var(--dx) 70vh; }
 }
 
 :where(:root[data-theme="light"]) {
-    .moon {
-        display: none;
+    .input {
+        background: color-mix(in oklab, white 55%, transparent);
+        box-shadow: inset 0 2px 5px rgb(60 35 15 / 0.08), inset 0 0 0 1px var(--border-subtle);
     }
-    .dawn-sun {
-        display: inline;
-    }
-    .beam {
-        mix-blend-mode: soft-light;
-        opacity: 0.9;
-    }
-    .hearth-glow {
-        opacity: 0.4;
-    }
-    .motes span {
-        box-shadow: none;
-        width: 3px;
-        height: 3px;
-    }
-    .vignette {
-        background: radial-gradient(120% 90% at 50% 45%, transparent 65%, rgb(40 50 25 / 0.12) 100%);
-    }
-    .frost,
-    .snowfall {
-        display: none;
-    }
-    .optics .dapple {
-        display: inline;
-        mix-blend-mode: screen;
-        opacity: 0.45;
-    }
-    .optics .dawn-cleft {
-        display: inline;
-    }
-    .optics .dawn-sun {
-        display: none;
-    }
-    .optics .hearth-spill {
-        mix-blend-mode: soft-light;
-        opacity: 0.25;
-    }
-    .optics .cast {
-        opacity: 0.45;
-    }
-    .optics .ice {
-        opacity: 0.4;
-    }
-}
-
-/* ---------- Preferences ---------- */
-@media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-        animation-duration: 1ms !important;
-        animation-delay: 0ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 1ms !important;
-    }
-    .firefly,
-    .snowfall {
-        display: none;
-    }
-    .wood :is(.sky, .stars, .ridge, .midwood, .floor, .trunk-l, .trunk-r, .canopy, .props > svg),
-    .wood::after,
-    .wood .fog {
-        animation-play-state: running;
-    }
-}
-
-@media (prefers-reduced-transparency: reduce) {
-    :root {
-        --glass-fill: var(--ground-base);
-        --frost: transparent;
-    }
-    .door {
-        -webkit-backdrop-filter: none;
-        backdrop-filter: none;
-    }
+    .pair { --trail-from: var(--ink-muted); }
+    .moon, .frost, .snowfall, .optics .dawn-sun { display: none; }
+    .dawn-sun, .optics .dawn-cleft { display: inline; }
+    .beam { mix-blend-mode: soft-light; opacity: 0.9; }
+    .hearth-glow { opacity: 0.4; }
+    .motes span { box-shadow: none; width: 3px; height: 3px; }
+    .vignette { background: radial-gradient(120% 90% at 50% 45%, transparent 65%, rgb(40 50 25 / 0.12) 100%); }
+    .optics .dapple { display: inline; mix-blend-mode: screen; opacity: 0.45; }
+    .optics .hearth-spill { mix-blend-mode: soft-light; opacity: 0.25; }
+    .optics .cast { opacity: 0.45; }
+    .optics .ice { opacity: 0.4; }
 }
 
 /* Primitives (src/ui/primitives): Radix parts skinned in Mistwood glass. */
-.overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 40;
-    background: rgb(0 0 0 / 0.5);
-    animation: fade-in 150ms ease-out;
-}
-.overlay[data-state="closed"] {
-    animation: fade-out 120ms ease-out forwards;
-}
-.dialog,
-.menu,
-.tip {
+.overlay { position: fixed; inset: 0; z-index: 40; background: rgb(0 0 0 / 0.5); animation: fade-in 150ms ease-out; }
+.overlay[data-state="closed"] { animation: fade-out 120ms ease-out forwards; }
+
+.dialog, .menu, .tip {
     z-index: 50;
     color: var(--ink-primary);
-    background:
-        radial-gradient(120% 90% at 50% -10%, var(--glass-glow), transparent 62%),
-        var(--glass-fill);
-    -webkit-backdrop-filter: blur(20px) saturate(var(--glass-sat, 1.6));
-    backdrop-filter: blur(20px) saturate(var(--glass-sat, 1.6));
-    box-shadow:
-        inset 0 1px 0 var(--lens-top),
-        inset 0 0 0 1px var(--glass-edge-line),
-        var(--shadow-ambient);
+    box-shadow: inset 0 1px 0 var(--lens-top), inset 0 0 0 1px var(--glass-edge-line), var(--shadow-ambient);
     animation: pop-in 180ms var(--ease-out-expo);
 }
-:is(.dialog, .menu, .tip)[data-state="closed"] {
-    animation: pop-out 120ms ease-out forwards;
-}
+:is(.dialog, .menu, .tip)[data-state="closed"] { animation: pop-out 120ms ease-out forwards; }
+
 .dialog {
     position: fixed;
     left: 50%;
@@ -1704,8 +922,7 @@ a:hover {
 }
 .dialog-x {
     position: absolute;
-    top: 14px;
-    right: 14px;
+    inset: 14px 14px auto auto;
     display: grid;
     place-items: center;
     width: 44px;
@@ -1715,35 +932,15 @@ a:hover {
     color: var(--ink-muted);
     background: transparent;
 }
-.dialog-x:hover {
-    color: var(--ink-primary);
-    background: var(--hover-fill);
-}
-.dialog-header {
-    display: grid;
-    gap: 6px;
-}
-.dialog-footer {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 10px;
-}
-.dialog-title {
-    font: 600 var(--t-title)/1.15 var(--font-display);
-}
-.dialog-description {
-    color: var(--ink-soft);
-    font-size: var(--t-label);
-    line-height: 1.5;
-}
+.dialog-x:hover { color: var(--ink-primary); background: var(--hover-fill); }
+.dialog-header { display: grid; gap: 6px; }
+.dialog-footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.dialog-title { font: 600 var(--t-title)/1.15 var(--font-display); }
+.dialog-description { color: var(--ink-soft); font-size: var(--t-label); line-height: 1.5; }
 @media (max-width: 520px) {
-    .dialog {
-        top: auto;
-        bottom: max(16px, env(safe-area-inset-bottom));
-        translate: -50% 0;
-    }
+    .dialog { top: auto; bottom: max(16px, env(safe-area-inset-bottom)); translate: -50% 0; }
 }
+
 .menu {
     min-width: 200px;
     max-height: var(--radix-dropdown-menu-content-available-height, 70dvh);
@@ -1753,10 +950,7 @@ a:hover {
     corner-shape: var(--corner);
     transform-origin: var(--radix-popper-transform-origin);
 }
-.select-content {
-    min-width: var(--radix-select-trigger-width);
-    max-height: var(--radix-select-content-available-height);
-}
+.select-content { min-width: var(--radix-select-trigger-width); max-height: var(--radix-select-content-available-height); }
 .menu-item {
     position: relative;
     display: flex;
@@ -1772,37 +966,14 @@ a:hover {
     outline: none;
     user-select: none;
 }
-.menu-item .grow {
-    flex: 1;
-}
-.menu-item[data-highlighted] {
-    color: var(--ink-primary);
-    background: var(--hover-fill);
-}
-.menu-item[data-disabled] {
-    opacity: 0.5;
-    pointer-events: none;
-}
-.menu-item.danger {
-    color: var(--feedback-error);
-}
-.menu-check {
-    margin-left: auto;
-    display: grid;
-    color: var(--accent-primary);
-}
-.menu-separator {
-    height: 1px;
-    margin: 4px 6px;
-    background: var(--border-subtle);
-}
-.menu-label {
-    padding: 8px 12px 4px;
-    font-size: var(--t-fine);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--ink-muted);
-}
+.menu-item .grow { flex: 1; }
+.menu-item[data-highlighted] { color: var(--ink-primary); background: var(--hover-fill); }
+.menu-item[data-disabled] { opacity: 0.5; pointer-events: none; }
+.menu-item.danger { color: var(--feedback-error); }
+.menu-check { margin-left: auto; display: grid; color: var(--accent-primary); }
+.menu-separator { height: 1px; margin: 4px 6px; background: var(--border-subtle); }
+.menu-label { padding: 8px 12px 4px; font-weight: 400; color: var(--ink-muted); }
+
 .select-trigger {
     display: flex;
     align-items: center;
@@ -1817,19 +988,12 @@ a:hover {
     border-radius: var(--r-control);
     corner-shape: var(--corner);
     background: var(--control-fill);
-    box-shadow:
-        inset 0 1px 0 var(--control-catch),
-        inset 0 0 0 1px var(--border-subtle);
+    box-shadow: inset 0 1px 0 var(--control-catch), inset 0 0 0 1px var(--border-subtle);
 }
-.select-trigger[data-placeholder] {
-    color: var(--ink-muted);
-}
-.select-trigger .icon {
-    transition: rotate var(--spring-snap);
-}
-.select-trigger[data-state="open"] .icon {
-    rotate: 180deg;
-}
+.select-trigger[data-placeholder] { color: var(--ink-muted); }
+.select-trigger .icon { transition: rotate var(--spring-snap); }
+.select-trigger[data-state="open"] .icon { rotate: 180deg; }
+
 .switch {
     position: relative;
     flex: none;
@@ -1842,12 +1006,8 @@ a:hover {
     box-shadow: inset 0 0 0 1px var(--border-subtle);
     transition: background-color 160ms ease-out;
 }
-.switch[data-state="checked"] {
-    background: var(--accent-primary);
-}
-.switch.pointer {
-    pointer-events: none;
-}
+.switch[data-state="checked"] { background: var(--accent-primary); }
+.switch.pointer { pointer-events: none; }
 .switch-thumb {
     display: block;
     width: 22px;
@@ -1858,9 +1018,8 @@ a:hover {
     box-shadow: 0 2px 6px var(--shadow-control);
     transition: translate var(--spring-snap);
 }
-.switch[data-state="checked"] .switch-thumb {
-    translate: 18px 0;
-}
+.switch[data-state="checked"] .switch-thumb { translate: 18px 0; }
+
 .tabs {
     display: flex;
     gap: 4px;
@@ -1880,36 +1039,22 @@ a:hover {
     font: 520 var(--t-label)/1 var(--font-display);
     color: var(--ink-muted);
     background: transparent;
-    transition:
-        color 160ms ease-out,
-        background-color 160ms ease-out;
+    transition: color 160ms ease-out, background-color 160ms ease-out;
 }
-.tab[data-state="active"] {
-    color: var(--ink-primary);
-    background: var(--item-fill-up);
-}
-.tip {
-    padding: 8px 12px;
-    border-radius: var(--r-control);
-    corner-shape: var(--corner);
-    font-size: var(--t-fine);
-    animation-duration: 140ms;
-}
+.tab[data-state="active"] { color: var(--ink-primary); background: var(--item-fill-up); }
+.tip { padding: 8px 12px; border-radius: var(--r-control); corner-shape: var(--corner); font-size: var(--t-fine); animation-duration: 140ms; }
+
 .rail {
     flex: none;
     align-self: flex-start;
     transition: width var(--spring-glide);
-    display: flex;
-    flex-direction: column;
     gap: 6px;
     width: 60px;
     padding: 8px;
     border-radius: var(--r-card);
     corner-shape: var(--corner);
     background: var(--glass-fill);
-    box-shadow:
-        inset 0 1px 0 var(--lens-top),
-        inset 0 0 0 1px var(--glass-edge-line);
+    box-shadow: inset 0 1px 0 var(--lens-top), inset 0 0 0 1px var(--glass-edge-line);
 }
 .rail-link {
     display: grid;
@@ -1917,16 +1062,15 @@ a:hover {
     text-decoration: none;
     width: 44px;
     height: 44px;
+    border: 0;
     border-radius: var(--r-control);
     corner-shape: var(--corner);
     color: var(--ink-muted);
-    transition:
-        color 160ms ease-out,
-        background-color 160ms ease-out;
+    background: transparent;
+    cursor: pointer;
+    transition: color 160ms ease-out, background-color 160ms ease-out;
 }
-.rail[data-open] {
-    width: 208px;
-}
+.rail[data-open] { width: 208px; }
 .rail[data-open] .rail-link {
     display: flex;
     align-items: center;
@@ -1937,137 +1081,64 @@ a:hover {
     font: 520 var(--t-label)/1 var(--font-display);
     white-space: nowrap;
 }
-.rail-link {
-    border: 0;
-    background: transparent;
-    cursor: pointer;
-}
-.rail-toggle .icon {
-    rotate: -90deg;
-    transition: rotate var(--spring-snap);
-}
-.rail[data-open] .rail-toggle .icon {
-    rotate: 90deg;
-}
-.rail-link:hover,
-.rail-link[aria-current="page"] {
-    color: var(--ink-primary);
-    background: var(--hover-fill);
-}
-.rail-link[aria-current="page"] .icon {
-    color: var(--accent-primary);
-}
+.rail-toggle .icon { rotate: -90deg; transition: rotate var(--spring-snap); }
+.rail[data-open] .rail-toggle .icon { rotate: 90deg; }
+.rail-link:hover, .rail-link[aria-current="page"] { color: var(--ink-primary); background: var(--hover-fill); }
+.rail-link[aria-current="page"] .icon { color: var(--accent-primary); }
+
 @keyframes fade-in {
-    from {
-        opacity: 0;
-    }
+    from { opacity: 0; }
 }
 @keyframes fade-out {
-    to {
-        opacity: 0;
-    }
+    to { opacity: 0; }
 }
 @keyframes pop-in {
-    from {
-        opacity: 0;
-        scale: 0.96;
-    }
+    from { opacity: 0; scale: 0.96; }
 }
 @keyframes pop-out {
-    to {
-        opacity: 0;
-        scale: 0.97;
-    }
-}
-@media (prefers-reduced-motion: reduce) {
-    .overlay,
-    .dialog,
-    .menu,
-    .tip {
-        animation: none;
-    }
-    .rail {
-        transition: none;
-    }
-}
-@media (forced-colors: active) {
-    .wood {
-        display: none;
-    }
+    to { opacity: 0; scale: 0.97; }
 }
 
 /* ---------- Account shell, side mist, and phone dock ---------- */
-.shell {
-    position: relative;
-    z-index: 2;
-    display: grid;
-    grid-template-columns: var(--side) minmax(0, 1fr);
-    height: 100dvh;
-}
+.shell { position: relative; z-index: 2; display: grid; grid-template-columns: var(--side) minmax(0, 1fr); height: 100dvh; }
 .side {
     position: relative;
     isolation: isolate;
-    display: flex;
-    flex-direction: column;
     gap: 24px;
     min-height: 0;
     padding: 16px 12px;
     overflow-y: auto;
-    background: linear-gradient(
-        90deg,
-        color-mix(in oklab, var(--ground-void) 80%, transparent),
-        color-mix(in oklab, var(--ground-void) 62%, transparent) 72%,
-        transparent
-    );
+    background: linear-gradient(90deg, color-mix(in oklab, var(--ground-void) 80%, transparent), color-mix(in oklab, var(--ground-void) 62%, transparent) 72%, transparent);
     -webkit-backdrop-filter: blur(14px);
     backdrop-filter: blur(14px);
     mask-image: linear-gradient(90deg, #000 82%, transparent);
     animation: side-in 420ms var(--ease-out-expo) backwards;
 }
-.side .rail-link[aria-current="page"] {
-    anchor-name: --side-active;
-}
+.side .rail-link[aria-current="page"] { anchor-name: --side-active; }
 .side::before {
     content: "";
     position: absolute;
     position-anchor: --side-active;
-    inset-block-start: anchor(self-start);
-    inset-block-end: anchor(self-end);
-    inset-inline-start: anchor(self-start);
-    inset-inline-end: anchor(self-end);
+    inset-block: anchor(self-start) anchor(self-end);
+    inset-inline: anchor(self-start) anchor(self-end);
     z-index: -1;
     pointer-events: none;
     border-radius: var(--r-control);
     corner-shape: var(--corner);
     background: var(--hover-fill);
 }
-@media (prefers-reduced-motion: no-preference) {
-    .side::before {
-        transition: inset var(--spring-glide);
-    }
-}
-@media (forced-colors: active) {
-    .side::before {
-        background: SelectedItem;
-        border: 1px solid Highlight;
-    }
-}
-@supports (position-anchor: --side-active) {
-    .side .rail-link[aria-current="page"] {
-        background: transparent;
-    }
-}
-@supports not (position-anchor: --side-active) {
-    .side::before {
-        content: none;
-    }
-}
+@supports (position-anchor: --side-active) { .side .rail-link[aria-current="page"] { background: transparent; } }
+@supports not (position-anchor: --side-active) { .side::before { content: none; } }
 @keyframes side-in {
-    from {
-        opacity: 0;
-        translate: -12px 0;
-    }
+    from { opacity: 0; translate: -12px 0; }
 }
+@keyframes view-in {
+    from { opacity: 0; translate: 0 -12px; }
+}
+@keyframes view-out {
+    to { opacity: 0; translate: 0 -12px; }
+}
+
 .side-head {
     display: flex;
     align-items: center;
@@ -2078,33 +1149,11 @@ a:hover {
     text-decoration: none;
     font: 520 var(--t-title)/1 var(--font-display);
 }
-.side-head svg {
-    flex: none;
-    width: 32px;
-    height: 32px;
-}
-.side-nav {
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-}
-.side-group {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-.side-label {
-    margin: 0 0 4px;
-    padding: 0 12px;
-    font: 600 var(--t-fine)/1.2 var(--font-sans);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--ink-soft);
-}
-.side .rail-link .icon {
-    width: 20px;
-    height: 20px;
-}
+.side-head svg { flex: none; width: 32px; height: 32px; }
+.side-nav { gap: 24px; }
+.side-group { gap: 4px; }
+.side-label { margin: 0 0 4px; padding: 0 12px; color: var(--ink-soft); }
+.side .rail-link .icon { width: 20px; height: 20px; }
 .side .rail-link {
     display: flex;
     align-items: center;
@@ -2116,18 +1165,10 @@ a:hover {
     font: 520 var(--t-body)/1 var(--font-display);
     white-space: nowrap;
 }
-.side .rail-link .short {
-    display: none;
-}
-.side-foot {
-    margin-top: auto;
-}
-.stage {
-    display: grid;
-    place-items: safe center;
-    min-height: 0;
-    padding: 72px 48px;
-}
+.side .rail-link .short { display: none; }
+.side-foot { margin-top: auto; }
+
+.stage { display: grid; place-items: safe center; min-height: 0; padding: 72px 48px; }
 .stage > .door {
     width: min(100%, 580px);
     justify-self: start;
@@ -2137,8 +1178,6 @@ a:hover {
     gap: 0;
 }
 .card-body {
-    display: flex;
-    flex-direction: column;
     gap: 36px;
     min-height: 0;
     padding: 40px;
@@ -2148,55 +1187,18 @@ a:hover {
     scrollbar-color: color-mix(in oklab, var(--ink-muted) 45%, transparent) transparent;
     mask-image: linear-gradient(transparent, #000 24px, #000 calc(100% - 24px), transparent);
 }
-.stage > .door > .card-body {
-    animation: none;
-}
+.stage > .door > .card-body { animation: none; }
 @media (prefers-reduced-motion: no-preference) {
-    .stage > .door > .card-body {
-        animation: view-in 260ms var(--ease-out-expo) backwards;
-    }
-    .stage > .door > .card-body[data-leaving] {
-        animation: view-out 140ms ease-out forwards;
-    }
+    .side::before { transition: inset var(--spring-glide); }
+    .stage > .door > .card-body { animation: view-in 260ms var(--ease-out-expo) backwards; }
+    .stage > .door > .card-body[data-leaving] { animation: view-out 140ms ease-out forwards; }
 }
-@keyframes view-in {
-    from {
-        opacity: 0;
-        translate: 0 -12px;
-    }
-}
-@keyframes view-out {
-    to {
-        opacity: 0;
-        translate: 0 -12px;
-    }
-}
-.page-head {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-.page-head .soft {
-    margin: 0;
-}
-.group {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-.group-title {
-    margin: 0;
-    font: 560 var(--t-body)/1.3 var(--font-display);
-    color: var(--ink-primary);
-}
-.group-note {
-    margin: 0;
-    max-width: 60ch;
-    color: var(--ink-soft);
-    font-size: var(--t-label);
-    line-height: 1.6;
-    text-wrap: pretty;
-}
+
+.page-head { gap: 8px; }
+.page-head .soft { margin: 0; }
+.group { gap: 4px; }
+.group-title { margin: 0; font: 560 var(--t-body)/1.3 var(--font-display); color: var(--ink-primary); }
+.group-note { margin: 0; max-width: 60ch; color: var(--ink-soft); font-size: var(--t-label); line-height: 1.6; text-wrap: pretty; }
 .page-meta {
     align-self: flex-start;
     margin-top: 4px;
@@ -2209,6 +1211,7 @@ a:hover {
     color: var(--ink-soft);
     font-variant-numeric: tabular-nums;
 }
+
 /* Help, Terms and Privacy: numbered parts, heading over body, a hairline between. */
 .doc-part {
     display: grid;
@@ -2218,13 +1221,8 @@ a:hover {
     padding-block: 24px;
     border-top: 1px solid var(--hairline);
 }
-.doc-part:first-child {
-    padding-top: 0;
-    border-top: 0;
-}
-.doc-part:last-child {
-    padding-bottom: 0;
-}
+.doc-part:first-child, .about-note:first-child { padding-top: 0; border-top: 0; }
+.doc-part:last-child, .about-note:last-child { padding-bottom: 0; }
 .doc-part h2 {
     grid-column: 1 / -1;
     display: grid;
@@ -2234,34 +1232,11 @@ a:hover {
     letter-spacing: -0.01em;
     color: var(--ink-primary);
 }
-.doc-num {
-    font: 500 var(--t-label)/1 var(--font-display);
-    letter-spacing: 0.04em;
-    color: var(--ink-muted);
-    font-variant-numeric: tabular-nums;
-}
-.doc-body {
-    grid-column: 2;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    max-width: 60ch;
-    color: var(--ink-soft);
-    line-height: 1.65;
-    text-wrap: pretty;
-}
-:is(.doc-body, .stack, .release-group) > ul {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-:is(.doc-body, .stack, .release-group) > ul > li {
-    position: relative;
-    padding-inline-start: 20px;
-}
+.doc-num { font: 500 var(--t-label)/1 var(--font-display); letter-spacing: 0.04em; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.doc-body { grid-column: 2; gap: 12px; max-width: 60ch; color: var(--ink-soft); line-height: 1.65; text-wrap: pretty; }
+
+:is(.doc-body, .stack, .release-group) > ul { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+:is(.doc-body, .stack, .release-group) > ul > li { position: relative; padding-inline-start: 20px; }
 :is(.doc-body, .stack, .release-group) > ul > li::before {
     content: "";
     position: absolute;
@@ -2272,40 +1247,17 @@ a:hover {
     background: color-mix(in oklab, var(--hearth) 65%, var(--ink-muted));
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-8 -8 16 16'%3E%3Cpath d='M0-8Q0 0 8 0Q0 0 0 8Q0 0-8 0Q0 0 0-8Z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
-.rows {
-    display: flex;
-    flex-direction: column;
-    gap: 0;
-}
-.rows > .item {
-    padding-inline: 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-}
+
+.rows { gap: 0; }
+.rows > .item { padding-inline: 0; border-radius: 0; background: none; box-shadow: none; }
 /* A row's quiet action keeps a soft outline so it still reads as a button. */
-.item > .btn.quiet {
-    box-shadow: inset 0 0 0 1px var(--border-subtle);
-}
-@media (hover: hover) {
-    .item > .btn.quiet:not(:disabled):hover {
-        box-shadow: inset 0 0 0 1px var(--hover-ring);
-    }
-}
-.rows > div.item:hover {
-    background: none;
-    box-shadow: none;
-}
-.lead:has(> .app-dot) {
-    background: none;
-}
-.lead > .app-dot {
-    width: 100%;
-    height: 100%;
-    border-radius: inherit;
-}
-.rows > .item + .item::before,
-.side-group + .side-group::before {
+.item > .btn.quiet { box-shadow: inset 0 0 0 1px var(--border-subtle); }
+.rows > div.item:hover { background: none; box-shadow: none; }
+.lead:has(> .app-dot) { background: none; }
+.lead > .app-dot { width: 100%; height: 100%; border-radius: inherit; }
+
+.rows > .item, .side-group { position: relative; }
+.rows > .item + .item::before, .side-group + .side-group::before {
     content: "";
     position: absolute;
     inset: -2.5px 0 auto;
@@ -2313,122 +1265,169 @@ a:hover {
     pointer-events: none;
     background:
         radial-gradient(circle, var(--ink-soft) 1.6px, transparent 2.4px) center / 5px 5px no-repeat,
-        linear-gradient(90deg, transparent, color-mix(in oklab, var(--ink-soft) 55%, transparent), transparent) center /
-            100% 1px no-repeat;
+        linear-gradient(90deg, transparent, color-mix(in oklab, var(--ink-soft) 55%, transparent), transparent) center / 100% 1px no-repeat;
 }
-.rows > .item,
-.side-group {
-    position: relative;
-}
-.side-group + .side-group {
-    padding-top: 24px;
-}
-.group-note + .rows {
-    margin-top: 8px;
-}
-.rows > a.item {
-    color: inherit;
-    text-decoration: none;
-}
+.side-group + .side-group { padding-top: 24px; }
+.group-note + .rows { margin-top: 8px; }
+.rows > a.item { color: inherit; text-decoration: none; }
 /* Sign out sits last in Browse on phone, set apart from the links above it. */
-.rows > .item.leave {
-    margin-top: 16px;
-    border: 0;
-    font: inherit;
-    color: inherit;
-    text-align: start;
-    cursor: pointer;
-}
-.rows > .item.leave::before {
-    display: none;
-}
-.item.danger b,
-.item.danger .lead {
-    color: var(--feedback-error);
-}
+.rows > .item.leave { margin-top: 16px; border: 0; font: inherit; color: inherit; text-align: start; cursor: pointer; }
+.rows > .item.leave::before { display: none; }
+.item.danger b, .item.danger .lead { color: var(--feedback-error); }
 /* Bleeds the hover pane past the text edge so the content doesn't shift, like a side-nav link. */
-.rows > .item.danger {
-    margin-inline: -14px;
-    padding-inline: 14px;
-    border-radius: var(--r-item);
+.rows > .item.danger { margin-inline: -14px; padding-inline: 14px; border-radius: var(--r-item); corner-shape: var(--corner); }
+.chev .icon { rotate: -90deg; color: var(--ink-muted); }
+
+/* Account arrival and settled transitions: layer entrances stay off while slow loops stay. */
+:where(:root[data-wood="settled"] .wood) :is(.sky, .stars, .ridge, .midwood, .floor, .trunk-l, .trunk-r, .canopy),
+:where(:root[data-wood="settled"]) .wood::after { animation: none; }
+:where(:root[data-wood="settled"] .wood) .fog-far { animation: drift 140s linear infinite alternate; }
+:where(:root[data-wood="settled"] .wood) .fog-mid { animation: drift 100s linear -30s infinite alternate-reverse; }
+:where(:root[data-wood="settled"] .wood) .fog-near { animation: drift 70s linear -10s infinite alternate; }
+
+/* ---------- Theme toggle & View Transitions ---------- */
+.theme-toggle {
+    position: fixed;
+    inset: 16px 16px auto auto;
+    z-index: 5;
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border-radius: 50%;
+    animation: rise 300ms var(--ease-out-expo) 240ms backwards;
+}
+.theme-toggle .icon {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    transition: rotate 420ms var(--ease-out-expo), scale 320ms var(--ease-out-expo), opacity 160ms ease-out, color 120ms ease-out;
+}
+.theme-toggle .sun, :root[data-theme="light"] .theme-toggle .moon { rotate: -80deg; scale: 0.3; opacity: 0; }
+:root[data-theme="light"] .theme-toggle .sun { rotate: 0deg; scale: 1; opacity: 1; }
+
+/* Circle reveal from the toggle (see ThemeToggle): the new theme paints over the old one. */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+/* Scoped UI view transitions (see transition.ts): keep ambient wood live and non-transitioned controls interactive. */
+:root[data-vt="ui"] { view-transition-name: none; }
+:root[data-vt="ui"] .door { view-transition-name: door; --shadow-ambient: 0 0 transparent; }
+/* Zero the timing, never the name: `animation: none` restarts every entrance once data-vt clears. */
+:root[data-vt="ui"] :is(.door, .door > *, .step-enter, .stage > .door > .card-body) { animation-duration: 0s; animation-delay: 0s; }
+:root[data-vt="ui"] [style*="--vt"] { view-transition-name: var(--vt); view-transition-class: list-row; }
+::view-transition { pointer-events: none; }
+/* The card drops its shadow while snapshotted (above); the morphing group, inheriting from :root, carries it instead. */
+::view-transition-group(door) {
+    animation-duration: 280ms;
+    animation-timing-function: var(--ease-out-expo);
+    border-radius: var(--r-card);
     corner-shape: var(--corner);
+    box-shadow: var(--shadow-ambient);
 }
+::view-transition-image-pair(door) { overflow: clip; border-radius: inherit; corner-shape: inherit; }
+::view-transition-old(door), ::view-transition-new(door) { height: 100%; object-fit: none; object-position: top; }
+::view-transition-group(.list-row) { animation-duration: 260ms; animation-timing-function: var(--ease-out-expo); }
+::view-transition-new(.list-row):only-child { animation: vt-row-in 220ms var(--ease-out-expo); }
+::view-transition-old(.list-row):only-child { animation: vt-row-out 160ms ease-out; }
+@keyframes vt-row-in {
+    from { opacity: 0; translate: 0 8px; }
+}
+@keyframes vt-row-out {
+    to { opacity: 0; scale: 0.97; }
+}
+
+/* What's new: one rail down the left, a dot per release. */
+.releases { gap: 28px; margin: 0; padding: 0 0 0 28px; list-style: none; }
+.release { position: relative; gap: 12px; color: var(--ink-soft); line-height: 1.65; text-wrap: pretty; }
+.release::before { content: ""; position: absolute; inset-block: 10px -18px; inset-inline-start: -23px; width: 1px; background: var(--hairline); }
+.release:last-child::before { display: none; }
+.release::after {
+    content: "";
+    position: absolute;
+    top: 7px;
+    inset-inline-start: -27px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--ink-muted);
+}
+.release:first-child::after { background: var(--hearth); }
+.release h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0; font: 580 var(--t-body)/1.3 var(--font-display); color: var(--ink-primary); }
+.release time { font: 500 var(--t-fine)/1.5 var(--font-sans); color: var(--ink-muted); }
+.release-group { gap: 6px; }
+.release-kind { color: var(--ink-muted); }
+
+/* About: chips, labelled cards, link tiles. */
+.about { gap: 28px; }
+.page-head + .about { margin-top: -20px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips .page-meta { margin: 0; }
+.about-block { gap: 12px; }
+.about-label { margin: 0; padding-inline: 4px; color: var(--ink-soft); }
+.about-card { padding: 20px 24px; }
+.about-note { gap: 6px; padding-block: 16px; border-top: 1px solid var(--hairline); color: var(--ink-soft); line-height: 1.65; text-wrap: pretty; }
+.about-note h3 { margin: 0; font: 580 var(--t-body)/1.3 var(--font-display); color: var(--ink-primary); }
+.about-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.tile {
+    align-items: center;
+    gap: 10px;
+    padding: 18px 8px;
+    font: 520 var(--t-label)/1.2 var(--font-display);
+    color: var(--ink-primary);
+    text-decoration: none;
+    transition: background-color 120ms ease-out, box-shadow 120ms ease-out;
+}
+.tile svg { color: var(--ink-soft); }
+
+/* ---------- Responsive, hover, and preferences ---------- */
 @media (hover: hover) {
-    .rows > .item.danger:hover {
+    .btn:not(:disabled, .lit, .quiet):hover {
         background: var(--hover-fill);
+        box-shadow: inset 0 1px 0 var(--control-catch), inset 0 0 0 1px var(--hover-ring), 0 10px 22px -10px var(--shadow-control), 0 6px 18px -12px color-mix(in oklab, var(--accent-ink) 40%, transparent);
     }
+    .btn.lit:not(:disabled):hover {
+        filter: brightness(1.05) saturate(1.03);
+        translate: 0 -0.5px;
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), inset 0 -1px 0 rgb(0 0 0 / 0.16), 0 14px 26px -12px color-mix(in oklab, var(--tone) 65%, transparent);
+    }
+    .btn.quiet:not(:disabled):hover { background: var(--hover-fill); color: var(--ink-primary); }
+    .btn.provider:not(:disabled):hover { background: transparent; }
+    .btn:not(:disabled):hover :is(.icon-google, .icon-github) { color: color-mix(in oklch, var(--accent-ink) 82%, var(--brand)); }
+    .item:hover, .tile:hover { background: var(--hover-fill); box-shadow: var(--shadow-item), inset 0 0 0 1px var(--hover-ring); }
+    .item > .btn.quiet:not(:disabled):hover { box-shadow: inset 0 0 0 1px var(--hover-ring); }
+    .rows > .item.danger:hover { background: var(--hover-fill); }
+    .item .btn.quiet:not(:disabled):hover,
+    .rows > .item.leave:not(:disabled):hover b,
+    .side-foot .rail-link:not(:disabled):hover { color: var(--accent-ink); }
 }
-.chev .icon {
-    rotate: -90deg;
-    color: var(--ink-muted);
-}
+
 /* The mist fades the side bar out to the right, so the selected row fades with it instead of ending in a hard edge. */
 @media (min-width: 768px) {
-    .side .rail-link[aria-current="page"],
-    .side .rail-link:hover {
+    .side .rail-link[aria-current="page"], .side .rail-link:hover {
         width: calc(100% + 12px);
         border-start-end-radius: 0;
         border-end-end-radius: 0;
         background: var(--hover-fill);
     }
     @supports (position-anchor: --side-active) {
-        .side .rail-link[aria-current="page"] {
-            width: 100%;
-            background: transparent;
-        }
-        .side::before {
-            inset-inline-end: calc(anchor(self-end) - 12px);
-            border-start-end-radius: 0;
-            border-end-end-radius: 0;
-        }
+        .side .rail-link[aria-current="page"] { width: 100%; background: transparent; }
+        .side::before { inset-inline-end: calc(anchor(self-end) - 12px); border-start-end-radius: 0; border-end-end-radius: 0; }
     }
     /* Centred on the bar's solid part (its mask is opaque to 82%), not the faded tail, so the dot reads as centred. */
-    .side-group + .side-group::before {
-        inset-inline: -12px auto;
-        width: calc(0.82 * (100% + 24px));
-    }
-    .phone-only {
-        display: none !important;
-        anchor-name: none !important;
-    }
+    .side-group + .side-group::before { inset-inline: -12px auto; width: calc(0.82 * (100% + 24px)); }
+    .phone-only { display: none !important; anchor-name: none !important; }
     :root[data-theme="light"] .side {
-        background: linear-gradient(
-            90deg,
-            color-mix(in oklab, var(--ground-void) 88%, transparent),
-            color-mix(in oklab, var(--ground-void) 72%, transparent) 72%,
-            transparent
-        );
+        background: linear-gradient(90deg, color-mix(in oklab, var(--ground-void) 88%, transparent), color-mix(in oklab, var(--ground-void) 72%, transparent) 72%, transparent);
         -webkit-backdrop-filter: blur(24px) saturate(0.8);
         backdrop-filter: blur(24px) saturate(0.8);
     }
 }
-/* Account arrival and settled transitions: layer entrances stay off while slow loops stay. */
-:where(:root[data-wood="settled"] .wood)
-    :is(.sky, .stars, .ridge, .midwood, .floor, .trunk-l, .trunk-r, .canopy) {
-    animation: none;
-}
-:where(:root[data-wood="settled"]) .wood::after {
-    animation: none;
-}
-:where(:root[data-wood="settled"] .wood) .fog-far {
-    animation: drift 140s linear infinite alternate;
-}
-:where(:root[data-wood="settled"] .wood) .fog-mid {
-    animation: drift 100s linear -30s infinite alternate-reverse;
-}
-:where(:root[data-wood="settled"] .wood) .fog-near {
-    animation: drift 70s linear -10s infinite alternate;
-}
+
 @media (max-width: 767px) {
-    .shell {
-        display: block;
-        height: auto;
-    }
+    .door, .card-body { padding: 24px; }
+    .shell { display: block; height: auto; }
     .side {
         position: fixed;
-        top: auto;
-        bottom: max(12px, env(safe-area-inset-bottom));
-        left: 50%;
+        inset: auto auto max(12px, env(safe-area-inset-bottom)) 50%;
         translate: -50% 0;
         z-index: 3;
         flex-direction: row;
@@ -2441,42 +1440,17 @@ a:hover {
         border-radius: 999px;
         corner-shape: round;
         mask-image: none;
-        background:
-            radial-gradient(120% 90% at 50% -10%, var(--glass-glow), transparent 62%),
-            var(--glass-fill);
+        background: radial-gradient(120% 90% at 50% -10%, var(--glass-glow), transparent 62%), var(--glass-fill);
         -webkit-backdrop-filter: blur(20px) saturate(var(--glass-sat, 1.6));
         backdrop-filter: blur(20px) saturate(var(--glass-sat, 1.6));
-        box-shadow:
-            inset 0 1px 0 var(--lens-top),
-            inset 0 0 0 1px var(--glass-edge-line),
-            var(--shadow-ambient);
+        box-shadow: inset 0 1px 0 var(--lens-top), inset 0 0 0 1px var(--glass-edge-line), var(--shadow-ambient);
         animation: none;
     }
-    .side-head {
-        display: none;
-    }
-    .side-nav,
-    .side-group {
-        flex-direction: row;
-        gap: 2px;
-    }
-    .side-label,
-    .side-head span {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-    }
-    .side-group + .side-group {
-        padding-top: 0;
-    }
-    .side-group + .side-group::before {
-        display: none;
-    }
-    .side-foot {
-        margin: 0;
-    }
+    .side-head, .side-group + .side-group::before, .side .rail-link .long,
+    .side-group:has(> [href="/help"]), .side-foot { display: none; }
+    .side-nav, .side-group { flex-direction: row; gap: 2px; }
+    .side-label, .side-head span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .side-group + .side-group { padding-top: 0; }
     .side .rail-link {
         flex-direction: column;
         justify-content: center;
@@ -2487,352 +1461,38 @@ a:hover {
         border-radius: 18px;
         font: 520 var(--t-fine)/1 var(--font-display);
     }
-    .side .rail-link .long {
-        display: none;
-    }
-    .side .rail-link .short {
-        display: inline;
-    }
-    .side .rail-link[aria-current="page"],
-    .side .rail-link:hover {
-        background: var(--hover-fill);
-    }
+    .side .rail-link .short { display: inline; }
+    .side .rail-link[aria-current="page"], .side .rail-link:hover { background: var(--hover-fill); }
     @supports (position-anchor: --side-active) {
-        .side .rail-link[aria-current="page"] {
-            background: transparent;
-        }
-        .side::before {
-            border-radius: 18px;
-        }
+        .side .rail-link[aria-current="page"] { background: transparent; }
+        .side::before { border-radius: 18px; }
     }
-    .stage {
-        padding: 16px 16px 96px;
-    }
-    .stage > .door {
-        width: 100%;
-        margin-inline-start: 0;
-        max-height: none;
-    }
-    .card-body {
-        padding: 24px;
-    }
-    .side-group:has(> [href="/help"]),
-    .side-foot {
-        display: none;
-    }
-    .side-group:has(> [href="/help"]) .rail-link,
-    .side-foot .rail-link {
-        anchor-name: none;
-    }
-}
-@media (prefers-reduced-motion: reduce) {
-    .side {
-        animation: none;
-    }
-}
-
-/* ---------- Theme toggle ---------- */
-.theme-toggle {
-    position: fixed;
-    top: 16px;
-    right: 16px;
-    z-index: 5;
-    width: 44px;
-    min-height: 44px;
-    padding: 0;
-    border-radius: 50%;
-    animation: rise 300ms var(--ease-out-expo) 240ms backwards;
-}
-
-.theme-toggle .icon {
-    position: absolute;
-    inset: 0;
-    margin: auto;
-    transition:
-        rotate 420ms var(--ease-out-expo),
-        scale 320ms var(--ease-out-expo),
-        opacity 160ms ease-out,
-        color 120ms ease-out;
-}
-
-.theme-toggle .sun,
-:root[data-theme="light"] .theme-toggle .moon {
-    rotate: -80deg;
-    scale: 0.3;
-    opacity: 0;
-}
-
-:root[data-theme="light"] .theme-toggle .sun {
-    rotate: 0deg;
-    scale: 1;
-    opacity: 1;
-}
-
-/* Circle reveal from the toggle (see ThemeToggle): the new theme paints over the old one. */
-::view-transition-old(root),
-::view-transition-new(root) {
-    animation: none;
-    mix-blend-mode: normal;
-}
-
-/* Scoped UI view transitions (see transition.ts): keep ambient wood live and non-transitioned controls interactive. */
-:root[data-vt="ui"] {
-    view-transition-name: none;
-}
-:root[data-vt="ui"] .door {
-    view-transition-name: door;
-    --shadow-ambient: 0 0 transparent;
-}
-/* Zero the timing, never the name: `animation: none` restarts every entrance once data-vt clears. */
-:root[data-vt="ui"] .door,
-:root[data-vt="ui"] .door > *,
-:root[data-vt="ui"] .step-enter,
-:root[data-vt="ui"] .stage > .door > .card-body {
-    animation-duration: 0s;
-    animation-delay: 0s;
-}
-:root[data-vt="ui"] [style*="--vt"] {
-    view-transition-name: var(--vt);
-    view-transition-class: list-row;
-}
-::view-transition {
-    pointer-events: none;
-}
-/* The card drops its shadow while snapshotted (above); the morphing group, inheriting from :root, carries it instead. */
-::view-transition-group(door) {
-    animation-duration: 280ms;
-    animation-timing-function: var(--ease-out-expo);
-    border-radius: var(--r-card);
-    corner-shape: var(--corner);
-    box-shadow: var(--shadow-ambient);
-}
-::view-transition-image-pair(door) {
-    overflow: clip;
-    border-radius: inherit;
-    corner-shape: inherit;
-}
-::view-transition-old(door),
-::view-transition-new(door) {
-    height: 100%;
-    object-fit: none;
-    object-position: top;
-}
-::view-transition-group(.list-row) {
-    animation-duration: 260ms;
-    animation-timing-function: var(--ease-out-expo);
-}
-::view-transition-new(.list-row):only-child {
-    animation: vt-row-in 220ms var(--ease-out-expo);
-}
-::view-transition-old(.list-row):only-child {
-    animation: vt-row-out 160ms ease-out;
-}
-@keyframes vt-row-in {
-    from {
-        opacity: 0;
-        translate: 0 8px;
-    }
-}
-@keyframes vt-row-out {
-    to {
-        opacity: 0;
-        scale: 0.97;
-    }
+    .stage { padding: 16px 16px 96px; }
+    .stage > .door { width: 100%; margin-inline-start: 0; max-height: none; }
+    .side-group:has(> [href="/help"]) .rail-link, .side-foot .rail-link { anchor-name: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .theme-toggle .icon {
-        transition: none;
+    *, *::before, *::after {
+        animation-duration: 1ms !important;
+        animation-delay: 0ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 1ms !important;
     }
-    ::view-transition-group(*),
-    ::view-transition-old(*),
-    ::view-transition-new(*) {
-        animation: none !important;
-    }
+    .firefly, .snowfall { display: none; }
+    .wood :is(.sky, .stars, .ridge, .midwood, .floor, .trunk-l, .trunk-r, .canopy, .props > svg),
+    .wood::after, .wood .fog { animation-play-state: running; }
+    .overlay, .dialog, .menu, .tip, .side { animation: none; }
+    .rail, .theme-toggle .icon { transition: none; }
+    ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
 
-.hl {
-    color: var(--ink-primary);
-    text-decoration: underline;
-    text-underline-offset: 3px;
+@media (prefers-reduced-transparency: reduce) {
+    :root { --glass-fill: var(--ground-base); --frost: transparent; }
+    .door { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 
-.ok {
-    color: var(--ok);
-}
-
-@media (hover: hover) {
-    .item .btn.quiet:not(:disabled):hover,
-    .rows > .item.leave:not(:disabled):hover b,
-    .side-foot .rail-link:not(:disabled):hover {
-        color: var(--accent-ink);
-    }
-}
-
-/* What's new: one rail down the left, a dot per release. */
-.releases {
-    display: flex;
-    flex-direction: column;
-    gap: 28px;
-    margin: 0;
-    padding: 0 0 0 28px;
-    list-style: none;
-}
-.release {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    color: var(--ink-soft);
-    line-height: 1.65;
-    text-wrap: pretty;
-}
-.release::before {
-    content: "";
-    position: absolute;
-    inset-block: 10px calc(-28px + 10px);
-    inset-inline-start: -23px;
-    width: 1px;
-    background: var(--hairline);
-}
-.release:last-child::before {
-    display: none;
-}
-.release::after {
-    content: "";
-    position: absolute;
-    top: 7px;
-    inset-inline-start: -27px;
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: var(--ink-muted);
-}
-.release:first-child::after {
-    background: var(--hearth);
-}
-.release h3 {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 4px 12px;
-    margin: 0;
-    font: 580 var(--t-body)/1.3 var(--font-display);
-    color: var(--ink-primary);
-}
-.release time {
-    font: 500 var(--t-fine)/1.5 var(--font-sans);
-    color: var(--ink-muted);
-}
-.release-group {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-.release-kind {
-    font: 600 var(--t-fine)/1.2 var(--font-sans);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--ink-muted);
-}
-.release-group > ul {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-/* About: chips, labelled cards, link tiles. */
-.about {
-    display: flex;
-    flex-direction: column;
-    gap: 28px;
-}
-.page-head + .about {
-    margin-top: -20px;
-}
-.chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-.chips .page-meta {
-    margin: 0;
-}
-.about-block {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
-.about-label {
-    margin: 0;
-    padding-inline: 4px;
-    font: 600 var(--t-fine)/1.2 var(--font-sans);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--ink-soft);
-}
-.about-card {
-    display: flex;
-    flex-direction: column;
-    padding: 20px 24px;
-    border-radius: var(--r-item);
-    corner-shape: var(--corner);
-    background: var(--item-fill);
-    box-shadow: var(--shadow-item);
-}
-.about-note {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding-block: 16px;
-    border-top: 1px solid var(--hairline);
-    color: var(--ink-soft);
-    line-height: 1.65;
-    text-wrap: pretty;
-}
-.about-note:first-child {
-    padding-top: 0;
-    border-top: 0;
-}
-.about-note:last-child {
-    padding-bottom: 0;
-}
-.about-note h3 {
-    margin: 0;
-    font: 580 var(--t-body)/1.3 var(--font-display);
-    color: var(--ink-primary);
-}
-.about-tiles {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 12px;
-}
-.tile {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
-    padding: 18px 8px;
-    border-radius: var(--r-item);
-    corner-shape: var(--corner);
-    background: var(--item-fill);
-    box-shadow: var(--shadow-item);
-    font: 520 var(--t-label)/1.2 var(--font-display);
-    color: var(--ink-primary);
-    text-decoration: none;
-    transition: background-color 120ms ease-out, box-shadow 120ms ease-out;
-}
-.tile svg {
-    color: var(--ink-soft);
-}
-@media (hover: hover) {
-    .tile:hover {
-        background: var(--hover-fill);
-        box-shadow:
-            var(--shadow-item),
-            inset 0 0 0 1px var(--hover-ring);
-    }
+@media (forced-colors: active) {
+    .wood { display: none; }
+    .side::before { background: SelectedItem; border: 1px solid Highlight; }
 }
