@@ -1,6 +1,6 @@
 # src/ — Mistwood front-door UI and wood scene
 
-Preact 11 UI for `accounts.mistwood.link` in plain CSS (`src/app.css`), bundled Outfit/Sora fonts, `preact-iso`, and `@neon/auth`.
+Front-door UI for `accounts.mistwood.link`, styled in `src/app.css`.
 Owns `/sign-in`, `/allow`, account views, primitives (`src/ui/primitives/`), shared UI (`src/ui/`), and the wood scene (`src/wood.ts`).
 Never holds secrets, queries Postgres, loads third-party assets, or uses state/CSS libraries. Tests mirror `src/` under `tests/unit/` and `tests/integration/`.
 

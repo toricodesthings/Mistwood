@@ -1,6 +1,6 @@
 # Mistwood — repo rules for agents
 
-Shared account for the app family (Cadence, Wisp, Mixlog, …) at `accounts.mistwood.link` — Preact UI (`src/`) behind a Cloudflare Worker (`worker/`), backed by Neon Managed Better Auth. `developer-docs/MANIFESTO.md` holds binding golden rules; read it before breaking or user-visible changes, and stop to name the rule if a request conflicts.
+Shared account for the app family (Cadence, Wisp, Mixlog, …) at `accounts.mistwood.link`: a Preact UI (`src/`) behind a Cloudflare Worker (`worker/`), backed by Neon Managed Better Auth. `developer-docs/MANIFESTO.md` holds binding golden rules; read it before breaking or user-visible changes, and stop to name the rule if a request conflicts.
 
 ## Where to go
 
@@ -14,7 +14,7 @@ Shared account for the app family (Cadence, Wisp, Mixlog, …) at `accounts.mist
 
 - Family app = `MistwoodApp` / `APPS` (`src/apps.ts`), `ConnectedApp` (_Avoid_: client, tenant, third-party app). Reserve `clientId` for Neon OAuth IDs.
 - Mistwood account = `SessionUser` / `user.id` / `sub` (_Avoid_: customer, member, tenant). Lives in Neon `neon_auth.user`.
-- Profile picture = `profilePicture` (`worker/db/schema.ts`), `user.image` (_Avoid_: avatar in copy, Worker, DB; `src/avatar.ts` still uses `avatar`).
+- Profile picture = `profilePicture` (`worker/db/schema.ts`), `user.image` (_Avoid_: avatar in copy, Worker, DB).
 - Sign in = `/sign-in`, `SignIn` (`src/views/SignIn.tsx`), `continueSignIn` (`worker/auth-proxy.ts`) (_Avoid_: login, signup, register).
 - Ways to sign in = `PROVIDERS` (`google`, `github`), `linkSocial` / `unlinkAccount`, `emailOtp` (_Avoid_: identity provider, social login).
 - Allow = `/allow`, `Allow` (`src/views/Allow.tsx`), `oauth2.consent` (_Avoid_: authorize, grant, permission, or "consent" in copy).
@@ -25,7 +25,7 @@ Shared account for the app family (Cadence, Wisp, Mixlog, …) at `accounts.mist
 
 ## Principles
 
-- **Zero-latency sign-in:** no extra redirects, round trips, or waterfalls; keep `/sign-in` and `/allow` outside `preact-iso` (manifesto §4).
+- **Zero-latency sign-in:** no extra redirects, round trips, or waterfalls (manifesto §4).
 - **No app data:** identity lives in Neon `mistwood` (`neon_auth` is Neon's); our only table holds profile pictures, and an app's copy never writes back (manifesto §1–2).
 - **First-party assets only:** bundle Outfit and Sora via `@fontsource-variable`; never load third-party fonts or scripts.
 
