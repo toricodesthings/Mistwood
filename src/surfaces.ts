@@ -95,32 +95,23 @@ export interface Ground {
 const DABS = 4;
 const depth = (t: number) => ({ y: FAR + (NEAR - FAR) * t, s: 0.35 + 1.75 * t });
 const soft = (id: string, colour: string, op: number) =>
-    `<radialGradient id="${id}"><stop offset="0" style="stop-color:${colour}" stop-opacity="${op}"/><stop offset=".5" style="stop-color:${colour}" stop-opacity="${f(op * 0.7 * 10) / 10}"/><stop offset="1" style="stop-color:${colour}" stop-opacity="0"/></radialGradient>`;
+    `<radialGradient id="${id}"><stop offset="0" style="stop-color:${colour}" stop-opacity="${op}"/><stop offset=".55" style="stop-color:${colour}" stop-opacity="${f(op * 0.7 * 10) / 10}"/><stop offset="1" style="stop-color:${colour}" stop-opacity="0"/></radialGradient>`;
 
 export const groundDefs = (r: Rand): string =>
-    soft("mossDab", "color-mix(in oklab, var(--moss), var(--grass-lit) 14%)", 0.8) +
-    soft("snowDab", "var(--snow)", 0.62) +
-    soft("earthDab", "var(--path)", 0.7) +
-    soft("litterDab", "color-mix(in oklab, var(--bark), var(--path) 45%)", 0.6) +
-    times(DABS, () => {
-        const blob = (x: number, y: number, size: number, n: number) => {
-            const worn = noise(r, n);
-            return closed(
-                times(n, (k): Point => {
-                    const a = (k / n) * Math.PI * 2;
-                    const reach = size * (0.8 + worn(k) * 0.24);
-                    return [step(x + Math.cos(a) * 100 * reach, 2), step(y + Math.sin(a) * 24 * reach, 2)];
-                }),
-            );
-        };
-        // Smaller daubs round the rim, where the brush ran dry.
-        return times(3, (k) => {
-            const a = k * 2.1 + r();
-            return blob(Math.cos(a) * 74, Math.sin(a) * 18, 0.26 + r() * 0.14, 5);
-        }).reduce((all, d) => all + d, blob(0, 0, 0.92, 12));
-    })
-        .map((d, i) => `<symbol id="dab${i}" overflow="visible"><path d="${d}"/></symbol>`)
-        .join("") +
+    soft("mossDab", "color-mix(in oklab, var(--moss), var(--grass-lit) 14%)", 0.6) +
+    soft("snowDab", "var(--snow)", 0.44) +
+    soft("earthDab", "var(--path)", 0.52) +
+    soft("litterDab", "color-mix(in oklab, var(--bark), var(--path) 45%)", 0.46) +
+    // Overlapping daubs, each soft to its own edge, so a patch is irregular and never has an outline.
+    times(DABS, (i) => {
+        const daub = (x: number, y: number, rx: number) =>
+            `<ellipse cx="${step(x, 2)}" cy="${step(y, 1)}" rx="${step(rx, 2)}" ry="${step(rx * 0.23, 1)}"/>`;
+        const rim = times(4, (k) => {
+            const a = k * 1.57 + r();
+            return daub(Math.cos(a) * 58, Math.sin(a) * 11, 34 + r() * 26);
+        }).join("");
+        return `<symbol id="dab${i}" overflow="visible">${daub(0, 0, 78)}${rim}</symbol>`;
+    }).join("") +
     `<symbol id="litter" overflow="visible"><path d="${times(8, () => {
         const [x, y, a] = [(r() - 0.5) * 150, (r() - 0.5) * 32, r() * 3];
         const tip: Point = [x + Math.cos(a) * 11, y + Math.sin(a) * 4.6];
