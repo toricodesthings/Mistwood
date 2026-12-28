@@ -22,6 +22,7 @@ const spot = (path: Path, t: number) => ({ ...lane(path, t), y: 672 + 328 * t, s
 const CROWN = 84;
 interface Elder {
     crown: string;
+    limb: string;
     trunk: string;
     top: Point;
 }
@@ -34,13 +35,15 @@ function elder(n: number, r: Rand, lean: number): Elder {
     // The root reaches up inside the leaning limb, and winds the same way, so the two fill as one trunk.
     const cx = h * 0.1 * Math.tan(tilt);
     const root = `M${f(cx + w * 0.9)} ${-h * 0.2}Q${w * 1.05} ${-h * 0.05} ${w * 1.8} 2L${-w * 1.8} 2Q${-w * 1.15} ${-h * 0.05} ${f(cx - w * 0.9)} ${-h * 0.2}Z`;
+    const limb = root + d;
     return {
+        limb,
         crown: foliage(
             { id: `cr${n}`, at: [0, 0], r: CROWN, tips: seats.map(([x, y]) => [x - top[0], y - top[1]]) },
             r,
             1,
         ),
-        trunk: `<ellipse cy="1" rx="34" ry="4" fill="url(#contactAO)"/><g fill="url(#bough)"><path id="limb${n}" d="${root}${d}"/></g>${farBark(tilt, w)}`,
+        trunk: `<ellipse cy="1" rx="34" ry="4" fill="url(#contactAO)"/><g fill="url(#bough)"><path id="limb${n}" d="${limb}"/></g>${farBark(tilt, w)}`,
         top,
     };
 }
@@ -251,8 +254,7 @@ const bank: Plant[] = [
     ["fern", 400, 992, 2],
 ];
 
-function symbolsFor(r: Rand, leans: [number, number]): string {
-    const trees = leans.map((lean, n) => elder(n, r, lean));
+function symbolsFor(trees: Elder[]): string {
     const bodies: Record<string, string> = {
         fern: ferns(),
         bush: contact(28, -6) + crown(0, 0, -20, 0.58, 0.44),
@@ -296,8 +298,9 @@ export interface Undergrowth {
 
 export function undergrowth(path: Path): Undergrowth {
     const r = rng(127);
+    const trees = [0.05, -0.1].map((lean, n) => elder(n, r, lean));
     return {
-        defs: symbolsFor(r, [0.05, -0.1]),
+        defs: symbolsFor(trees),
         mid: backed(
             use("elder0", ELDERS[0], 672, 1.8, 1.8) +
                 use("elder1", ELDERS[1], 676, 1.6, 1.6) +
@@ -350,9 +353,19 @@ export function undergrowth(path: Path): Undergrowth {
         ),
         mirror:
             `<path d="${[1180, 1206, 1236, 1258, 1300, 1322, 1348].map((x, i) => leaf(x, 838 + (i % 3) * 5, i * 1.3, 12)).join("")}" fill="var(--path)"/>` +
-            stamp(`<path d="${HARE}" ${STONE}/>`, 1262, 768, -0.95, -0.62) +
-            stamp(`<path d="${HARE}" ${STONE}/>`, 1316, 770, -0.7, -0.46) +
-            `<ellipse cx="1130" cy="796" rx="11" ry="15" fill="url(#hearthGlow)"/>`,
+            stamp(`<g fill="var(--bark)"><path d="${trees[0].limb}"/></g>`, ELDERS[2], 690, 1.7, -1.7) +
+            stamp(`<g fill="var(--bark)"><path d="${trees[1].limb}"/></g>`, ELDERS[3], 690, -2.1, -2.1) +
+            stamp(`<path d="${HARE}" ${STONE}/>`, 1262, 768, -0.95, -0.95) +
+            stamp(`<path d="${HARE}" ${STONE}/>`, 1316, 772, -0.7, -0.7) +
+            `<ellipse cx="1130" cy="784" rx="14" ry="18" fill="url(#hearthGlow)"/>` +
+            // Each lily that stands behind the water lets its light down into it.
+            bank
+                .filter(([id, x, y]) => id === "lily" && x > 1100 && y < 770)
+                .map(
+                    ([, x, y, s]) =>
+                        `<ellipse cx="${x}" cy="${f(y + 27 * s)}" rx="${f(9 * s)}" ry="${f(26 * s)}" fill="url(#bloomGlow)"/>`,
+                )
+                .join(""),
         left: backed(cushions(r, 152, 620, 320, 14) + ivy(r, 106, 120, 500, 90), [30, 440, 170, 560]),
         right: backed(cushions(r, 1470, 580, 260, 11) + ivy(r, 1506, 120, 500, 90), [1430, 430, 160, 570]),
         hangLeft: [put(hung(74), 322, 196, 1.5), put(hung(50), 226, 494, 1.3)],

@@ -370,7 +370,7 @@ export function paint(c: Composition): string {
             "mid",
             shapes.mid.map((body) => foot + body),
         );
-    const grove: { body: string; x: number; w: number; h: number }[] = [];
+    const grove: { body: string; x: number; y: number; w: number; h: number }[] = [];
     const deal = Object.fromEntries(Object.entries(COUNT).map(([kind, count]) => [kind, dealer(rs, count)])) as Record<
         Kind,
         (seam?: boolean) => number
@@ -381,7 +381,7 @@ export function paint(c: Composition): string {
     };
     const pine = (kind: Kind, x: number, base: number, h: number, w: number, r: () => number, fill = "") => {
         const n = pick(kind, r, x < 0 && x > -SEAM);
-        if (kind === "mid") grove.push({ body: shapes.mid[n], x, w, h });
+        if (kind === "mid") grove.push({ body: shapes.mid[n], x, y: base, w, h });
         return use(kind + n, x, base, (face(x) * w) / 100, h / 100, fill);
     };
     const p = c.path ?? { to: 0.5, from: 0.5 };
@@ -396,14 +396,13 @@ export function paint(c: Composition): string {
         <linearGradient id="shaft" gradientUnits="userSpaceOnUse" x1="0" y1="${moon.y}" x2="0" y2="${H - 115}"><stop offset="0" stop-color="var(--moonlight)" stop-opacity="0"/><stop offset=".3" stop-color="var(--moonlight)" stop-opacity=".1"/><stop offset=".7" stop-color="var(--moonlight)" stop-opacity=".13"/><stop offset="1" stop-color="var(--moonlight)" stop-opacity=".04"/></linearGradient>
         <radialGradient id="hearthSoft"><stop offset="0" stop-color="var(--hearth)" stop-opacity=".32"/><stop offset=".3" stop-color="var(--hearth)" stop-opacity=".14"/><stop offset=".65" stop-color="var(--hearth)" stop-opacity=".04"/><stop offset="1" stop-color="var(--hearth)" stop-opacity="0"/></radialGradient>
         <linearGradient id="spill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--hearth)" stop-opacity=".7"/><stop offset="1" stop-color="var(--hearth)" stop-opacity="0"/></linearGradient>
-        <linearGradient id="waterF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in oklab, var(--sky-low), var(--moonlight) 22%)"/><stop offset=".45" stop-color="var(--sky-mid)"/><stop offset="1" style="stop-color:color-mix(in oklab, var(--mid), var(--near) 45%)"/></linearGradient>
+        <linearGradient id="waterF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in oklab, var(--sky-low), var(--moonlight) 22%)"/><stop offset=".5" style="stop-color:color-mix(in oklab, var(--sky-low), var(--sky-mid) 40%)"/><stop offset="1" style="stop-color:color-mix(in oklab, var(--sky-top), var(--near) 20%)"/></linearGradient>
         ${["L", "R"].map((s) => `<linearGradient id="cyl${s}" x1="${s === "L" ? 0 : 1}" x2="${s === "L" ? 1 : 0}"><stop offset="0" style="stop-color:color-mix(in oklab, var(--bark), var(--near) 60%)"/><stop offset=".3" style="stop-color:color-mix(in oklab, var(--bark), var(--near) 22%)"/><stop offset=".55" stop-color="var(--bark)"/><stop offset=".72" style="stop-color:color-mix(in oklab, var(--bark), var(--near) 30%)"/><stop offset=".86" style="stop-color:color-mix(in oklab, var(--bark), var(--bark-rim) 22%)"/><stop offset=".95" style="stop-color:color-mix(in oklab, var(--bark), var(--bark-rim) 52%)"/><stop offset="1" style="stop-color:color-mix(in oklab, var(--bark), var(--near) 30%)"/></linearGradient>`).join("")}
         ${["", "L"].map((s) => `<linearGradient id="rim${s}" x1="${s ? 1 : 0}" x2="${s ? 0 : 1}"><stop offset=".2" stop-color="var(--rim)" stop-opacity="0"/><stop offset=".8" stop-color="var(--rim)"/></linearGradient>`).join("")}
         <linearGradient id="cast" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--shadow-scene)" stop-opacity="0"/><stop offset=".04" stop-color="var(--shadow-scene)" stop-opacity=".5"/><stop offset=".4" stop-color="var(--shadow-scene)" stop-opacity=".2"/><stop offset="1" stop-color="var(--shadow-scene)" stop-opacity="0"/></linearGradient>
         ${[22, -22].map((cx, i) => `<radialGradient id="warm${i}" gradientUnits="userSpaceOnUse" cx="${cx}" cy="-22" r="62"><stop offset="0" stop-color="var(--hearth)" stop-opacity=".42"/><stop offset=".45" stop-color="var(--hearth)" stop-opacity=".16"/><stop offset="1" stop-color="var(--hearth)" stop-opacity="0"/></radialGradient>`).join("")}
         <linearGradient id="eave" x1="0" y1="0" x2="0" y2="1"><stop offset=".2" stop-color="var(--shadow-scene)" stop-opacity=".56"/><stop offset="1" stop-color="var(--shadow-scene)" stop-opacity="0"/></linearGradient>
-        <filter id="feather" x="-30%" y="-5%" width="160%" height="110%"><feGaussianBlur stdDeviation="10"/></filter>
-        <filter id="ripple" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".015 .14" numOctaves="2" seed="3" result="w"/><feDisplacementMap in="SourceGraphic" in2="w" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>`;
+        <filter id="feather" x="-30%" y="-5%" width="160%" height="110%"><feGaussianBlur stdDeviation="10"/></filter>`;
     const defs =
         opticDefs +
         `
@@ -668,7 +667,6 @@ export function paint(c: Composition): string {
     if (pd) {
         const { x, y, rx } = pd;
         const ry = rx * 0.2;
-        const halfH = (px: number) => ry * Math.sqrt(Math.max(0, 1 - ((px - x) / rx) ** 2));
         const halfW = (py: number) => rx * Math.sqrt(Math.max(0, 1 - ((py - y) / ry) ** 2));
         const pts: [number, number][] = Array.from({ length: 20 }, (_, k) => {
             const a = (k / 20) * Math.PI * 2;
@@ -682,29 +680,63 @@ export function paint(c: Composition): string {
             return [x + ((p[0] + q[0]) / 2 - x) * n, y + ((p[1] + q[1]) / 2 - y) * n];
         });
         const blob = closed(bank);
-        pondDefs = `<clipPath id="pondClip"><path d="${blob}"/></clipPath>`;
-        // A reflection shows the tree without its snow, which is always after the first path.
-        const bare = (body: string) => body.slice(0, body.indexOf("/>") + 2);
-        let refl = scan(
+        const side = moon.x < x ? 1 : -1;
+        const ix = x + side * rx * 0.3;
+        const box = `filterUnits="userSpaceOnUse" x="${x - rx}" y="${y - ry * 1.1}" width="${rx * 2}" height="${ry * 2.2}"`;
+        // The ice thins to nothing at its edge, so the water fades out beneath it.
+        pondDefs = `<clipPath id="pondClip"><path d="${blob}"/></clipPath>
+            <linearGradient id="deep" x2="0" y2="1"><stop offset=".3" stop-color="var(--near)" stop-opacity="0"/><stop offset="1" style="stop-color:color-mix(in oklab, var(--sky-top), var(--near) 45%)" stop-opacity=".72"/></linearGradient>
+            <linearGradient id="iceEdge" gradientUnits="userSpaceOnUse" x1="${f(ix - side * rx * 0.12)}" x2="${f(ix + side * rx * 0.5)}" y1="${y}" y2="${y}">${[
+                [0, 0],
+                [0.35, 0.22],
+                [0.7, 0.55],
+                [1, 0.7],
+            ]
+                .map(
+                    ([at, a]) =>
+                        `<stop offset="${at}" style="stop-color:color-mix(in oklab, var(--snow), var(--sky-low) 72%)" stop-opacity="${a}"/>`,
+                )
+                .join("")}</linearGradient>
+            <filter id="ripple" ${box}><feTurbulence type="fractalNoise" baseFrequency=".015 .14" numOctaves="2" seed="3" result="w"/><feDisplacementMap in="SourceGraphic" in2="w" scale="7" xChannelSelector="R" yChannelSelector="G" result="d"/><feGaussianBlur stdDeviation=".8 .5" result="crisp"/><feGaussianBlur in="d" stdDeviation="5 1.6" result="soft"/><feFlood x="${x - rx}" y="${y + ry * 0.2}" width="${rx * 2}" height="${ry * 2}"/><feGaussianBlur stdDeviation="0 ${ry * 0.3}" result="near"/><feComposite in="crisp" in2="near" operator="out" result="far"/><feComposite in="soft" in2="near" operator="in"/><feComposite in2="far" operator="arithmetic" k2="1" k3="1"/></filter>`;
+        // Far pines once stood here; their draws are spent so everything after stays where it was.
+        scan(
             x - rx,
             x + rx,
             () => 12 + rand() * 16,
-            (px) => {
-                const by = y - halfH(px);
-                const h = 16 + rand() * 34;
-                return stamp(bare(shapes.far[pick("far", rand)]), px, by, (h * 0.4) / 100, h * -0.008);
+            () => {
+                rand();
+                pick("far", rand);
+                return "";
             },
         );
-        // The very pines that stand behind the pond, each hung from the bank below it.
-        for (const t of grove)
-            if (Math.abs(t.x - x) < rx)
-                refl += stamp(bare(t.body), t.x, y - halfH(t.x) - 6, (face(t.x) * t.w) / 100, t.h * -0.0034);
-        for (const s of saps) if (Math.abs(s.x - x) < rx && s.y < y) refl += s.tree(-0.8);
-        refl += grown?.mirror ?? "";
+        // A mirror flips each tree about its own foot, so the water shows it from as far up as the bank is near.
+        // The snow, always after the first path, is lost in the water.
+        const bare = (body: string) => body.slice(0, body.indexOf("/>") + 2);
+        const facing = (toward: -1 | 1, trees: string) =>
+            `<g fill="url(#pineMid${toward < 0 ? "L" : ""})">${trees}</g>`;
+        const mirrored = (toward: -1 | 1) =>
+            facing(
+                toward,
+                grove
+                    .filter((t) => face(t.x) === toward && Math.abs(t.x - x) < rx + t.w / 2 && t.y + t.h > y - ry)
+                    .map((t) => stamp(bare(t.body), t.x, t.y, (toward * t.w) / 100, -t.h / 100))
+                    .join("") +
+                    saps
+                        .filter((s) => face(s.x) === toward && s.y < y)
+                        .map((s) => s.tree(-1))
+                        .join(""),
+            );
+        const refl = mirrored(1) + mirrored(-1) + (grown?.mirror ?? "");
+        // Toward the viewer the sky breaks through the reflections in ever wider slivers.
+        const rp = rng((c.seed ?? 7) + 222);
+        const broken = Array.from({ length: 34 }, (_, k) => {
+            const u = ((k + rp()) / 34) ** 0.8;
+            const [cy, w, h] = [y - ry * 0.55 + u * ry * 1.45, 6 + u * 24 * (0.5 + rp()), 0.6 + u * 2.2];
+            const cx = x + (rp() * 2 - 1) * halfW(cy);
+            return `M${f(cx - w)} ${f(cy)}Q${f(cx)} ${f(cy - h)} ${f(cx + w)} ${f(cy)}Q${f(cx)} ${f(cy + h)} ${f(cx - w)} ${f(cy)}Z`;
+        }).join("");
         // In the shallows the water shows its bed, bent by the same ripples.
         const bed = `<g fill="url(#earthDab)"><ellipse cx="${x - 85}" cy="${y + 30}" rx="100" ry="15"/><ellipse cx="${x + 40}" cy="${y + 34}" rx="90" ry="14"/></g>`;
-        const side = moon.x < x ? 1 : -1;
-        const ix = x + side * rx * 0.3;
         let edge = "";
         for (let k = 0; k <= 7; k++)
             edge += `${k ? "L" : "M"}${f(ix + (rand() - 0.5) * rx * 0.14 - side * Math.sin((k / 7) * Math.PI) * rx * 0.08)} ${f(y - ry * 1.3 + (k * ry * 2.6) / 7)}`;
@@ -734,19 +766,18 @@ export function paint(c: Composition): string {
             ${o ? `<path d="${blob}" transform="translate(${x} ${y}) scale(1.05 1.22) translate(${-x} ${-y})" fill="var(--shadow-scene)" opacity=".5" filter="url(#blur6)"/>` : ""}
             <path d="${blob}" fill="url(#${o ? "waterF" : "water"})"/>
             <g clip-path="url(#pondClip)">
-                <g style="fill:color-mix(in oklab, var(--mid), var(--sky-mid) 20%)" opacity=".55" filter="url(#blur2)"><g ${o ? 'filter="url(#ripple)"' : ""}>${bed}${refl}</g></g>
+                <g opacity=".8" ${o ? 'filter="url(#ripple)"' : ""}>${bed}${refl}</g>
+                <path d="${broken}" fill="url(#waterF)" opacity=".55"/>
+                <path d="${blob}" fill="url(#deep)"/>
                 ${o ? `<path d="${blob}" transform="translate(0 ${f(ry * 0.3)})" fill="none" stroke="var(--near)" stroke-width="10" opacity=".45" filter="url(#blur6)"/>` : ""}
-                <ellipse cx="${f(mx)}" cy="${f(y)}" rx="${f(rx * 0.3)}" ry="${f(ry * 1.2)}" fill="url(#moonHalo)"/>
+                <ellipse cx="${f(mx)}" cy="${f(y)}" rx="${f(rx * 0.42)}" ry="${f(ry * 1.5)}" fill="url(#moonHalo)"/>
                 <ellipse cx="${f(mx)}" cy="${f(y)}" rx="${f(rx * 0.05)}" ry="${f(ry * 0.85)}" fill="var(--moon)" opacity=".16" filter="url(#blur6)"/>
                 <g fill="var(--snow)" opacity=".45">${flecks}</g>
                 <g class="ice">
-                <path d="${ice}" fill="url(#ice)" opacity=".45" filter="url(#blur6)"/>
-                <path d="${ice}" fill="url(#ice)" opacity=".62"/>
-                <path d="${ice}" fill="url(#snowFace)" opacity=".18"/>
+                <path d="${ice}" fill="url(#iceEdge)"/>
                 <ellipse cx="${x}" cy="${f(y + ry * 1.05)}" rx="${f(rx * 1.1)}" ry="${f(ry * 0.32)}" fill="url(#ice)" opacity=".55" filter="url(#blur2)"/>
                 <path d="${floes}" fill="url(#ice)" opacity=".6"/>
                 </g>
-                <path d="${edge}" fill="none" stroke="var(--moonlight)" stroke-width=".9" opacity=".28" filter="url(#blur2)"/>
                 <path d="${cracks}" fill="none" stroke="var(--moonlight)" stroke-width=".7" opacity=".22"/>
             </g>
             ${o ? "" : `<path d="${blob}" fill="none" stroke="var(--near)" stroke-width="3" opacity=".45" filter="url(#blur2)"/>`}`;
