@@ -167,4 +167,16 @@ describe("paint", () => {
         expect([spans("snowfall mid"), spans("snowfall near")]).toEqual([5, 2]);
         expect([spans("motes far"), spans("motes mid"), spans("motes near")]).toEqual([20, 10, 3]);
     });
+
+    it("keeps the count of elements that loop forever in budget", () => {
+        const css = readFileSync("src/app.css", "utf8");
+        const loops = [...css.matchAll(/\n\s*((?:\.[\w-]+ ?)+) \{[^}]*animation:[^;}]*infinite/g)].map((m) =>
+            [...m[1].matchAll(/\.([\w-]+)/g)].map((c) => c[1]).filter((c) => c !== "optics"),
+        );
+        expect(loops).toContainEqual(["star", "tw"]);
+        const looping = [...paint(COMPOSITION).matchAll(/ class="([^"]+)"/g)].filter((m) =>
+            loops.some((need) => need.every((c) => m[1].split(" ").includes(c))),
+        );
+        expect(looping.length).toBeLessThanOrEqual(116);
+    });
 });
