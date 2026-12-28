@@ -83,15 +83,29 @@ export function arrive(play: boolean) {
         if (walking) wood.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: "ease-out" });
         return;
     }
-    steady().then(() => start(wood));
+    start(wood);
 }
 
+// Slow enough to stand still through the hold, yet still running: Chrome then paints every pane at the walk's own scale
+// before the first step, not during it.
+const STILL = 0.0001;
+
 function start(wood: HTMLElement) {
-    setParallaxPaused(true);
     wood.dataset.walking = "";
     place(wood, accountProps(COMPOSITION));
     document.documentElement.toggleAttribute("data-home", true);
-    let animations = walk(wood);
+    const fades = wood.querySelector(".props > svg")?.getAnimations() ?? [];
+    for (const a of fades) a.pause();
+    let rate = STILL;
+    let animations: Animation[] = [];
+    const run = (elapsed: number) => {
+        animations = walk(wood);
+        for (const a of animations) {
+            a.playbackRate = rate;
+            a.currentTime = elapsed;
+        }
+        animations[0]?.finished.then(finish, () => {});
+    };
     const finish = () => {
         removeEventListener("resize", onResize);
         delete wood.dataset.walking;
@@ -101,9 +115,16 @@ function start(wood: HTMLElement) {
         const elapsed = Number(animations[0]?.currentTime ?? WALK);
         for (const a of animations) a.cancel();
         if (elapsed >= WALK) return finish();
-        animations = walk(wood);
-        for (const a of animations) a.currentTime = elapsed;
+        run(elapsed);
     };
+    run(0);
     addEventListener("resize", onResize);
-    animations[0]?.finished.then(finish, finish);
+    steady().then(() => {
+        setParallaxPaused(true);
+        rate = 1;
+        for (const a of [...animations, ...fades]) {
+            a.playbackRate = rate;
+            a.play();
+        }
+    });
 }
