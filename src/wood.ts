@@ -399,7 +399,7 @@ export function paint(c: Composition): string {
         <linearGradient id="waterF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in oklab, var(--sky-low), var(--moonlight) 22%)"/><stop offset=".45" stop-color="var(--sky-mid)"/><stop offset="1" style="stop-color:color-mix(in oklab, var(--mid), var(--near) 45%)"/></linearGradient>
         ${["L", "R"].map((s) => `<linearGradient id="cyl${s}" x1="${s === "L" ? 0 : 1}" x2="${s === "L" ? 1 : 0}"><stop offset="0" style="stop-color:color-mix(in oklab, var(--bark), var(--near) 60%)"/><stop offset=".3" style="stop-color:color-mix(in oklab, var(--bark), var(--near) 22%)"/><stop offset=".55" stop-color="var(--bark)"/><stop offset=".72" style="stop-color:color-mix(in oklab, var(--bark), var(--near) 30%)"/><stop offset=".86" style="stop-color:color-mix(in oklab, var(--bark), var(--bark-rim) 22%)"/><stop offset=".95" style="stop-color:color-mix(in oklab, var(--bark), var(--bark-rim) 52%)"/><stop offset="1" style="stop-color:color-mix(in oklab, var(--bark), var(--near) 30%)"/></linearGradient>`).join("")}
         ${["", "L"].map((s) => `<linearGradient id="rim${s}" x1="${s ? 1 : 0}" x2="${s ? 0 : 1}"><stop offset=".2" stop-color="var(--rim)" stop-opacity="0"/><stop offset=".8" stop-color="var(--rim)"/></linearGradient>`).join("")}
-        <linearGradient id="cast" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--shadow-scene)" stop-opacity=".1"/><stop offset=".07" stop-color="var(--shadow-scene)" stop-opacity=".5"/><stop offset=".4" stop-color="var(--shadow-scene)" stop-opacity=".2"/><stop offset="1" stop-color="var(--shadow-scene)" stop-opacity="0"/></linearGradient>
+        <linearGradient id="cast" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--shadow-scene)" stop-opacity="0"/><stop offset=".04" stop-color="var(--shadow-scene)" stop-opacity=".5"/><stop offset=".4" stop-color="var(--shadow-scene)" stop-opacity=".2"/><stop offset="1" stop-color="var(--shadow-scene)" stop-opacity="0"/></linearGradient>
         ${[22, -22].map((cx, i) => `<radialGradient id="warm${i}" gradientUnits="userSpaceOnUse" cx="${cx}" cy="-22" r="62"><stop offset="0" stop-color="var(--hearth)" stop-opacity=".42"/><stop offset=".45" stop-color="var(--hearth)" stop-opacity=".16"/><stop offset="1" stop-color="var(--hearth)" stop-opacity="0"/></radialGradient>`).join("")}
         <linearGradient id="eave" x1="0" y1="0" x2="0" y2="1"><stop offset=".2" stop-color="var(--shadow-scene)" stop-opacity=".56"/><stop offset="1" stop-color="var(--shadow-scene)" stop-opacity="0"/></linearGradient>
         <filter id="feather" x="-30%" y="-5%" width="160%" height="110%"><feGaussianBlur stdDeviation="10"/></filter>
@@ -804,7 +804,7 @@ export function paint(c: Composition): string {
             const ex = sx + (sx - moon.x) * 0.0027 * len;
             return `M${f(sx - half)} ${sy}L${f(sx + half)} ${sy}L${f(ex + spread)} ${f(sy + len)}L${f(ex - spread)} ${f(sy + len)}Z`;
         };
-        const foot = HORIZON + 64;
+        const foot = HORIZON + 70;
         const casters: [x: number, half: number, len: number, spread: number][] = [
             ...(c.undergrowth ? ELDERS.map((x): [number, number, number, number] => [x, 24, 190, 62]) : []),
             ...grove
@@ -816,7 +816,7 @@ export function paint(c: Composition): string {
         ];
         const cone = (k: number, reach = 1) =>
             `<path d="${casters.map(([x, half, len, spread]) => shadow(x, foot, half * Math.min(1, k), len * reach, spread * k * reach)).join("")}"/>`;
-        cast = `<g class="cast" fill="url(#cast)">${cone(0.6, 0.3)}<g filter="url(#blur6)">${cone(0.9)}${cone(1.7)}</g></g>`;
+        cast = `<g class="cast" fill="url(#cast)" filter="url(#blur6)">${cone(0.6, 0.3)}${cone(0.9)}${cone(1.7)}</g>`;
         dapple = `<g class="dapple" fill="url(#dappleSpot)">${Array.from({ length: 28 }, () => {
             const dy = HORIZON + 120 + ro() ** 0.8 * (H - HORIZON - 120);
             const dx = ro() * W;
