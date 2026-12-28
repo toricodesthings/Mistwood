@@ -21,9 +21,14 @@ export default defineConfig({
                     const entry = Object.values(bundle ?? {}).find((c) => c.type === "chunk" && c.name === "scene");
                     const src = entry?.type === "chunk" ? entry.fileName : "src/scene.ts";
                     const preloads = entry?.type === "chunk" ? entry.imports.filter((f) => !html.includes(f)) : [];
+                    // Early, so account pages don't find it late, but behind all that the sign-in form needs.
+                    const account = Object.values(bundle ?? {}).find((c) => c.type === "chunk" && c.name === "Account");
                     const tags = [
                         `<script type="module" crossorigin src="/${src}"></script>`,
                         ...preloads.map((f) => `<link rel="modulepreload" crossorigin href="/${f}">`),
+                        account
+                            ? `<link rel="modulepreload" crossorigin fetchpriority="low" href="/${account.fileName}">`
+                            : "",
                     ].join("");
                     return html
                         .replace('<script src="/theme.js"></script>', `$&${tags}`)

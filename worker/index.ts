@@ -35,14 +35,14 @@ function dispatchApi(request: Request, env: Env, url: URL): Promise<Response> | 
     return undefined;
 }
 
-// The handover page never shows the wood or any text, so it ships neither the scene nor the font preloads.
+// The handover page never shows the wood or any text, so it ships neither the scene, the font preloads nor the account area.
 async function withoutWood(page: Response): Promise<Response> {
     if (!page.ok) return page;
     const html = await page.text();
     const start = html.indexOf('<div class="wood');
     const end = html.indexOf('<div id="root">');
     const body = (start >= 0 && end > start ? html.slice(0, start) + html.slice(end) : html).replace(
-        /<link\b[^>]*\bas="font"[^>]*>/g,
+        /<link\b[^>]*\b(?:as="font"|fetchpriority="low")[^>]*>/g,
         "",
     );
     const headers = new Headers(page.headers);

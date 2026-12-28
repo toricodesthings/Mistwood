@@ -3,7 +3,6 @@ import "./app.css";
 import { auth } from "./auth";
 import { canContinue, inTransit } from "./consent";
 import { parallax } from "./parallax";
-import { openAccount } from "./views/Account";
 import { Allow } from "./views/Allow";
 import { SignIn, resume } from "./views/SignIn";
 
@@ -46,7 +45,7 @@ if (path === "/sign-in") {
         const search = params.toString();
         history.replaceState(null, "", `${location.pathname}${search ? `?${search}` : ""}${location.hash}`);
     }
-    openAccount(root, play);
+    void import("./views/Account").then(({ openAccount }) => openAccount(root, play));
 }
 
 if (matchMedia("(pointer: fine) and (prefers-reduced-motion: no-preference)").matches) parallax();

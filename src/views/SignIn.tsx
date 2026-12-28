@@ -3,7 +3,6 @@ import { useState } from "preact/hooks";
 import { appForClient } from "../apps";
 import { TOO_MANY, auth } from "../auth";
 import { canContinue } from "../consent";
-import { openAccount } from "./Account";
 import { transition } from "../transition";
 import { Button } from "../ui/primitives/Button";
 import { CodeField } from "../ui/CodeField";
@@ -25,12 +24,16 @@ export async function resume(signedIn = false) {
     }
     // No reload: a new document would flash the bare page and paint the wood again before the walk could start.
     const root = document.getElementById("root")!;
+    const account = import("./Account").catch(() => undefined);
     await root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: "ease-in", fill: "forwards" })
         .finished;
+    const page = await account;
+    // A deploy since this page loaded has replaced the file: load the new page instead.
+    if (!page) return void location.replace("/");
     render(null, root);
     root.getAnimations().forEach((a) => a.cancel());
     history.replaceState(null, "", "/");
-    openAccount(root, true);
+    page.openAccount(root, true);
     return undefined;
 }
 
