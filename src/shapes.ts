@@ -6,7 +6,7 @@ export type Point = [x: number, y: number];
 const PINE = { slim: 0.86, hem: 6, droop: 0.06, lift: 0.24 };
 const BOUGH = { spread: 0.72, levels: 3 };
 export const BOUGH_LIFT = 0.42;
-const LEAF = { size: 0.82, flat: 0.62, tooth: 8.5, point: 0.7, holes: 5 };
+const LEAF = { size: 0.82, flat: 0.62, tooth: 8.5, point: 0.7 };
 // How far wind and wear push an outline: broad on the ridge, fine on bark and stone.
 export const ROUGH = { ridge: 20, bark: 2.8, ground: 1.2 };
 
@@ -181,7 +181,7 @@ export function stamp(body: string, x: number, y: number, sx: number, sy: number
         .replace(/ (cx|cy|rx|ry)="([^"]*)"/g, (_, name: string, n) => ` ${name}="${f(by[name](Number(n)))}"`);
 }
 
-export interface Limb {
+interface Limb {
     from: Point;
     angle: number;
     len: number;
@@ -224,7 +224,8 @@ type Clump = [x: number, y: number, rx: number, ry: number];
 const inside = ([x, y, rx, ry]: Clump, [px, py]: Point, k = 1) =>
     ((px - x) / (rx * k)) ** 2 + ((py - y) / (ry * k)) ** 2 < 1;
 
-// One clump's edge as overlapping leaves: each is a scallop swept to one side, its tip drawn out by `point`.
+// One clump's edge as overlapping leaves: each is a scallop swept to one side, its tip drawn out by `point`. Now and then
+// the sky cuts in between two leaves; it always opens to the edge, because a hole inside a crown reads as an eye.
 function leafy([x, y, rx, ry]: Clump, r: Rand, tooth = LEAF.tooth): string {
     const n = Math.max(6, Math.round((Math.PI * (rx + ry)) / tooth));
     const wave = noise(r, 5);
@@ -235,22 +236,12 @@ function leafy([x, y, rx, ry]: Clump, r: Rand, tooth = LEAF.tooth): string {
     for (let i = 0; i < n; i++) {
         const a = i * step;
         const out = body(a) + (tooth / (rx + ry)) * (0.7 + r() * 0.8) * (1 + LEAF.point);
-        d += `Q${at(on(a + step * (0.5 + LEAF.point * (r() - 0.2)), out))} ${at(on(a + step, body(a + step)))}`;
+        d += `Q${at(on(a + step * (0.5 + LEAF.point * (r() - 0.2)), out))} ${at(on(a + step, body(a + step) * (i % 5 === 2 ? 0.74 : 1)))}`;
     }
     return `${d}Z`;
 }
 
-// Sky gaps are cut by winding: a hole wound the other way, once for each clump over it, brings the fill back to zero.
-function gap([x, y]: Point, size: number, times: number, r: Rand): string {
-    const pts = range(6, (i): Point => {
-        const a = -(i / 6) * Math.PI * 2;
-        const k = size * (0.6 + r() * 0.7);
-        return [x + Math.cos(a) * k, y + Math.sin(a) * k * 0.72];
-    });
-    return closed(pts).repeat(times);
-}
-
-export interface Foliage {
+interface Foliage {
     id: string;
     at: Point;
     r: number;
@@ -276,22 +267,9 @@ function gather({ at: [cx, cy], r: R, tips }: Foliage, r: Rand): Clump[] {
 export function foliage(leaves: Foliage, r: Rand, lit: number): string {
     const clumps = gather(leaves, r);
     const { id, r: R } = leaves;
-    let body = clumps.map((c) => leafy(c, r)).join("");
-    const holes: Point[] = [];
-    for (let i = 0; i < 60 && holes.length < LEAF.holes; i++) {
-        const [x, y, rx, ry] = clumps[Math.floor(r() * clumps.length)];
-        const a = r() * Math.PI * 2;
-        const p: Point = [x + Math.cos(a) * rx * 0.62, y + Math.sin(a) * ry * 0.62];
-        const over = clumps.filter((c) => inside(c, p, 1.05)).length;
-        const whole = clumps.filter((c) => inside(c, p, 0.8)).length;
-        if (over !== whole || over > 2 || holes.some((h) => Math.hypot(h[0] - p[0], h[1] - p[1]) < R * 0.3)) continue;
-        holes.push(p);
-        body += gap(p, R * 0.075, over, r);
-    }
-    const open = (c: Clump) => !holes.some((h) => inside(c, h, 1.3));
+    const body = clumps.map((c) => leafy(c, r)).join("");
     const core = clumps
         .map(([x, y, rx, ry]): Clump => [x - lit * rx * 0.2, y + ry * 0.3, rx * 0.62, ry * 0.5])
-        .filter(open)
         .map((c) => leafy(c, r, LEAF.tooth * 1.5))
         .join("");
     // Snow settles only on tops open to the sky, thickest toward the moon.
@@ -303,7 +281,7 @@ export function foliage(leaves: Foliage, r: Rand, lit: number): string {
         })
         .join("");
     return (
-        `<use href="#${id}" transform="translate(${f(lit * R * 0.035)} ${f(-R * 0.03)})" fill="var(--leaf-lit)" opacity=".46"/><path id="${id}" d="${body}" fill="var(--leaf)"/>` +
+        `<use href="#${id}" transform="translate(${f(lit * R * 0.035)} ${f(-R * 0.03)})" fill="var(--leaf-lit)" opacity=".46"/><g fill="var(--leaf)"><path id="${id}" d="${body}"/></g>` +
         `<path d="${core}" style="fill:color-mix(in oklab, var(--leaf), var(--near) 55%)" opacity=".72"/><path class="frost" d="${frost}" fill="var(--snow)" opacity=".48"/>`
     );
 }
