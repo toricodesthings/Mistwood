@@ -324,7 +324,7 @@ function cottage({ x, s = 1 }: { x: number; s?: number }, o: boolean, lit: numbe
         .join("");
     const ribs = (colour: string, op: number, dy: number) =>
         `<path d="${rib}" fill="none" stroke="var(--${colour})" stroke-opacity="${op}" stroke-width="${f(1.3 * s)}" stroke-linecap="round" transform="translate(0 ${f(dy * s)})"/>`;
-    const ripples = ribs("sky-mid", 0.1, 1) + ribs("moon", 0.16, 0);
+    const ripples = ribs("sky-mid", 0.06, 1) + ribs("moon", 0.1, 0);
     // Each window's glass is its own path, so each burns brightest at its own middle; one pane in two is a shade deeper.
     const wins = [0.1, 0.76]
         .map((u) => `<path class="window" d="${quad(u, u + 0.17, 8, 15)}" fill="url(#hearthCore)"/>`)
@@ -496,6 +496,19 @@ export function paint(c: Composition): string {
         ${aerial("pineBackDeep", "color-mix(in oklab, var(--far), var(--mid) 14%)", 30, 14)}
         ${aerial("pineWood", "var(--mid)", 20, 20, "leaf-lit")}
         ${aerial("pineWoodDeep", "color-mix(in oklab, var(--mid), var(--near) 16%)", 20, 14, "leaf-lit")}
+        <linearGradient id="thicket" x2="0" y2="1">${[
+            [0, 0, 0],
+            [0.25, 0.12, 0],
+            [0.5, 0.45, 0],
+            [0.72, 0.76, 12],
+            [0.86, 0.88, 50],
+            [0.97, 1, 100],
+        ]
+            .map(
+                ([at, a, k]) =>
+                    `<stop offset="${at}" style="stop-color:color-mix(in oklab, color-mix(in oklab, var(--mid), var(--fog) 16%), var(--floor-far) ${k}%)" stop-opacity="${a}"/>`,
+            )
+            .join("")}</linearGradient>
         <linearGradient id="ridge" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in oklab, var(--ridge), var(--sky-mid) 6%)"/><stop offset=".18" stop-color="var(--ridge)"/><stop offset=".4" style="stop-color:color-mix(in oklab, var(--ridge), var(--fog) 24%)"/></linearGradient>
         <linearGradient id="pineMid" x1="${lit > 0 ? 0 : 1}" x2="${lit > 0 ? 1 : 0}"><stop offset=".5" stop-color="var(--mid)"/><stop offset="1" style="stop-color:color-mix(in oklab, var(--mid), var(--leaf-lit) 45%)"/></linearGradient>
         <linearGradient id="blade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in oklab, var(--grass-lit), var(--moonlight) 45%)"/><stop offset=".2" stop-color="var(--grass-lit)"/><stop offset=".55" stop-color="var(--moss)"/><stop offset="1" style="stop-color:color-mix(in oklab, var(--floor), var(--shadow-scene) 30%)"/></linearGradient>
@@ -662,7 +675,7 @@ export function paint(c: Composition): string {
     const midL = pane(
         "midwood",
         0.2,
-        `<g fill="url(#pineBack)">${backPines}</g><rect x="${-WEST}" y="${HORIZON - 80}" width="${W + WEST}" height="180" fill="url(#haze)"/>${wrapMid}${ground}<g fill="url(#pineWood)">${midPines}</g><g fill="var(--mid)">${brush}</g><rect x="${-WEST}" y="${HORIZON - 30}" width="${W + WEST}" height="170" fill="url(#haze)"/>${hearthWrap}${grown?.mid ?? ""}${home ? cottage(home, o, lit, rt) : ""}`,
+        `<g fill="url(#pineBack)">${backPines}</g><rect x="${-WEST}" y="${HORIZON - 80}" width="${W + WEST}" height="180" fill="url(#haze)"/>${wrapMid}<rect x="${-WEST}" y="${HORIZON - 5}" width="${W + WEST}" height="80" fill="url(#thicket)"/>${ground}<g fill="url(#pineWood)">${midPines}</g><g fill="var(--mid)">${brush}</g><rect x="${-WEST}" y="${HORIZON - 30}" width="${W + WEST}" height="170" fill="url(#haze)"/>${hearthWrap}${grown?.mid ?? ""}${home ? cottage(home, o, lit, rt) : ""}`,
         "",
         puffs,
     );
