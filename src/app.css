@@ -23,27 +23,27 @@
     --ground-base: light-dark(#dad2c7, #1a1816);
 
     /* Scene pigments: first light in summer (light) / frosted slate mist with snow and warm hearth (dark). */
-    --sky-top: light-dark(#9dbccb, #12161a);
-    --sky-mid: light-dark(#d6e0da, #20262a);
-    --sky-low: light-dark(#f7e3bd, #3a4240);
+    --sky-top: light-dark(#9cbccf, #131b24);
+    --sky-mid: light-dark(#d8e3da, #1e2830);
+    --sky-low: light-dark(#fbe3b3, #3b494e);
     --moon: light-dark(#fff7e4, #f1f1e6);
     --moonlight: light-dark(#ffe0a8, #cfd8d2);
-    --ridge: light-dark(#a9b9ad, #353e3e);
-    --far: light-dark(#7c9584, #283131);
-    --mid: light-dark(#4d6a53, #1b2422);
-    --near: light-dark(#26301f, #0f1412);
+    --ridge: light-dark(#b9c8b8, #3e4b50);
+    --far: light-dark(#8ca68f, #2e3b3f);
+    --mid: light-dark(#4f7055, #1e2a2b);
+    --near: light-dark(#2a3822, #0f1718);
     --bark-rim: light-dark(#f5cf8e, #b4c0b8);
-    --floor: light-dark(#6d7a4c, #222a25);
-    --floor-far: light-dark(#c3c7a0, #48514b);
-    --moss: light-dark(#6f9150, #435a45);
-    --path: light-dark(#c2ae8c, #5c4d3d);
-    --fog: light-dark(#f7f3e6, #c3cbc5);
+    --floor: light-dark(#72804a, #202926);
+    --floor-far: light-dark(#cfcda0, #444f4c);
+    --moss: light-dark(#73974f, #466048);
+    --path: light-dark(#cfb688, #5f4e3c);
+    --fog: light-dark(#fbf2de, #bdcacf);
     --hearth: light-dark(#f0b679, #f3b56c);
     --hearth-core: light-dark(#ffefc9, #ffe2aa);
-    --shadow-scene: light-dark(#243225, #070c0e);
+    --shadow-scene: light-dark(#2b4030, #0a1219);
     --star: light-dark(transparent, #eef0ea);
-    --bark: light-dark(#4a3a2c, #2a221c);
-    --leaf: light-dark(#4a7049, #22312b);
+    --bark: light-dark(#533e2c, #32271f);
+    --leaf: light-dark(#4c754b, #263a33);
     --leaf-lit: light-dark(#d7e08a, color-mix(in oklab, #7c9886, #dde3dc 42%));
     /* Light that comes through a thin edge: a leaf's, or the snow's on a roof. */
     --rim: light-dark(color-mix(in oklab, var(--leaf-lit), var(--moonlight) 45%), color-mix(in oklab, var(--leaf-lit), transparent 48%));
@@ -825,8 +825,8 @@ a:hover { color: var(--ink-primary); }
     width: 100%;
     height: 100%;
     background:
-        radial-gradient(120% 90% at 50% 45%, transparent 60%, color-mix(in oklab, var(--ground-void) 45%, transparent) 100%),
-        linear-gradient(0deg, color-mix(in oklab, var(--ground-void) 30%, transparent), transparent 18%);
+        radial-gradient(115% 90% at 50% 56%, transparent 55%, color-mix(in oklab, var(--shadow-scene) 58%, transparent) 100%),
+        linear-gradient(0deg, color-mix(in oklab, var(--shadow-scene) 36%, transparent), transparent 20%);
 }
 .grain { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.07; mix-blend-mode: overlay; pointer-events: none; }
 
@@ -876,7 +876,7 @@ a:hover { color: var(--ink-primary); }
     .beam { mix-blend-mode: soft-light; opacity: 0.9; }
     .hearth-glow { opacity: 0.4; }
     .motes span { box-shadow: none; width: 3px; height: 3px; }
-    .vignette { background: radial-gradient(120% 90% at 50% 45%, transparent 65%, rgb(40 50 25 / 0.12) 100%); }
+    .vignette { background: radial-gradient(115% 90% at 50% 56%, transparent 58%, color-mix(in oklab, var(--shadow-scene) 20%, transparent) 100%); }
     .optics .dapple { display: inline; mix-blend-mode: screen; opacity: 0.45; }
     .optics .hearth-spill { mix-blend-mode: soft-light; opacity: 0.25; }
     .optics .cast { opacity: 0.45; }

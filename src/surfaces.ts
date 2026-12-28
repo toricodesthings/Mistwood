@@ -99,7 +99,7 @@ const soft = (id: string, colour: string, op: number) =>
 
 export const groundDefs = (r: Rand): string =>
     soft("mossDab", "color-mix(in oklab, var(--moss), var(--grass-lit) 14%)", 0.6) +
-    soft("snowDab", "var(--snow)", 0.44) +
+    soft("snowDab", "var(--snow)", 0.2) +
     soft("earthDab", "var(--path)", 0.52) +
     soft("litterDab", "color-mix(in oklab, var(--bark), var(--path) 45%)", 0.46) +
     // Overlapping daubs, each soft to its own edge, so a patch is irregular and never has an outline.
