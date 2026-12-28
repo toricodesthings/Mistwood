@@ -20,6 +20,25 @@ const stroke = (a: Point, bend: Point, b: Point, w: number) =>
 // Specks of light: round-capped dots, each two numbers and a width.
 const specks = (at: Point[]) => at.map((p) => `M${pt(p)}h.1`).join("");
 
+// A low bump's two edges, light on top toward the moon and dark underneath. Half-width w; `lit` leans the crest.
+const crescent = ([x, y, w]: Bump, lit: number, up: 1 | -1) => {
+    const bend = (k: number) => pt([x + up * lit * w * 0.3, y - up * w * k]);
+    return `M${pt([x - w, y])}Q${bend(0.56)} ${pt([x + w, y])}Q${bend(0.3)} ${pt([x - w, y])}Z`;
+};
+export type Bump = [x: number, y: number, w: number];
+/** Bumps worn into flat ground, painted as the light and dark edges a normal map would give them. */
+export const relief = (bumps: Bump[], lit: number, glow = 0.2): string =>
+    `<path d="${bumps.map((b) => crescent(b, lit, -1)).join("")}" fill="var(--shadow-scene)" fill-opacity=".42"/>` +
+    `<path d="${bumps.map((b) => crescent(b, lit, 1)).join("")}" fill="var(--bark-rim)" fill-opacity="${glow}"/>`;
+
+/** Clods and small stones trodden into the path. */
+export const clods = (r: Rand, path: Path, n: number): Bump[] =>
+    times(n, (i): Bump => {
+        const t = 0.1 + ((i + r()) / n) * 0.88;
+        const { x, half } = lane(path, t);
+        return [step(x + (r() * 2 - 1) * half * 0.72, 1), step(depth(t).y, 1), (2 + r() * 4.5) * depth(t).s];
+    });
+
 /** A trunk's centre and half-width at height y. */
 export type Spine = (y: number) => [x: number, half: number];
 
@@ -37,25 +56,32 @@ export function bark(r: Rand, spine: Spine, lit: number): string {
             const len = 85 + r() * 140;
             const [mid, end] = [y - len * (0.35 + r() * 0.3), y - len];
             grooves += stroke(at(y), at(mid), at(end), step(1.6 + r() * 2.6, 1));
-            if (u < 0.7 && r() < 0.4)
+            if (u < 0.7 && r() < 0.62)
                 plates += `M${pt(at(y - 24, 0.18))}Q${pt(at(mid, 0.18))} ${pt(at(end + 24, 0.18))}`;
             y = end - 26 - r() * 95;
         }
     }
+    const plate = (dx: number, colour: string, w: number, op: number) =>
+        `<path d="${plates}" fill="none" stroke="var(--${colour})" stroke-width="${w}" stroke-linecap="round" stroke-opacity="${op}"${dx ? ` transform="translate(${dx} 0)"` : ""}/>`;
     return (
-        `<path d="${plates}" fill="none" stroke="var(--bark-rim)" stroke-width="11" stroke-linecap="round" stroke-opacity=".06"/><path d="${grooves}" fill="var(--bark-rim)" fill-opacity=".13" transform="translate(${-lit * 1.6} 0)"/>` +
+        plate(-lit * 5, "shadow-scene", 2.4, 0.34) +
+        plate(0, "bark-rim", 11, 0.06) +
+        plate(lit * 4.8, "bark-rim", 1.4, 0.24) +
+        `<path d="${grooves}" fill="var(--bark-rim)" fill-opacity=".24" transform="translate(${-lit * 1.7} 0)"/>` +
         `<path d="${grooves}" fill="var(--shadow-scene)" fill-opacity=".46"/>`
     );
 }
 
 /** The same grooves on a midwood tree, too far off for more than a few faint ones. */
-export const farBark = (lean: number, w: number): string =>
-    `<path d="${[-0.6, -0.15, 0.2]
+export const farBark = (lean: number, w: number): string => {
+    const grooves = [-0.6, -0.15, 0.2]
         .map((u, i) => {
             const at = (y: number): Point => [Math.max(0, -y - 20) * Math.tan(lean) + u * w, y];
             return stroke(at(-4 - i * 9), at(-30 - i * 8), at(-58 - i * 9), 1);
         })
-        .join("")}" fill="var(--shadow-scene)" fill-opacity=".28"/>`;
+        .join("");
+    return `<path d="${grooves}" fill="var(--bark-rim)" fill-opacity=".07" transform="translate(-.8 0)"/><path d="${grooves}" fill="var(--shadow-scene)" fill-opacity=".28"/>`;
+};
 
 /** Grain along a wall of logs: `at` maps along (0..1) and up (0..22) the wall to the frame. */
 export function grain(r: Rand, at: (u: number, v: number) => Point, n: number, w: number, glow: number): string {
@@ -64,7 +90,10 @@ export function grain(r: Rand, at: (u: number, v: number) => Point, n: number, w
         const v = 2.2 + (i % 6) * 3.6 + (r() - 0.5) * 1.4;
         return `M${pt(at(u, v))}L${pt(at(u + 0.08 + r() * 0.12, v))}`;
     }).join("");
-    return `<path d="${lines}" stroke="var(--bark-rim)" stroke-width="${f(w)}" stroke-linecap="round" stroke-opacity="${glow}"/>`;
+    return (
+        `<path d="${lines}" stroke="var(--shadow-scene)" stroke-width="${f(w)}" stroke-linecap="round" stroke-opacity=".4" transform="translate(0 ${f(w)})"/>` +
+        `<path d="${lines}" stroke="var(--bark-rim)" stroke-width="${f(w)}" stroke-linecap="round" stroke-opacity="${glow}"/>`
+    );
 }
 
 /** Soft mottling on a stone's face, and moss in its lee, in the same ten units to the radius as the stone itself. */
@@ -75,7 +104,7 @@ export function weathered(r: Rand, lit: number): string {
         );
     const mottle = times(3, (i) => fleck((i - 1) * 5 + lit * 1.5, (i % 2) * 2.6 - 0.5, 1.6 + r() * 1.2)).join("");
     const moss = times(3, (i) => fleck(-lit * (3 + i * 2.6), 3 - i * 1.5, 2.6 - i * 0.7 + r() * 0.4)).join("");
-    return `<symbol id="wear" overflow="visible"><path d="${mottle}" fill="var(--bark-rim)" fill-opacity=".13"/><path d="${moss}" fill="var(--moss)" fill-opacity=".55"/></symbol>`;
+    return `<symbol id="wear" overflow="visible"><path d="${mottle}" fill="var(--shadow-scene)" fill-opacity=".42" transform="translate(${-lit * 0.6} .6)"/><path d="${mottle}" fill="var(--bark-rim)" fill-opacity=".2"/><path d="${moss}" fill="var(--moss)" fill-opacity=".55"/></symbol>`;
 }
 
 /** Sparse moonlit glints. Snow only: first light has none. */

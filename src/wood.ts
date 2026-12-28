@@ -21,7 +21,7 @@ import {
     type Path,
     type Point,
 } from "./shapes";
-import { backed, bark, glints, grain, forestFloor, groundDefs, type Spine, weathered } from "./surfaces";
+import { backed, bark, clods, glints, grain, forestFloor, groundDefs, relief, type Spine, weathered } from "./surfaces";
 import { ELDERS, undergrowth } from "./undergrowth";
 
 const W = 1600;
@@ -284,6 +284,17 @@ function cottage({ x, s = 1 }: { x: number; s?: number }, o: boolean, lit: numbe
         const [u, v] = [0.05 + rt() * 0.9, 0.08 + rt() ** 1.6 * 0.8];
         return [x + (-12 + u * 33 + v * 16) * s, y + (-39 - u * 5 + v * 18) * s];
     });
+    // Wind has ribbed the roof's snow: each rib is lit along its top and shaded beneath.
+    const rib = [0.24, 0.46, 0.68]
+        .map((v, i) => {
+            const at = (u: number, dv = 0) => P(-12 + u * 33 + (v + dv) * 16, -39 - u * 5 + (v + dv) * 18);
+            const [a, b] = [0.08 + i * 0.16, 0.46 + i * 0.2];
+            return `M${at(a)}Q${at(a + 0.12, 0.05)} ${at((a + b) / 2)}Q${at(b - 0.1, -0.05)} ${at(b)}`;
+        })
+        .join("");
+    const ribs = (colour: string, op: number, dy: number) =>
+        `<path d="${rib}" fill="none" stroke="var(--${colour})" stroke-opacity="${op}" stroke-width="${f(1.3 * s)}" stroke-linecap="round" transform="translate(0 ${f(dy * s)})"/>`;
+    const ripples = ribs("sky-mid", 0.13, 0.9) + ribs("moon", 0.2, 0);
     // Each window's glass is its own path, so each burns brightest at its own middle; one pane in two is a shade deeper.
     const wins = [0.1, 0.76]
         .map((u) => `<path class="window" d="${quad(u, u + 0.17, 8, 15)}" fill="url(#hearthCore)"/>`)
@@ -301,13 +312,13 @@ function cottage({ x, s = 1 }: { x: number; s?: number }, o: boolean, lit: numbe
         <ellipse cx="${f(x + 4 * s)}" cy="${f(y + 0.8 * s)}" rx="${f(36 * s)}" ry="${f(3.6 * s)}" fill="url(#contactAO)"/>
         <path d="M${P(2, 0)}L${P(34, -5)}L${P(34, -27)}L${P(2, -22)}Z" style="fill:color-mix(in oklab, var(--bark), var(--bark-rim) 22%)"/>
         <path d="${logs}" stroke="var(--shadow-scene)" stroke-opacity=".34" stroke-width="${f(0.7 * s)}"/>
-        <path d="${logHi}" stroke="var(--bark-rim)" stroke-opacity=".14" stroke-width="${f(0.45 * s)}"/>${sideGrain}
+        <path d="${logHi}" stroke="var(--bark-rim)" stroke-opacity=".26" stroke-width="${f(0.45 * s)}"/>${sideGrain}
         <path d="M${side(0, 22)}L${side(1, 22)}L${side(1, 12)}L${side(0, 12)}Z" fill="url(#eave)"/>
         <path d="M${P(-24, 0)}H${f(x + 2 * s)}V${f(y - 22 * s)}L${P(-11, -39)}L${P(-24, -22)}Z" style="fill:color-mix(in oklab, var(--bark), var(--near) 28%)"/>
-        <path d="${frontLogs}" stroke="var(--shadow-scene)" stroke-opacity=".38" stroke-width="${f(0.7 * s)}"/>${frontGrain}
+        <path d="${frontLogs}" stroke="var(--bark-rim)" stroke-opacity=".1" stroke-width="${f(0.45 * s)}" transform="translate(0 ${f(-0.6 * s)})"/><path d="${frontLogs}" stroke="var(--shadow-scene)" stroke-opacity=".38" stroke-width="${f(0.7 * s)}"/>${frontGrain}
         <path d="M${P(-24, -22)}L${P(-11, -39)}L${P(2, -22)}L${P(2, -15)}L${P(-11, -31)}L${P(-24, -15)}Z" fill="url(#eave)"/>
         <g style="fill:color-mix(in oklab, var(--bark), var(--bark-rim) 40%)">${ends}</g>
-        <g fill="var(--shadow-scene)" opacity=".32">${endDots}</g>${roof}${glints(slope, 0.45 * s)}
+        <g fill="var(--shadow-scene)" opacity=".32">${endDots}</g>${roof}${ripples}${glints(slope, 0.45 * s)}
         <g class="window" opacity=".78">
             <circle cx="${f(x + (2 + 0.185 * 32) * s)}" cy="${f(y - (11.5 + 0.185 * 5) * s)}" r="${f(11 * s)}" fill="url(#hearthGlow)"/>
             <circle cx="${f(x + (2 + 0.5 * 32) * s)}" cy="${f(y - (7 + 0.5 * 5) * s)}" r="${f(15 * s)}" fill="url(#hearthGlow)"/>
@@ -877,6 +888,7 @@ export function paint(c: Composition): string {
         return `<path d="M${open(left)}L${open(right)}l0 40L${fx - 260} ${H + 40}Z" fill="url(#pathFade)" fill-opacity="${opacity}"/>`;
     };
     const trodden = `<g filter="url(#blur6)">${trail(rt, 44, 0.4)}${trail(rs, 0, 0.82)}</g>`;
+    const worn = backed(relief(clods(rng((c.seed ?? 7) + 111), p, 46), lit));
     const laid = forestFloor(rt, {
         path: p,
         pond: pd,
@@ -889,7 +901,7 @@ export function paint(c: Composition): string {
         "floor",
         0.35,
         `<path d="${edge} V${H} H${-WEST}Z" fill="url(#floorGrad)"/>
-         ${seam}${laid.under}${trodden}${laid.over}
+         ${seam}${laid.under}${trodden}${laid.over}${worn}
          ${dapple}${beams.join("")}<g>${drifts}</g>${pond}${stones}${backed(wear)}${saplings}${grown?.floorBack ?? ""}<g fill="url(#blade)">${grass}</g>${grown?.floor ?? ""}`,
         pondDefs,
     );

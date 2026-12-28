@@ -175,7 +175,9 @@ function steps(path: Path, r: Rand, ts: number[]): string {
         return [x + half * (i % 2 ? 0.16 : -0.14), y, 13 * s, 3.6 * s] as const;
     });
     const all = (dy: number) => slabs.map(([x, y, rx, ry]) => moss(r, x, y + dy, rx, ry)).join("");
-    return `<path d="${all(3)}" fill="var(--shadow-scene)" opacity=".4"/><path d="${all(0)}" ${mix("path", "bark-rim", 32)} opacity=".8"/>`;
+    const [under, top] = [all(3), all(0)];
+    // The lip that faces the moon shows past the slab's own top.
+    return `<path d="${under}" fill="var(--shadow-scene)" opacity=".4"/><path d="${top}" ${mix("path", "bark-rim", 78)} opacity=".45" transform="translate(1.2 -1.5)"/><path d="${top}" ${mix("path", "bark-rim", 26)} opacity=".88"/>`;
 }
 
 // `glow` and `glass` are the light's own attributes, so a hanging lantern can burn lower than a path lamp.
