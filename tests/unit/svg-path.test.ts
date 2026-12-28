@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { absolute, compactPaths, flatOpacity, relative, wholePixels } from "../../src/svg-path";
+import { absolute, compactPaths, flatOpacity, relative } from "../../src/svg-path";
 import { COMPOSITION, paint } from "../../src/wood";
 
 const paths = (html: string) => [...html.matchAll(/\sd="([^"]*)"/g)].map((m) => m[1]);
@@ -48,29 +48,5 @@ describe("flatOpacity", () => {
             '<path fill-opacity=".2" opacity=".5"/>',
         ])
             expect(flatOpacity(kept)).toBe(kept);
-    });
-});
-
-describe("wholePixels", () => {
-    it("widens lines and dots thinner than a pixel, and fades them by as much", () => {
-        expect(wholePixels('<path d="M0 0h9" stroke="red" stroke-opacity=".4" stroke-width=".525"/>')).toBe(
-            '<path d="M0 0h9" stroke="red" stroke-opacity=".2" stroke-width="1.05"/>',
-        );
-        expect(wholePixels('<path d="M0 0h9" stroke="red" stroke-width=".525"/>')).toBe(
-            '<path d="M0 0h9" stroke="red" stroke-width="1.05" stroke-opacity=".5"/>',
-        );
-        expect(wholePixels('<circle r="0.2625" fill-opacity=".8"/>')).toBe('<circle r="0.525" fill-opacity=".2"/>');
-    });
-
-    it("leaves none in the wood, and nothing wider changed", () => {
-        const before = paint(COMPOSITION);
-        const after = wholePixels(before);
-        const placed = after.replace(/<symbol\b.*?<\/symbol>/gs, "");
-        const widths = [...placed.matchAll(/<path\b[^>]*\sstroke-width="([\d.]+)"/g)].map((m) => Number(m[1]));
-        expect(Math.min(...widths)).toBeGreaterThanOrEqual(1.05);
-        expect(wholePixels(after)).toBe(after);
-        const drawnLarger = '<symbol id="post"><path stroke-width="0.9"/></symbol>';
-        expect(wholePixels(drawnLarger)).toBe(drawnLarger);
-        expect(wholePixels('<path stroke-width="1.2" opacity=".5"/>')).toBe('<path stroke-width="1.2" opacity=".5"/>');
     });
 });
