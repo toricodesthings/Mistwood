@@ -806,7 +806,7 @@ a:hover { color: var(--ink-primary); }
     height: 4px;
     border-radius: 50%;
     scale: var(--s);
-    background: var(--mote);
+    background: radial-gradient(closest-side, color-mix(in oklab, var(--mote), white 65%) 25%, var(--mote) 70%, color-mix(in oklab, var(--mote) 40%, transparent));
     box-shadow: 0 0 10px 2px color-mix(in oklab, var(--mote) 55%, transparent);
     opacity: 0;
     animation: mote var(--dur) ease-in-out var(--delay) infinite;

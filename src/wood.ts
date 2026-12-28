@@ -273,7 +273,13 @@ function cottage({ x, s = 1 }: { x: number; s?: number }, o: boolean, lit: numbe
         const [u, v] = [0.05 + rt() * 0.9, 0.08 + rt() ** 1.6 * 0.8];
         return [x + (-12 + u * 33 + v * 16) * s, y + (-39 - u * 5 + v * 18) * s];
     });
-    const wins = quad(0.1, 0.27, 8, 15) + quad(0.76, 0.93, 8, 15);
+    // Each window's glass is its own path, so each burns brightest at its own middle; one pane in two is a shade deeper.
+    const wins = [0.1, 0.76]
+        .map((u) => `<path class="window" d="${quad(u, u + 0.17, 8, 15)}" fill="url(#hearthCore)"/>`)
+        .join("");
+    const panes =
+        [0.1, 0.76].map((u) => quad(u, u + 0.085, 11.5, 15) + quad(u + 0.085, u + 0.17, 8, 11.5)).join("") +
+        `M${P(-10.5, -9.5)}h${f(3.5 * s)}v${f(-3.5 * s)}h${f(-3.5 * s)}ZM${P(-14, -6)}h${f(3.5 * s)}v${f(-3.5 * s)}h${f(-3.5 * s)}Z`;
     const door = quad(0.42, 0.58, 0, 13);
     const front = `M${P(-14, -6)}h${f(7 * s)}v${f(-7 * s)}h${f(-7 * s)}Z`;
     const lx = x + (2 + 0.68 * 32) * s;
@@ -297,14 +303,14 @@ function cottage({ x, s = 1 }: { x: number; s?: number }, o: boolean, lit: numbe
             <circle cx="${f(x + (2 + 0.845 * 32) * s)}" cy="${f(y - (11.5 + 0.845 * 5) * s)}" r="${f(11 * s)}" fill="url(#hearthGlow)"/>
             <circle cx="${f(x - 10.5 * s)}" cy="${f(y - 9.5 * s)}" r="${f(9 * s)}" fill="url(#hearthGlow)" opacity=".65"/>
         </g>
-        <path class="window" d="${wins}" fill="url(#hearthCore)"/>
+        ${wins}
         <path d="${[0.185, 0.845].map((u) => `M${side(u, 8)}L${side(u, 15)}`).join("")}M${side(0.1, 11.5)}L${side(0.27, 11.5)}M${side(0.76, 11.5)}L${side(0.93, 11.5)}" stroke="var(--bark)" stroke-width="${f(0.9 * s)}"/>
         <path d="M${side(0.08, 7.6)}L${side(0.29, 7.6)}M${side(0.74, 7.6)}L${side(0.95, 7.6)}" stroke="var(--bark-rim)" stroke-opacity=".35" stroke-width="${f(0.75 * s)}" stroke-linecap="round"/>
         <path class="window" d="${door}" fill="url(#hearthCore)"/>
         <path d="${quad(0.39, 0.42, 0, 14)}${quad(0.58, 0.61, 0, 14)}${quad(0.39, 0.61, 13, 14.5)}" fill="var(--bark)"/>
         <circle cx="${f(x + (2 + 0.55 * 32) * s)}" cy="${f(y - (6.2 + 0.55 * 5) * s)}" r="${f(0.55 * s)}" fill="var(--bark)"/>
         <path d="M${side(0.38, -0.5)}L${side(0.62, -0.5)}L${P(24, 1.5)}L${P(16, 2.5)}Z" style="fill:color-mix(in oklab, var(--far), var(--snow) 30%)"/>
-        <path class="window" d="${front}" fill="url(#hearthCore)" opacity=".82"/><path d="M${P(-10.5, -6)}v${f(-7 * s)}M${P(-14, -9.5)}h${f(7 * s)}" stroke="var(--bark)" stroke-width="${f(0.9 * s)}"/>
+        <path class="window" d="${front}" fill="url(#hearthCore)" opacity=".92"/><path d="${panes}" fill="var(--bark)" fill-opacity=".13"/><path d="M${P(-10.5, -6)}v${f(-7 * s)}M${P(-14, -9.5)}h${f(7 * s)}" stroke="var(--bark)" stroke-width="${f(0.9 * s)}"/>
         <path d="M${P(-14.6, -5.6)}h${f(8.2 * s)}" stroke="var(--bark-rim)" stroke-opacity=".3" stroke-width="${f(0.75 * s)}" stroke-linecap="round"/>
         <circle class="window" cx="${f(x - 11 * s)}" cy="${f(y - 29 * s)}" r="${f(2.4 * s)}" fill="url(#hearthCore)" opacity=".8"/>
         <g fill="url(#drift)">
@@ -373,8 +379,8 @@ export function paint(c: Composition): string {
         `
         <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sky-top)"/><stop offset=".55" stop-color="var(--sky-mid)"/><stop offset="1" stop-color="var(--sky-low)"/></linearGradient>
         <radialGradient id="moonHalo"><stop offset="0" stop-color="var(--moonlight)" stop-opacity=".35"/><stop offset=".35" stop-color="var(--moonlight)" stop-opacity=".1"/><stop offset="1" stop-color="var(--moonlight)" stop-opacity="0"/></radialGradient>
-        <radialGradient id="hearthGlow"><stop offset="0" stop-color="var(--hearth-core)" stop-opacity=".55"/><stop offset=".38" stop-color="var(--hearth)" stop-opacity=".18"/><stop offset="1" stop-color="var(--hearth)" stop-opacity="0"/></radialGradient>
-        <radialGradient id="hearthCore" cx=".48" cy=".46" r=".65"><stop offset="0" stop-color="var(--hearth-core)"/><stop offset=".62" stop-color="var(--hearth)"/><stop offset="1" style="stop-color:color-mix(in oklab, var(--hearth), var(--bark) 22%)"/></radialGradient>
+        <radialGradient id="hearthGlow"><stop offset="0" stop-color="var(--hearth-core)" stop-opacity=".62"/><stop offset=".2" stop-color="var(--hearth)" stop-opacity=".34"/><stop offset=".5" stop-color="var(--hearth)" stop-opacity=".1"/><stop offset="1" stop-color="var(--hearth)" stop-opacity="0"/></radialGradient>
+        <radialGradient id="hearthCore" cx=".48" cy=".46" r=".65"><stop offset=".08" style="stop-color:color-mix(in oklab, var(--hearth-core), white 55%)"/><stop offset=".34" stop-color="var(--hearth-core)"/><stop offset=".68" stop-color="var(--hearth)"/><stop offset="1" style="stop-color:color-mix(in oklab, var(--hearth), var(--bark) 32%)"/></radialGradient>
         <radialGradient id="moonDisc" cx=".44" cy=".42" r=".62"><stop offset="0" stop-color="var(--moon)"/><stop offset=".76" stop-color="var(--moon)"/><stop offset=".94" style="stop-color:color-mix(in oklab, var(--moon), var(--moonlight) 35%)"/><stop offset="1" style="stop-color:color-mix(in oklab, var(--moon), var(--sky-mid) 25%)" stop-opacity=".86"/></radialGradient>
         <radialGradient id="shadowSoft"><stop offset="0" stop-color="var(--shadow-scene)" stop-opacity=".46"/><stop offset=".58" stop-color="var(--shadow-scene)" stop-opacity=".22"/><stop offset="1" stop-color="var(--shadow-scene)" stop-opacity="0"/></radialGradient>
         <radialGradient id="contactAO"><stop offset="0" stop-color="var(--shadow-scene)" stop-opacity=".68"/><stop offset=".6" stop-color="var(--shadow-scene)" stop-opacity=".24"/><stop offset="1" stop-color="var(--shadow-scene)" stop-opacity="0"/></radialGradient>
@@ -396,7 +402,8 @@ export function paint(c: Composition): string {
         <linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in oklab, var(--mid), var(--near) 30%)"/><stop offset=".3" style="stop-color:color-mix(in oklab, var(--sky-mid), var(--mid) 35%)"/><stop offset=".7" style="stop-color:color-mix(in oklab, var(--sky-low), var(--moonlight) 18%)"/><stop offset="1" style="stop-color:color-mix(in oklab, var(--sky-mid), var(--sky-low) 40%)"/></linearGradient>
         <linearGradient id="ice" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in oklab, var(--snow), var(--sky-low) 62%)"/><stop offset="1" style="stop-color:color-mix(in oklab, var(--sky-low), var(--sky-mid) 35%)"/></linearGradient>
         <radialGradient id="starHalo"><stop offset="0" stop-color="var(--star)" stop-opacity=".35"/><stop offset="1" stop-color="var(--star)" stop-opacity="0"/></radialGradient>
-        <radialGradient id="bloomGlow"><stop offset="0" stop-color="var(--bloom)" stop-opacity=".5"/><stop offset="1" stop-color="var(--bloom)" stop-opacity="0"/></radialGradient>
+        <radialGradient id="petal" cy=".95" r=".95"><stop offset=".1" style="stop-color:color-mix(in oklab, var(--bloom), white 75%)"/><stop offset=".5" stop-color="var(--bloom)"/><stop offset="1" style="stop-color:color-mix(in oklab, var(--bloom), var(--moss) 38%)"/></radialGradient>
+        <radialGradient id="bloomGlow"><stop offset="0" stop-color="var(--bloom)" stop-opacity=".62"/><stop offset=".28" stop-color="var(--bloom)" stop-opacity=".28"/><stop offset=".6" stop-color="var(--bloom)" stop-opacity=".07"/><stop offset="1" stop-color="var(--bloom)" stop-opacity="0"/></radialGradient>
         <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
         <filter id="blur2" x="-50%" y="-300%" width="200%" height="700%"><feGaussianBlur stdDeviation="1.4"/></filter>
         <filter id="blur6" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="5"/></filter>
@@ -406,7 +413,7 @@ export function paint(c: Composition): string {
     const petals = [0, 72, 144, 216, 288]
         .map((a) => `<ellipse cy="-21.2" rx="1.8" ry="3.2" transform="rotate(${a} 0 -18)"/>`)
         .join("");
-    const flower = `<symbol id="bloom" overflow="visible"><ellipse rx="25.6" ry="6.4" fill="url(#bloomGlow)" opacity=".7"/><circle cy="-18" r="28.8" fill="url(#bloomGlow)" opacity=".25"/><circle cy="-18" r="8.3" fill="url(#bloomGlow)"/><path d="M0 0q2-9 0-18" stroke="var(--moss)" stroke-width="1.2" fill="none"/><g fill="var(--bloom)">${petals}</g><circle cy="-18" r="1.6" style="fill:color-mix(in oklab, var(--bloom), white 70%)"/></symbol>`;
+    const flower = `<symbol id="bloom" overflow="visible"><ellipse rx="25.6" ry="6.4" fill="url(#bloomGlow)" opacity=".7"/><circle cy="-18" r="28.8" fill="url(#bloomGlow)" opacity=".25"/><circle cy="-18" r="8.3" fill="url(#bloomGlow)"/><path d="M0 0q2-9 0-18" stroke="var(--moss)" stroke-width="1.2" fill="none"/><g fill="url(#petal)">${petals}</g><circle cy="-18" r="1.6" style="fill:color-mix(in oklab, var(--bloom), white 70%)"/></symbol>`;
     const moon = c.moon ?? { x: 1180, y: 170 };
     const band = (x: number) => 70 + x * 0.24;
     const haze = (y: number) => Math.max(0.15, 1 - (y / (HORIZON * 0.85)) ** 2 * 0.75);

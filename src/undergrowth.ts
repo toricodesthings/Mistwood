@@ -133,7 +133,7 @@ const lily = () => {
             return `M5 -23Q${at(7, -0.45)} ${at(11, 0)}Q${at(7, 0.45)} 5 -23Z`;
         })
         .join("");
-    return `<circle cx="5" cy="-27" r="19" fill="url(#bloomGlow)" opacity=".75"/><path d="M0 0Q-1 -14 5 -23" stroke="var(--moss)" stroke-width="1.4" fill="none"/><path d="M0 0Q-12 -5 -14 -14Q-4 -11 0 0ZM0 -1Q10 -3 13 -11Q3 -10 0 -1Z" fill="var(--moss)"/><path d="${petal}" fill="var(--bloom)"/><circle cx="5" cy="-25" r="2.2" fill="var(--hearth-core)"/>`;
+    return `<circle cx="5" cy="-27" r="19" fill="url(#bloomGlow)" opacity=".75"/><path d="M0 0Q-1 -14 5 -23" stroke="var(--moss)" stroke-width="1.4" fill="none"/><path d="M0 0Q-12 -5 -14 -14Q-4 -11 0 0ZM0 -1Q10 -3 13 -11Q3 -10 0 -1Z" fill="var(--moss)"/><path d="${petal}" fill="url(#petal)"/><circle cx="5" cy="-25" r="2.2" style="fill:color-mix(in oklab, var(--bloom), white 80%)"/>`;
 };
 const blades = () =>
     times(6, (i) => {

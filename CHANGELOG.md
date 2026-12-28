@@ -10,6 +10,7 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 
 ### Changed
 
+- Bark, snow, moss, earth and stone each look like themselves, and windows, lanterns and flowers glow from within.
 - The wood's trees, boughs, ridge and path have more natural shapes, and the page downloads about a third less.
 
 ### Fixed
