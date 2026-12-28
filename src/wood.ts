@@ -6,17 +6,22 @@ import {
     closed,
     cubic,
     dealer,
+    f,
     foliage,
     grow,
+    lane,
     noise,
     open,
+    rng,
     stamp,
     symbols,
     use,
     variants,
     type Kind,
+    type Path,
     type Point,
 } from "./shapes";
+import { undergrowth } from "./undergrowth";
 
 const W = 1600;
 const H = 1000;
@@ -42,13 +47,15 @@ export interface Composition {
     optics?: boolean;
     moon?: { x: number; y: number };
     cottage?: { x: number; s?: number };
-    path?: { from: number; to: number };
+    path?: Path;
     pond?: { x: number; y: number; rx: number };
     saplings?: [number, number, number][];
     beams?: number[];
     motes?: number;
     trunks?: Trunk[];
     canopy?: [number, number, number][];
+    /** The trees, moss, flowers and lamps of src/undergrowth.ts, laid out for this composition's own path and pond. */
+    undergrowth?: boolean;
 }
 
 export const COMPOSITION: Composition = {
@@ -64,7 +71,8 @@ export const COMPOSITION: Composition = {
         [1330, 722, 80],
     ],
     beams: [0.62],
-    motes: 8,
+    motes: 10,
+    undergrowth: true,
     trunks: [
         {
             x: 110,
@@ -94,18 +102,6 @@ export const COMPOSITION: Composition = {
         [1590, 30, 160],
     ],
 };
-
-function rng(seed: number): () => number {
-    return function () {
-        seed |= 0;
-        seed = (seed + 0x6d2b79f5) | 0;
-        let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-}
-
-const f = (n: number): number => Math.round(n * 10) / 10;
 
 // Transforms only reach the compositor on HTML elements, so every layer and every swaying piece is a div around an SVG.
 const pane = (cls: string, d: number, body: string, defs = "", kids = ""): string =>
@@ -165,6 +161,7 @@ function trunk(
     lit: number,
     o: boolean,
     rs: () => number,
+    hung: string[] = [],
 ): { body: string; leaves: string } {
     const pts = 22;
     const fine = 3;
@@ -209,7 +206,7 @@ function trunk(
         out += `<path d="${d}" fill="var(--bark)"/>`;
         const id = `leaf${side}${bi}`;
         const crown = foliage({ id, at: [ex, ey], r: b.len * 0.55, tips }, rs, lit);
-        leaves += leafSway([ex, ey + 40], i * 2 + bi, rand, crown);
+        leaves += leafSway([ex, ey + 40], i * 2 + bi, rand, (hung[bi] ?? "") + crown);
     }
     out = `<ellipse cx="${f(x - lit * 56)}" cy="${H - 6}" rx="${f(w * 2.1)}" ry="24" fill="url(#shadowSoft)"/>${out}`;
     if (o) out += `<ellipse cx="${f(x)}" cy="${H - 3}" rx="${f(w * 1.15)}" ry="16" fill="url(#contactAO)"/>`;
@@ -342,6 +339,8 @@ export function paint(c: Composition): string {
     };
     const pine = (kind: Kind, x: number, base: number, h: number, w: number, r: () => number, fill = "") =>
         use(kind + pick(kind, r, x < 0 && x > -SEAM), x, base, w / 100, h / 100, fill);
+    const p = c.path ?? { to: 0.5, from: 0.5 };
+    const grown = c.undergrowth ? undergrowth(p) : undefined;
     // Some trees stand a shade deeper in the wood than their neighbours.
     const tint = (fill: string) => (rs() < 0.35 ? ` fill="url(#${fill}Deep)"` : "");
     const moonY = c.moon?.y ?? 170;
@@ -446,7 +445,7 @@ export function paint(c: Composition): string {
          <g class="moon"><circle cx="${mx0}" cy="${my0}" r="${o ? 580 : 210}" fill="url(#${o ? "moonGlow" : "moonHalo"})"/><circle cx="${mx0}" cy="${my0}" r="62" fill="url(#moonHalo)" opacity=".75"/><circle cx="${mx0}" cy="${my0}" r="34" fill="url(#moonDisc)"/>${moonMaria}</g>
          <ellipse class="dawn-sun" cx="${mx0}" cy="${HORIZON - 20}" rx="520" ry="200" fill="url(#moonHalo)"/>
          ${o ? `<g class="dawn-cleft"><ellipse cx="${mx0}" cy="${HORIZON - 100}" rx="780" ry="340" fill="url(#wrap)"/><ellipse cx="${mx0}" cy="${HORIZON - 100}" rx="440" ry="190" fill="url(#moonGlow)"/><ellipse cx="${mx0}" cy="${HORIZON - 96}" rx="150" ry="36" fill="var(--moon)" filter="url(#soft)"/></g>` : ""}`,
-        defs + groves + flower + moonClip,
+        defs + (grown?.defs ?? "") + groves + flower + moonClip,
     );
     const starsL = pane("stars", 0.07, nearStars);
 
@@ -539,16 +538,16 @@ export function paint(c: Composition): string {
     const midL = pane(
         "midwood",
         0.2,
-        `<g fill="url(#pineFar)" opacity=".9">${backPines}</g><rect x="${-WEST}" y="${HORIZON - 40}" width="${W + WEST}" height="180" fill="url(#haze)"/>${wrapMid}${ground}<g fill="url(#pineMid)">${midPines}</g><g fill="var(--mid)">${brush}</g>${hearthWrap}${home ? cottage(home, o, lit) : ""}<rect x="${-WEST}" y="${HORIZON - 60}" width="${W + WEST}" height="200" fill="url(#haze)"/>`,
+        `<g fill="url(#pineFar)" opacity=".9">${backPines}</g><rect x="${-WEST}" y="${HORIZON - 40}" width="${W + WEST}" height="180" fill="url(#haze)"/>${wrapMid}${ground}<g fill="url(#pineMid)">${midPines}</g><g fill="var(--mid)">${brush}</g>${hearthWrap}${grown?.mid ?? ""}${home ? cottage(home, o, lit) : ""}<rect x="${-WEST}" y="${HORIZON - 60}" width="${W + WEST}" height="200" fill="url(#haze)"/>`,
         "",
         puffs,
     );
 
-    const p = c.path ?? { to: 0.5, from: 0.5 };
     const [tx, fx] = [p.to * W, p.from * W];
     const pathAt = (y: number): [number, number, number] => {
         const t = Math.max(0, (y - HORIZON - 72) / (H - HORIZON - 72));
-        return [tx + (fx - tx) * t ** 1.4, 6 + 254 * t ** 1.5, t];
+        const { x, half } = lane(p, t);
+        return [x, half, t];
     };
     const offPath = (x: number, y: number, pad: number): boolean => {
         const [cx, hw] = pathAt(y);
@@ -767,7 +766,7 @@ export function paint(c: Composition): string {
         `<path d="${edge} V${H} H${-WEST}Z" fill="url(#floorGrad)"/>
          ${seam}<path d="M${left}L${right}Z" fill="url(#pathFade)" opacity=".9"/>
          <path d="M${left}" fill="none" stroke="var(--snow)" stroke-width="1" opacity=".08"/><path d="M${right}" fill="none" stroke="var(--snow)" stroke-width="1" opacity=".06"/>
-         ${cast}${dapple}${beams.join("")}<g>${drifts}</g>${pond}${stones}<g fill="url(#pineMid)">${saplings}</g><g fill="url(#blade)">${grass}</g>`,
+         ${cast}${dapple}${beams.join("")}<g>${drifts}</g>${pond}${stones}<g fill="url(#pineMid)">${saplings}</g>${grown?.floorBack ?? ""}<g fill="url(#blade)">${grass}</g>${grown?.floor ?? ""}`,
         pondDefs,
     );
     const glowL = pane(
@@ -779,8 +778,10 @@ export function paint(c: Composition): string {
     const nearL =
         (c.trunks ?? [])
             .map((t, i) => {
-                const { body, leaves } = trunk(t, rand, i, lit, o, rs);
-                return pane(`near trunk-${t.side ?? "l"}`, 0.6, body, "", leaves);
+                const [climbers, hung] =
+                    t.side === "r" ? [grown?.right, grown?.hangRight] : [grown?.left, grown?.hangLeft];
+                const { body, leaves } = trunk(t, rand, i, lit, o, rs, hung);
+                return pane(`near trunk-${t.side ?? "l"}`, 0.6, body + (climbers ?? ""), "", leaves);
             })
             .join("") +
         pane(
@@ -825,7 +826,7 @@ export function paint(c: Composition): string {
         span: 65,
         dy: 90,
     });
-    const snowMid = o ? particles("snowfall mid", 0.38, 12, 700, [0.8, 1.3], 0.6, 0.4) : "";
+    const snowMid = o ? particles("snowfall mid", 0.38, 5, 707, [0.8, 1.3], 0.6, 0.4) : "";
     const snowNear = o ? particles("snowfall near", 0.8, 2, 800, [2, 2.8], 1.4, 0.3) : "";
 
     return `<div class="wood${o ? " optics" : ""}" aria-hidden="true">${sky}${starsL}${ridgeL}<div class="fog fog-far" style="--d:0.12"></div>${midL}${motesFar}<div class="fog fog-mid" style="--d:0.28"></div>${floorL}${glowL}${motesMid}${snowMid}${nearL}${motesNear}${snowNear}<div class="fog fog-near" style="--d:0.62"></div><div class="vignette"></div><svg class="grain"><filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .9 0"/></filter><rect width="100%" height="100%" filter="url(#grain)"/></svg></div>`;

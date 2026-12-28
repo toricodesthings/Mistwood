@@ -81,6 +81,16 @@ describe("paint", () => {
         ]);
     });
 
+    it("hangs two lanterns in each near tree, and draws every shape it places", () => {
+        const out = paint(COMPOSITION);
+        const pane = (cls: string) => out.slice(out.indexOf(cls)).split('<div class="layer')[0];
+        const hanging = (cls: string) => pane(cls).split("url(#hearthCore)").length - 1;
+        expect([hanging("near trunk-l"), hanging("near trunk-r"), hanging("near canopy")]).toEqual([2, 2, 0]);
+        const ids = new Set([...out.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]));
+        expect([...out.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]).filter((id) => !ids.has(id))).toEqual([]);
+        expect(out).not.toMatch(/NaN|undefined/);
+    });
+
     it("animates transforms only on HTML elements", () => {
         const css = readFileSync("src/app.css", "utf8");
         const moving = new Set(
@@ -104,7 +114,7 @@ describe("paint", () => {
         const out = paint(COMPOSITION);
         const spans = (cls: string) =>
             out.match(new RegExp(`class="layer ${cls}"[^>]*>(.*?)</div>`))![1].split("<span").length - 1;
-        expect([spans("snowfall mid"), spans("snowfall near")]).toEqual([12, 2]);
-        expect([spans("motes far"), spans("motes mid"), spans("motes near")]).toEqual([16, 8, 2]);
+        expect([spans("snowfall mid"), spans("snowfall near")]).toEqual([5, 2]);
+        expect([spans("motes far"), spans("motes mid"), spans("motes near")]).toEqual([20, 10, 3]);
     });
 });

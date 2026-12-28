@@ -24,6 +24,7 @@ Never holds secrets, queries Postgres, loads third-party assets, or uses state/C
 
 - `src/wood.ts` (`paint(COMPOSITION)`) is injected into `index.html` at build time by the `wood` plugin in `vite.config.ts`, its path data rewritten as relative commands by `compactPaths` (`src/svg-path.ts`).
 - `src/shapes.ts` draws the wood's pines, tufts, stones, drifts, boughs and leaves at build time. Place packed pines and blooms with `use`; `stamp` anything that stands apart, because Chrome gives each scattered `<use>` its own layer (204 became 366).
+- `src/undergrowth.ts` adds the elder trees, ivy, flowers, lamps and pond keepers to `paint`, at coordinates set for `COMPOSITION`: move the path, pond or trunks and it must move too. Wrap each new group in `backed`, or Chrome layers every piece.
 - `src/walk.ts` and `src/parallax.ts` read `.wood > .layer` CSS `--d`, `--dolly`, and `translate` directly; `src/transition.ts` coordinates View Transitions.
 - Move the wood's panes only through Web Animations (`walk`, `chase`): a transform written from script re-layerizes every SVG shape on the main thread, 8 ms a frame on desktop.
 - `src/scene.ts` is its own entry, injected ahead of the app bundle by the `wood` plugin: it plays the held opening (`open` in `src/steady.ts`) and rests the wood through the Web Animations API, never a root attribute, which would re-raster every layer.

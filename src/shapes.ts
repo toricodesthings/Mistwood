@@ -1,6 +1,6 @@
 // Build-time geometry for the wood: seeded noise, soft outlines, and the few variants every pine, tuft, stone and drift reuses.
 
-type Rand = () => number;
+export type Rand = () => number;
 export type Point = [x: number, y: number];
 
 const PINE = { slim: 0.86, hem: 6, droop: 0.06, lift: 0.24 };
@@ -10,9 +10,28 @@ const LEAF = { size: 0.82, flat: 0.62, tooth: 8.5, point: 0.7 };
 // How far wind and wear push an outline: broad on the ridge, fine on bark and stone.
 export const ROUGH = { ridge: 20, bark: 2.8, ground: 1.2 };
 
-const f = (n: number): number => Math.round(n * 10) / 10;
+export const f = (n: number): number => Math.round(n * 10) / 10;
 const at = ([x, y]: Point): string => `${f(x)} ${f(y)}`;
 const range = <T>(n: number, fn: (i: number) => T): T[] => Array.from({ length: n }, (_, i) => fn(i));
+
+export function rng(seed: number): () => number {
+    return function () {
+        seed |= 0;
+        seed = (seed + 0x6d2b79f5) | 0;
+        let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+export interface Path {
+    from: number;
+    to: number;
+}
+// The path's centre and half-width at t, from the cottage door (0) to the viewer's feet (1), across a 1600-wide frame.
+export function lane({ from, to }: Path, t: number): { x: number; half: number } {
+    return { x: to * 1600 + (from * 1600 - to * 1600) * t ** 1.4, half: 6 + 254 * t ** 1.5 };
+}
 
 // Smooth value noise in -1..1 with one bump per unit of t; `period` makes it close on itself.
 export function noise(r: Rand, period = 64): (t: number) => number {

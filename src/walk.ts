@@ -2,7 +2,7 @@
 import { setParallaxPaused } from "./parallax";
 import { steady } from "./steady";
 import { COMPOSITION, type Composition } from "./wood";
-import { bench, front, home, pathLanterns, place, woodpile } from "./world";
+import { bench, front, home, place, woodpile } from "./world";
 
 const WALK = 1100;
 // One keyframe per 60 Hz frame, so the stride bob never shows as straight segments.
@@ -69,10 +69,7 @@ function walk(wood: HTMLElement): Animation[] {
 function accountProps(c: Composition) {
     const lit = (c.moon?.x ?? 1180) > 800 ? 1 : -1;
     const [hx, hy, s] = home(c, 0.86);
-    return {
-        mid: woodpile([front(c, -31)[0], 646], s / 2, 5, lit) + bench([hx + 6 * s, hy + 9 * s], s * 0.57, lit),
-        floor: pathLanterns(c, [0.04, 0.12], 0.3),
-    };
+    return woodpile([front(c, -31)[0], 646], s / 2, 5, lit) + bench([hx + 6 * s, hy + 9 * s], s * 0.57, lit);
 }
 
 export function arrive(play: boolean) {
