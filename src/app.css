@@ -672,11 +672,8 @@ a:hover { color: var(--ink-primary); }
 .layer > svg, .sway > svg { display: block; width: 100%; height: 100%; }
 .sway {
     position: absolute;
-    left: calc(50% + (var(--x) - 800) * var(--s));
-    top: calc(100% + (var(--y) - 1000) * var(--s));
-    width: calc(var(--w) * var(--s));
-    height: calc(var(--h) * var(--s));
-    transform-origin: calc((var(--ox) - var(--x)) * var(--s)) calc((var(--oy) - var(--y)) * var(--s));
+    inset: 0;
+    transform-origin: calc(50% + (var(--ox) - 800) * var(--s)) calc(100% + (var(--oy) - 1000) * var(--s));
 }
 
 /* On the svg, not the pane: a second opacity animation on the pane would take the walk off the compositor. */

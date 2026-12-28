@@ -3,7 +3,6 @@ import {
     COUNT,
     BOUGH_LIFT,
     ROUGH,
-    bounds,
     closed,
     cubic,
     dealer,
@@ -119,11 +118,8 @@ const fade = (colour: string, at: (t: number) => number, n = 9): string =>
 const pane = (cls: string, d: number, body: string, defs = "", kids = ""): string =>
     `<div class="layer ${cls}" style="--d:${d}"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice"><defs>${defs}</defs>${body}</svg>${kids}</div>`;
 
-// Chrome gives each swaying piece a layer the size of its frame, so the frame is cut to the drawing, never the whole scene.
-const sway = (ox: number, oy: number, cls: string, style: string, body: string): string => {
-    const [x, y, w, h] = bounds(body, 8);
-    return `<div class="sway ${cls}" style="--x:${x};--y:${y};--w:${w};--h:${h};--ox:${f(ox)};--oy:${f(oy)};${style}"><svg viewBox="${x} ${y} ${w} ${h}">${body}</svg></div>`;
-};
+const sway = (ox: number, oy: number, cls: string, style: string, body: string): string =>
+    `<div class="sway ${cls}" style="--ox:${f(ox)};--oy:${f(oy)};${style}"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice">${body}</svg></div>`;
 
 const scan = (from: number, to: number, step: () => number, fn: (x: number) => string): string => {
     let out = "";

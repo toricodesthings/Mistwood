@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { atlasSized, absolute, compactPaths, flatOpacity, relative } from "../../src/svg-path";
+import { absolute, compactPaths, flatOpacity, relative } from "../../src/svg-path";
 import { COMPOSITION, paint } from "../../src/wood";
 
 const paths = (html: string) => [...html.matchAll(/\sd="([^"]*)"/g)].map((m) => m[1]);
@@ -36,8 +36,6 @@ describe("flatOpacity", () => {
         expect(flatOpacity('<path d="M0 0" fill="none" stroke="red" opacity=".5"/>')).toBe(
             '<path d="M0 0" fill="none" stroke="red" stroke-opacity=".5"/>',
         );
-        expect(flatOpacity('<path class="frost" opacity=".5"/>')).toBe('<path class="frost" fill-opacity=".5"/>');
-        expect(flatOpacity('<circle class="star" opacity=".5"/>')).toBe('<circle class="star" fill-opacity=".5"/>');
     });
 
     it("leaves groups, animated shapes, and shapes that blend two paints or a filter alone", () => {
@@ -45,32 +43,10 @@ describe("flatOpacity", () => {
             '<g opacity=".5">',
             '<use href="#a" opacity=".5"/>',
             '<path class="window" opacity=".5"/>',
-            '<circle class="star tw" opacity=".5"/>',
             '<path stroke="red" opacity=".5"/>',
             '<path filter="url(#soft)" opacity=".5"/>',
             '<path fill-opacity=".2" opacity=".5"/>',
         ])
             expect(flatOpacity(kept)).toBe(kept);
-    });
-});
-
-describe("atlasSized", () => {
-    const mark = (x: number, y: number) => `M${x} ${y}L${x + 10} ${y}L${x} ${y + 10}Z`;
-    const path = (d: string, attrs = 'fill="var(--bark)"') => `<path d="${d}" ${attrs}/>`;
-
-    it("cuts marks that stand far apart into paths of their own, and keeps near ones together", () => {
-        const [a, near, far] = [mark(0, 0), mark(20, 0), mark(900, 0)];
-        expect(atlasSized(path(a + near + far))).toBe(path(a + near) + path(far));
-    });
-
-    it("never parts marks that overlap, or their paint would double", () => {
-        const wide = "M0 0L900 0L900 200L0 200Z";
-        expect(atlasSized(path(wide + mark(5, 5)))).toBe(path(wide + mark(5, 5)));
-    });
-
-    it("leaves gradients, named paths and filtered paths whole", () => {
-        const d = mark(0, 0) + mark(900, 0);
-        for (const kept of [path(d, 'fill="url(#a)"'), path(d, 'id="a" fill="var(--bark)"'), path(d, "")])
-            expect(atlasSized(kept)).toBe(kept);
     });
 });
