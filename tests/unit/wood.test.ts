@@ -87,8 +87,9 @@ describe("paint", () => {
         const spread = Math.sqrt(gaps.reduce((sum, g) => sum + (g - mean) ** 2, 0) / gaps.length) / mean;
         expect(spread).toBeGreaterThan(0.45);
         expect(gaps.filter((g) => g > mean * 1.6).length).toBeGreaterThanOrEqual(2);
-        const feet = row.map((t) => t.y);
-        expect(Math.max(...feet) - Math.min(...feet)).toBeGreaterThan(40);
+        const levels = new Map<number, number>();
+        for (const { y } of row) levels.set(Math.round(y / 20), (levels.get(Math.round(y / 20)) ?? 0) + 1);
+        expect([...levels.values()].filter((n) => n >= 3).length).toBeGreaterThanOrEqual(3);
     });
 
     it("contains no third-party http URLs", () => {
