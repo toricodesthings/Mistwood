@@ -4,6 +4,10 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Changed
+
+- The wood's trees, boughs, ridge and path have more natural shapes, and the page downloads about a third less.
+
 ## [1.3.1] - 2026-12-18
 
 - The wood has finer moonlit detail, consistent shadows, and a smoother walk home through drifting mist.

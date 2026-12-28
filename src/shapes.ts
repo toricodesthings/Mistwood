@@ -7,6 +7,9 @@ const PINE = { slim: 0.86, hem: 6, droop: 0.06, lift: 0.24 };
 const BOUGH = { spread: 0.72, levels: 3 };
 export const BOUGH_LIFT = 0.42;
 const LEAF = { size: 0.82, flat: 0.62, tooth: 8.5, point: 0.7, holes: 5 };
+// How far wind and wear push an outline: broad on the ridge, fine on bark and stone.
+export const ROUGH = { ridge: 20, bark: 2.8, ground: 1.2 };
+
 const f = (n: number): number => Math.round(n * 10) / 10;
 const at = ([x, y]: Point): string => `${f(x)} ${f(y)}`;
 const range = <T>(n: number, fn: (i: number) => T): T[] => Array.from({ length: n }, (_, i) => fn(i));
@@ -27,6 +30,20 @@ const mid = (a: Point, b: Point): Point => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2
 // A soft curve through the middle of each side, so noisy points never read as corners.
 export const closed = (p: Point[]): string =>
     `M${at(mid(p[p.length - 1], p[0]))}${p.map((q, k) => `Q${at(q)} ${at(mid(q, p[(k + 1) % p.length]))}`).join("")}Z`;
+export const open = (p: Point[]): string =>
+    `${at(p[0])}${p
+        .slice(1, -1)
+        .map((q, k) => `Q${at(q)} ${at(k === p.length - 3 ? p[p.length - 1] : mid(q, p[k + 2]))}`)
+        .join("")}`;
+
+export const cubic = (a: Point, b: Point, c: Point, d: Point, n: number): Point[] =>
+    range(n + 1, (i) => {
+        const t = i / n;
+        const u = 1 - t;
+        const k = (j: 0 | 1) => u ** 3 * a[j] + 3 * u * u * t * b[j] + 3 * u * t * t * c[j] + t ** 3 * d[j];
+        return [k(0), k(1)];
+    });
+
 const short = (n: number) => String(Math.round(n * 1000) / 1000).replace(/^(-?)0\./, "$1.");
 export const use = (id: string, x: number, y: number, sx: number, sy: number, attrs = ""): string =>
     `<use href="#${id}" transform="matrix(${short(sx)} 0 0 ${short(sy)} ${f(x)} ${f(y)})"${attrs}/>`;
@@ -96,17 +113,36 @@ function tuft(r: Rand): string {
     }).join("")}"/>`;
 }
 
-// Ten units to the stone's radius.
-const stone = (lit: number): string =>
-    `<ellipse cx="${-lit * 4.8}" cy="4.8" rx="16.5" ry="3.6" fill="url(#shadowSoft)"/><ellipse cx="0" cy="4.5" rx="10.5" ry="2.4" fill="url(#contactAO)"/>` +
-    `<ellipse cx="0" cy="0" rx="13" ry="8" fill="url(#rock)"/><ellipse cx="${lit * 2.4}" cy="-5.2" rx="8.8" ry="2.8" fill="url(#snowFace)" opacity=".75"/>`;
+// Ten units to the stone's radius: a weathered outline, flatter underneath, its snow cap cut from the same top edge.
+function stone(r: Rand, lit: number): string {
+    const wear = noise(r, 9);
+    const rim = (a: number): Point => {
+        const k = 1 + wear((a / (Math.PI * 2)) * 9) * 0.13 * ROUGH.ground;
+        const y = Math.sin(a) * 8 * k;
+        return [Math.cos(a) * 13 * k, y > 0 ? y * 0.72 : y];
+    };
+    const cap = range(6, (i) => rim(-Math.PI / 2 + lit * (i * 0.32 - 0.5)));
+    const under = [...cap].reverse().map(([x, y], i): Point => [x * 0.9, y * 0.55 + 0.6 * (i % 2)]);
+    return (
+        `<ellipse cx="${-lit * 4.8}" cy="4.8" rx="16.5" ry="3.6" fill="url(#shadowSoft)"/><ellipse cx="0" cy="4.5" rx="11" ry="2.4" fill="url(#contactAO)"/>` +
+        `<path d="${closed(range(13, (i) => rim((i / 13) * Math.PI * 2)))}" fill="url(#rock)"/><path d="${closed([...cap, ...under])}" fill="url(#snowFace)" opacity=".75"/>`
+    );
+}
 
-// A hundred units to the drift's half-width.
-const drift = (lit: number): string =>
-    `<path d="M-100 2.8Q${lit * 18} -16.1 100 2.1Q0 13.3 -100 2.8Z" fill="url(#drift)"/>` +
-    `<path class="frost" d="M-42 -3.5Q${lit * 18} -13.4 62 -1.4Q${lit * 18} -7.8 -42 -3.5Z" fill="url(#snowFace)" opacity=".15"/>`;
+// A hundred units to the drift's half-width, its crest worn by the wind.
+function drift(r: Rand, lit: number): string {
+    const wind = noise(r);
+    const crest = lit * 0.18;
+    const top = (u: number) =>
+        -8.5 * (1 - ((u - crest) / (1 + Math.abs(crest))) ** 2) + wind(u * 4 + 9) * 1.9 * ROUGH.ground;
+    const ridge = range(9, (i): Point => [-100 + i * 25, i % 8 ? top(-1 + i / 4) : 2]);
+    const foot = range(5, (i): Point => [66 - i * 33, 7 + wind(i * 1.7 + 30) * 1.6 * ROUGH.ground]);
+    const lip = range(6, (i): Point => [-42 + i * 21, top(-0.42 + i * 0.21) + 0.6]);
+    const shade = [...lip].reverse().map(([x, y], i): Point => [x, y + (i % 5 ? 3.4 : 0.6)]);
+    return `<path d="${closed([...ridge, ...foot])}" fill="url(#drift)"/><path class="frost" d="${closed([...lip, ...shade])}" fill="url(#snowFace)" opacity=".15"/>`;
+}
 
-export const COUNT = { far: 8, back: 7, mid: 8, tuft: 8, stone: 1, drift: 1 };
+export const COUNT = { far: 8, back: 7, mid: 8, tuft: 8, stone: 5, drift: 5 };
 export type Kind = keyof typeof COUNT;
 
 export function variants(r: Rand, lit: number): Record<Kind, string[]> {
@@ -115,8 +151,8 @@ export function variants(r: Rand, lit: number): Record<Kind, string[]> {
         back: () => pine(r, 3, 0.24, lit),
         mid: () => pine(r, PINE.hem, 0.42, lit),
         tuft: () => tuft(r),
-        stone: () => stone(lit),
-        drift: () => drift(lit),
+        stone: () => stone(r, lit),
+        drift: () => drift(r, lit),
     };
     const kind = (k: Kind) => range(COUNT[k], () => draw[k]());
     return {

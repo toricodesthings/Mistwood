@@ -1,10 +1,15 @@
 // The wood: eight depth layers painted in inline SVG, so the site ships it with no image request.
 import {
-    BOUGH_LIFT,
     COUNT,
+    BOUGH_LIFT,
+    ROUGH,
+    closed,
+    cubic,
     dealer,
     foliage,
     grow,
+    noise,
+    open,
     stamp,
     symbols,
     use,
@@ -124,21 +129,25 @@ const SEAM = 200;
 const BOUGH_DRAWS = 203;
 
 // One outline for the frame and the west, so they never overlap; the frame's points draw first and keep their seed.
-function ridge(rand: () => number, rw: () => number, y: number, amp: number, step: number): string {
-    const at = (r: () => number, x: number) => ` L${x} ${f(y - r() * amp - Math.sin(x / 310) * amp * 0.6)}`;
-    const d = scan(
-        0,
-        W + step + 1,
-        () => step,
-        (x) => at(rand, x),
-    );
-    const west = scan(
-        -WEST,
-        0,
-        () => step,
-        (x) => at(rw, x),
-    );
-    return `M${-WEST} ${H}${west}${d} L${W} ${H}Z`;
+function ridge(
+    rand: () => number,
+    rw: () => number,
+    y: number,
+    amp: number,
+    step: number,
+    broad: number,
+    rn: () => number,
+) {
+    const hills = noise(rn);
+    const crags = noise(rn);
+    const at = (r: () => number, x: number): Point => [
+        x,
+        y - r() * amp - Math.sin(x / 310) * amp * 0.6 + hills(x / 230 + 9) * broad + crags(x / 61 + 30) * broad * 0.3,
+    ];
+    const run = (r: () => number, from: number, to: number) =>
+        Array.from({ length: Math.ceil((to - from) / step) }, (_, i) => at(r, from + i * step));
+    const frame = run(rand, 0, W + step + 1);
+    return `M${-WEST} ${H}L${open([...run(rw, -WEST, 0), ...frame])}L${W} ${H}Z`;
 }
 
 // Prime-ratio durations prevent sibling boughs from locking into a metronomic phase.
@@ -158,16 +167,23 @@ function trunk(
     rs: () => number,
 ): { body: string; leaves: string } {
     const pts = 22;
+    const fine = 3;
+    const wear = [noise(rs), noise(rs)];
+    const jitter = Array.from({ length: pts + 1 }, () => (rand() - 0.5) * 2.5);
     const L: string[] = [];
     const R: string[] = [];
-    for (let k = 0; k <= pts; k++) {
-        const t = k / pts;
+    const knot = (y: number) =>
+        branches.reduce((sum, b) => sum + w * 0.06 * Math.exp(-(((y - H * b.y - 14) / 34) ** 2)), 0);
+    for (let k = 0; k <= pts * fine; k++) {
+        const t = k / (pts * fine);
         const y = H + 40 - t * (H + 120);
         const cx = x + lean * t * t * 160 + Math.sin(t * 5 + i) * 6;
         const flare = t < 0.12 ? (1 - t / 0.12) ** 2 * w * 0.9 : 0;
-        const hw = (w / 2) * (1 - 0.32 * t) + flare + (rand() - 0.5) * 2.5;
-        L.push(`${f(cx - hw)},${f(y)}`);
-        R.unshift(`${f(cx + hw)},${f(y)}`);
+        const hw = (w / 2) * (1 - 0.32 * t) + flare + jitter[Math.floor(k / fine)];
+        const bark = (n: number) => (wear[n](k * 0.43 + 3) + wear[n](k * 0.13 + 30) * 1.6) * ROUGH.bark;
+        const [kl, kr] = side === "l" ? [0, knot(y)] : [knot(y), 0];
+        L.push(`${f(cx - hw - kl + bark(0))},${f(y)}`);
+        R.unshift(`${f(cx + hw + kr + bark(1))},${f(y)}`);
     }
     const grad = (o ? "cyl" : "bark") + (side === "l" ? "L" : "R");
     let out = `<polygon fill="url(#${grad})" points="${L.join(" ")} ${R.join(" ")}"/>`;
@@ -441,7 +457,7 @@ export function paint(c: Composition): string {
     const ridgeL = pane(
         "ridge",
         0.08,
-        `${o ? `<ellipse class="wrap" cx="${moon.x}" cy="${HORIZON - 110}" rx="520" ry="210" fill="url(#wrap)"/>` : ""}<path d="${ridge(rand, rw, HORIZON - 120, 70, 40)}" fill="var(--ridge)" opacity=".75"/><g fill="url(#pineFar)">${farPines}</g>
+        `${o ? `<ellipse class="wrap" cx="${moon.x}" cy="${HORIZON - 110}" rx="520" ry="210" fill="url(#wrap)"/>` : ""}<path d="${ridge(rand, rw, HORIZON - 120, 70, 40, ROUGH.ridge, rs)}" fill="var(--ridge)" opacity=".75"/><g fill="url(#pineFar)">${farPines}</g>
          <rect x="${-WEST}" y="${HORIZON - 160}" width="${W + WEST}" height="220" fill="url(#haze)"/>`,
     );
 
@@ -600,8 +616,13 @@ export function paint(c: Composition): string {
             const j = 1 + (rand() - 0.5) * 0.1;
             return [x + Math.cos(a) * rx * j, y + Math.sin(a) * ry * j];
         });
-        const mid = (a: [number, number], b: [number, number]) => `${f((a[0] + b[0]) / 2)} ${f((a[1] + b[1]) / 2)}`;
-        const blob = `M${mid(pts[19], pts[0])}${pts.map((pt, k) => `Q${f(pt[0])} ${f(pt[1])} ${mid(pt, pts[(k + 1) % 20])}`).join("")}Z`;
+        const lap = noise(rs, 14);
+        const bank = Array.from({ length: 40 }, (_, k): Point => {
+            const [p, q] = [pts[k >> 1], pts[((k + 1) >> 1) % 20]];
+            const n = 1 + lap((k / 40) * 14) * 0.05 * ROUGH.ground;
+            return [x + ((p[0] + q[0]) / 2 - x) * n, y + ((p[1] + q[1]) / 2 - y) * n];
+        });
+        const blob = closed(bank);
         pondDefs = `<clipPath id="pondClip"><path d="${blob}"/></clipPath>`;
         // A reflection shows the tree without its snow, which is always the first path.
         const bare = (body: string) => body.slice(0, body.indexOf("/>") + 2);
@@ -729,14 +750,23 @@ export function paint(c: Composition): string {
         }).join("")}</g>`;
         cast = `<g class="cast" fill="var(--shadow-scene)" filter="url(#blur6)">${cast}</g>`;
     }
-    const pathLeft = `M${f(fx - 260)} ${H} C${f(fx - 120)} ${H - 150} ${f(tx - 40)} ${HORIZON + 130} ${f(tx - 6)} ${HORIZON + 72}`;
-    const pathRight = `M${f(tx + 6)} ${HORIZON + 72} C${f(tx + 50)} ${HORIZON + 130} ${f(fx + 140)} ${H - 150} ${f(fx + 260)} ${H}`;
+    // The trodden edge wanders more as it nears, and rejoins the frame and the wood exactly where it did.
+    const verge = (a: Point, b: Point, c1: Point, d: Point): Point[] => {
+        const worn = noise(rs);
+        return cubic(a, b, c1, d, 16).map(([px, py], k): Point => {
+            const t = Math.max(0, (py - HORIZON - 72) / (H - HORIZON - 72));
+            return [px + worn(k * 0.5 + 5) * 12 * t ** 0.7 * ROUGH.ground, py];
+        });
+    };
+    const far = HORIZON + 72;
+    const left = open(verge([fx - 260, H], [fx - 120, H - 150], [tx - 40, HORIZON + 130], [tx - 6, far]));
+    const right = open(verge([tx + 6, far], [tx + 50, HORIZON + 130], [fx + 140, H - 150], [fx + 260, H]));
     const floorL = pane(
         "floor",
         0.35,
         `<path d="${edge} V${H} H${-WEST}Z" fill="url(#floorGrad)"/>
-         ${seam}<path d="${pathLeft} L${f(tx + 6)} ${HORIZON + 72} C${f(tx + 50)} ${HORIZON + 130} ${f(fx + 140)} ${H - 150} ${f(fx + 260)} ${H}Z" fill="url(#pathFade)" opacity=".9"/>
-         <path d="${pathLeft}" fill="none" stroke="var(--snow)" stroke-width="1" opacity=".08"/><path d="${pathRight}" fill="none" stroke="var(--snow)" stroke-width="1" opacity=".06"/>
+         ${seam}<path d="M${left}L${right}Z" fill="url(#pathFade)" opacity=".9"/>
+         <path d="M${left}" fill="none" stroke="var(--snow)" stroke-width="1" opacity=".08"/><path d="M${right}" fill="none" stroke="var(--snow)" stroke-width="1" opacity=".06"/>
          ${cast}${dapple}${beams.join("")}<g>${drifts}</g>${pond}${stones}<g fill="url(#pineMid)">${saplings}</g><g fill="url(#blade)">${grass}</g>`,
         pondDefs,
     );
