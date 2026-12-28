@@ -28,6 +28,7 @@ Never holds secrets, queries Postgres, loads third-party assets, or uses state/C
 - `src/lamplight.ts` paints what each lantern lights: its ground pool, the sides that face it and the short shadows. A new lantern needs a `Light`, and anything it should light a `Piece`.
 - Hide night snow with the `--rime` pigment, not only `.frost`: theme rules never reach the copies `<use>` draws.
 - `src/undergrowth.ts` adds the elder trees, ivy, flowers, lamps and pond keepers to `paint`, at coordinates set for `COMPOSITION`: move the path, pond or trunks and it must move too. Wrap each new group in `backed` (`src/surfaces.ts`) with a box fitted to it, or Chrome layers every piece.
+- Keep the `.wrap` blends in the ridge and midwood panes: each holds its pane in one piece, and removing them cost the walk home about 15% more GPU time.
 - `src/walk.ts` and `src/parallax.ts` read `.wood > .layer` CSS `--d`, `--dolly`, and `translate` directly; `src/transition.ts` coordinates View Transitions.
 - Move the wood's panes only through Web Animations (`walk`, `chase`): a transform written from script re-layerizes every SVG shape on the main thread, 8 ms a frame on desktop.
 - `src/scene.ts` is its own entry, injected ahead of the app bundle by the `wood` plugin: it plays the held opening (`open` in `src/steady.ts`) and rests the wood through the Web Animations API, never a root attribute, which would re-raster every layer.

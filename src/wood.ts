@@ -22,7 +22,7 @@ import {
     type Path,
     type Point,
 } from "./shapes";
-import { lampLit, pools, warmed, type Light, type Piece } from "./lamplight";
+import { LAMPLIT, lampLit, pools, warmed, type Light, type Piece } from "./lamplight";
 import { backed, bark, clods, glints, grain, forestFloor, groundDefs, relief, type Spine, weathered } from "./surfaces";
 import { ELDERS, undergrowth } from "./undergrowth";
 
@@ -580,7 +580,7 @@ export function paint(c: Composition): string {
     const ridgeL = pane(
         "ridge",
         0.08,
-        `<path d="${ridge(rand, rw, HORIZON - 120, 70, 40, ROUGH.ridge, rs)}" fill="url(#ridge)" opacity=".8"/><g fill="url(#pineFar)">${farPines}</g>${o ? `<ellipse cx="${moon.x}" cy="${HORIZON - 110}" rx="540" ry="210" fill="url(#wrap)"/>` : ""}
+        `<path d="${ridge(rand, rw, HORIZON - 120, 70, 40, ROUGH.ridge, rs)}" fill="url(#ridge)" opacity=".8"/><g fill="url(#pineFar)">${farPines}</g>${o ? `<ellipse class="wrap" cx="${moon.x}" cy="${HORIZON - 110}" rx="540" ry="210" fill="url(#wrap)"/>` : ""}
          <rect x="${-WEST}" y="${HORIZON - 120}" width="${W + WEST}" height="230" fill="url(#haze)"/>`,
     );
 
@@ -631,7 +631,9 @@ export function paint(c: Composition): string {
             : `<polygon class="beam" style="--delay:-${i * 4}s" points="${f(x - 35)},0 ${f(x + 35)},0 ${f(fx + 90)},${pool} ${f(fx - 90)},${pool}" fill="url(#beam)"/>`;
         return `${body}<ellipse cx="${f(fx)}" cy="${pool}" rx="320" ry="80" fill="url(#glade)"/>`;
     });
-    const wrapMid = o ? `<ellipse cx="${moon.x}" cy="${HORIZON}" rx="440" ry="180" fill="url(#wrap)"/>` : "";
+    const wrapMid = o
+        ? `<ellipse class="wrap" cx="${moon.x}" cy="${HORIZON}" rx="440" ry="180" fill="url(#wrap)"/>`
+        : "";
     const hearthWrap =
         o && home
             ? `<ellipse class="hearth-wrap" cx="${f(home.x + 20 * (home.s ?? 1))}" cy="${HORIZON + 20}" rx="${f(170 * (home.s ?? 1))}" ry="${f(100 * (home.s ?? 1))}" fill="url(#hearthSoft)"/>`
@@ -962,7 +964,7 @@ export function paint(c: Composition): string {
         return `<path d="M${open(left)}L${open(right)}l0 40L${fx - 260} ${H + 40}Z" fill="url(#pathFade)" fill-opacity="${opacity}"/>`;
     };
     const trodden = `<g filter="url(#blur6)">${trail(rt, 44, 0.4)}${trail(rs, 0, 0.82)}</g>`;
-    const worn = backed(relief(clods(rng((c.seed ?? 7) + 111), p, 46), lit));
+    const worn = backed(relief(clods(rng((c.seed ?? 7) + 111), p, 46), lit), [330, 690, 900, 310]);
     const laid = forestFloor(rt, {
         path: p,
         pond: pd,
@@ -976,7 +978,7 @@ export function paint(c: Composition): string {
         0.35,
         `<path d="${edge} V${H} H${-WEST}Z" fill="url(#floorGrad)"/>
          ${seam}${laid.under}${trodden}${laid.over}${worn}
-         ${dapple}${beams.join("")}<g>${drifts}</g>${pond}${stones}${backed(wear)}${saplings}${grown?.floorBack ?? ""}${pools(lights, [...catches, ...(grown?.rooted ?? [])])}<g fill="url(#blade)">${grass}</g>${backed(warmed(lights, catches))}${grown?.floor ?? ""}`,
+         ${dapple}${beams.join("")}<g>${drifts}</g>${pond}${stones}${backed(wear)}${saplings}${grown?.floorBack ?? ""}${pools(lights, [...catches, ...(grown?.rooted ?? [])])}<g fill="url(#blade)">${grass}</g>${backed(warmed(lights, catches), LAMPLIT)}${grown?.floor ?? ""}`,
         pondDefs,
     );
     // At the trees' own depth, so each shadow keeps to its tree's foot wherever the camera stands.

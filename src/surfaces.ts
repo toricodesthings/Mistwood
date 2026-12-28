@@ -5,7 +5,7 @@ const FAR = 672;
 const NEAR = 1000;
 const times = <T>(n: number, fn: (i: number) => T) => Array.from({ length: n }, (_, i) => fn(i));
 const pt = ([x, y]: Point) => `${f(x)} ${f(y)}`;
-type Box = [x: number, y: number, width: number, height: number];
+export type Box = [x: number, y: number, width: number, height: number];
 const FLOOR: Box = [-1200, 640, 2800, 360];
 // Chrome gives scattered pieces a layer each unless they share a backing that covers them all. It rasters every tile the
 // backing touches, so fit the box to the group. In the floor's own colour, or a few stacked backings draw a line at their edge.

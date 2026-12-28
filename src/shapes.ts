@@ -88,13 +88,13 @@ function laden(a: Point, b: Point, tip: Point, from: number, deep: number): stri
         [0, 1].map((j) => (1 - t) ** 2 * a[j] + 2 * t * (1 - t) * b[j] + t * t * tip[j] + j * dy) as Point;
     const end = 0.94;
     const mid = (from + end) / 2;
-    return `M${at(on(from))}Q${at(on(mid, -deep * 0.4))} ${at(on(end))}Q${at(on(end - 0.02, deep * 0.9))} ${at(on(mid + 0.06, deep))}Q${at(on(from + 0.12, deep * 0.9))} ${at(on(from))}Z`;
+    return `M${at(on(from))}Q${at(on(mid, -deep * 0.4))} ${at(on(end))}Q${at(on(mid + 0.1, deep * 2))} ${at(on(from))}Z`;
 }
 
 const moonside = (d: string, snow: number) => `<path d="${d}" fill="url(#snowFace)" opacity="${snow}"/>`;
-// Only a pine near enough to show them has shade under its tiers, a dimmer far side and snow lying on its boughs.
-const nearPine = (d: Record<"deep" | "bright" | "dim" | "load", string>, snow: number) =>
-    `<g fill="url(#shadowSoft)" fill-opacity=".5">${d.deep}</g>${moonside(d.bright, snow)}${moonside(d.dim, f(snow * 0.3))}<path d="${d.load}" fill="var(--rime)" fill-opacity=".34"/>`;
+// Only a pine near enough to show them has shade under its tiers and snow lying on its boughs.
+const nearPine = (d: Record<"deep" | "bright" | "load", string>, snow: number) =>
+    `<g fill="url(#shadowSoft)" fill-opacity=".5">${d.deep}</g>${moonside(d.bright, snow)}<path d="${d.load}" fill="var(--rime)" fill-opacity=".34"/>`;
 
 // A pine standing on 0,0 in a 100×100 box: tiers of drooping boughs with a broken hem, snow on the moon's side.
 function pine(r: Rand, hem: number, snow: number, lit: number): string {
@@ -102,7 +102,6 @@ function pine(r: Rand, hem: number, snow: number, lit: number): string {
     const lean = (r() - 0.5) * 8;
     let body = "";
     let bright = "";
-    let dim = "";
     let deep = "";
     let load = "";
     for (let k = 0; k < n; k++) {
@@ -135,11 +134,10 @@ function pine(r: Rand, hem: number, snow: number, lit: number): string {
             lit > 0
                 ? slope(l, yl, 0.68, 1.2) + slope(right, yr, 0.5, 2.1)
                 : slope(l, yl, 0.5, 2.1) + slope(right, yr, 0.68, 1.2);
-        const [far, yf, dark] = lit > 0 ? [right - tx, yr, l - tx] : [l - tx, yl, right - tx];
+        const [far, yf] = lit > 0 ? [right - tx, yr] : [l - tx, yl];
         bright += `M${at([tx, top])}Q${at([tx + far * 0.42, top + dh * 0.58])} ${at([tx + far * 0.92, yf - dh * 0.03])}Q${at([tx + far * 0.66, top + dh * 0.86])} ${at([tx + far * 0.5, top + dh * 0.62])}Q${at([tx + far * 0.36, top + dh * 0.66])} ${at([tx + far * 0.05, top + dh * 0.2])}Z`;
-        dim += `M${at([tx, top])}Q${at([tx + dark * 0.28, top + dh * 0.4])} ${at([tx + dark * 0.52, top + dh * 0.62])}Q${at([tx + dark * 0.18, top + dh * 0.44])} ${at([tx, top + dh * 0.24])}Z`;
     }
-    return `<path d="${body}M-3 -8L3 -8L3 2L-3 2Z"/>${snow > 0.3 ? nearPine({ deep, bright, dim, load }, snow) : moonside(bright, snow)}`;
+    return `<path d="${body}M-3 -8L3 -8L3 2L-3 2Z"/>${snow > 0.3 ? nearPine({ deep, bright, load }, snow) : moonside(bright, snow)}`;
 }
 
 function tuft(r: Rand): string {

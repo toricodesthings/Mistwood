@@ -839,7 +839,7 @@ a:hover { color: var(--ink-primary); }
 .ridge > svg { filter: blur(0.6px); }
 
 /* Optics pass */
-.optics .beam { mix-blend-mode: screen; }
+.optics .wrap, .optics .beam { mix-blend-mode: screen; }
 .optics .beam { animation: none; opacity: 0.3; }
 .optics .hearth-wrap { mix-blend-mode: soft-light; }
 .optics .hearth-spill { mix-blend-mode: screen; opacity: 0.5; animation: hearth 7s ease-in-out infinite; }

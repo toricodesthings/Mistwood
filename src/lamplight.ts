@@ -1,6 +1,6 @@
 // What each lantern lights: a pool on the ground, the sides of things that face it, and the short shadows they cast.
 import { f, type Point } from "./shapes";
-import { backed } from "./surfaces";
+import { backed, type Box } from "./surfaces";
 
 /** A flame at x, y above the ground at `foot`; its light is gone at `reach`. */
 export interface Light {
@@ -32,6 +32,8 @@ export const lightDefs = (lights: Light[]): string =>
         .join("");
 
 const SHOWS = 0.74;
+/** The stretch of floor the lanterns stand on, for a backing no wider than their light. */
+export const LAMPLIT: Box = [160, 660, 1240, 340];
 // The floor lies almost edge-on, so a step toward the viewer counts for more than one across.
 const away = ({ x, foot, reach }: Light, [px, py]: Point) => Math.hypot(px - x, (py - foot) * 2.4) / reach;
 
@@ -55,7 +57,7 @@ export function pools(lights: Light[], pieces: Piece[]): string {
                 return `<ellipse cx="${f(x + dx * k)}" cy="${f(y + dy * k * 0.3)}" rx="${f(half * 1.35)}" ry="${f(half * 0.26)}"/>`;
             }),
     );
-    return backed(`${lit}<g fill="url(#shadowSoft)">${cast.join("")}</g>`);
+    return backed(`${lit}<g fill="url(#shadowSoft)">${cast.join("")}</g>`, LAMPLIT);
 }
 
 /** The same silhouettes again, filled with the lantern's own light, so the side that faces it is the brightest. */
