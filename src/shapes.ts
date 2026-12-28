@@ -119,7 +119,7 @@ function pine(r: Rand, hem: number, snow: number, lit: number): string {
         dim += `M${at([tx, top])}Q${at([tx + dark * 0.28, top + dh * 0.4])} ${at([tx + dark * 0.52, top + dh * 0.62])}Q${at([tx + dark * 0.18, top + dh * 0.44])} ${at([tx, top + dh * 0.24])}Z`;
     }
     return (
-        `<path d="${body}M-3 -8L3 -8L3 2L-3 2Z"/>${snow > 0.3 ? `<g fill="url(#shadowSoft)" fill-opacity=".7">${deep}</g>` : ""}<path d="${bright}" fill="url(#snowFace)" opacity="${snow}"/>` +
+        `<path d="${body}M-3 -8L3 -8L3 2L-3 2Z"/>${snow > 0.3 ? `<g fill="url(#shadowSoft)" fill-opacity=".5">${deep}</g>` : ""}<path d="${bright}" fill="url(#snowFace)" opacity="${snow}"/>` +
         (snow > 0.3 ? `<path d="${dim}" fill="url(#snowFace)" opacity="${f(snow * 0.3)}"/>` : "")
     );
 }

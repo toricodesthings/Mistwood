@@ -76,6 +76,7 @@ describe("paint", () => {
             "motes far",
             "fog-mid",
             "floor",
+            "floor shade",
             "floor glow",
             "motes mid",
             "snowfall mid",

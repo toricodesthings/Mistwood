@@ -40,7 +40,7 @@ function elder(n: number, r: Rand, lean: number): Elder {
             r,
             1,
         ),
-        trunk: `<ellipse cy="1" rx="34" ry="4" fill="url(#contactAO)"/><path d="${root}" fill="url(#bough)"/><path d="${d}" fill="var(--bark)"/>${farBark(tilt, w)}`,
+        trunk: `<ellipse cy="1" rx="34" ry="4" fill="url(#contactAO)"/><g fill="url(#bough)"><path id="limb${n}" d="${root}${d}"/></g>${farBark(tilt, w)}`,
         top,
     };
 }
@@ -103,7 +103,7 @@ const cushions = (r: Rand, x: number, y: number, h: number, n = 9) =>
     }).join("")}" ${mix("moss", "near", 40)}/>`;
 
 // The shade a small plant sits in.
-const contact = (rx: number) => `<ellipse rx="${rx}" ry="${f(rx * 0.16)}" fill="url(#contactAO)"/>`;
+const contact = (rx: number, cy = 0) => `<ellipse cy="${cy}" rx="${rx}" ry="${f(rx * 0.16)}" fill="url(#contactAO)"/>`;
 
 const frond = (a: number, l: number): string => {
     const on = (t: number, o: number) => {
@@ -255,7 +255,7 @@ function symbolsFor(r: Rand, leans: [number, number]): string {
     const trees = leans.map((lean, n) => elder(n, r, lean));
     const bodies: Record<string, string> = {
         fern: ferns(),
-        bush: contact(30) + crown(0, 0, -20, 0.58, 0.44),
+        bush: contact(28, -6) + crown(0, 0, -20, 0.58, 0.44),
         shrooms: shrooms(),
         lily: lily(),
         sprig: `<path d="${blades()}" fill="url(#blade)"/>`,
@@ -304,7 +304,8 @@ export function undergrowth(path: Path): Undergrowth {
                 use("elder0", ELDERS[2], 690, 1.7, 1.7) +
                 use("elder1", ELDERS[3], 690, -2.1, 2.1) +
                 // Hearth light on the two trunks that stand by the cottage, each on the side it faces.
-                `<g fill="url(#warm)"><path d="M241 672Q222 640 225 530L196 530L196 672Z"/><path d="M-446 676Q-463 640 -464 530L-486 530L-486 676Z" transform="scale(-1 1)"/></g>`,
+                use("limb0", ELDERS[0], 672, 1.8, 1.8, ` fill="url(#warm0)"`) +
+                use("limb1", ELDERS[1], 676, 1.6, 1.6, ` fill="url(#warm1)"`),
             [0, 80, 1600, 620],
         ),
         floorBack: backed(
@@ -331,7 +332,7 @@ export function undergrowth(path: Path): Undergrowth {
                 ]),
         ),
         floor: backed(
-            use("hare", 1262, 768, 0.95, 0.95) +
+            use("hare", 1262, 768, -0.95, 0.95) +
                 use("hare", 1316, 772, -0.7, 0.7) +
                 lamp(path, "post", 0.16, 1, 14, 0.9) +
                 use("perch", 1130, 764, 1, 1) +
@@ -349,7 +350,7 @@ export function undergrowth(path: Path): Undergrowth {
         ),
         mirror:
             `<path d="${[1180, 1206, 1236, 1258, 1300, 1322, 1348].map((x, i) => leaf(x, 838 + (i % 3) * 5, i * 1.3, 12)).join("")}" fill="var(--path)"/>` +
-            stamp(`<path d="${HARE}" ${STONE}/>`, 1262, 768, 0.95, -0.62) +
+            stamp(`<path d="${HARE}" ${STONE}/>`, 1262, 768, -0.95, -0.62) +
             stamp(`<path d="${HARE}" ${STONE}/>`, 1316, 770, -0.7, -0.46) +
             `<ellipse cx="1130" cy="796" rx="11" ry="15" fill="url(#hearthGlow)"/>`,
         left: backed(cushions(r, 152, 620, 320, 14) + ivy(r, 106, 120, 500, 90), [30, 440, 170, 560]),
