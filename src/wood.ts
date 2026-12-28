@@ -441,7 +441,7 @@ export function paint(c: Composition): string {
     const opticDefs = !o
         ? ""
         : `
-        <radialGradient id="moonGlow">${fade("moonlight", (t) => 0.4 * Math.exp(-11 * t) + 0.15 * (1 - t) ** 2.2, 14)}</radialGradient>
+        <radialGradient id="moonGlow">${fade("moonlight", (t) => 0.4 * Math.exp(-9 * t) + 0.15 * (1 - t) ** 2, 14)}</radialGradient>
         <radialGradient id="wrap">${fade("moonlight", (t) => 0.38 * (1 - t) ** 2 * (1 + t))}</radialGradient>
         <linearGradient id="shaft" gradientUnits="userSpaceOnUse" x1="0" y1="${moon.y}" x2="0" y2="${H - 115}"><stop offset="0" stop-color="var(--moonlight)" stop-opacity="0"/><stop offset=".3" stop-color="var(--moonlight)" stop-opacity=".1"/><stop offset=".7" stop-color="var(--moonlight)" stop-opacity=".13"/><stop offset="1" stop-color="var(--moonlight)" stop-opacity=".04"/></linearGradient>
         <radialGradient id="hearthSoft"><stop offset="0" stop-color="var(--hearth)" stop-opacity=".32"/><stop offset=".3" stop-color="var(--hearth)" stop-opacity=".14"/><stop offset=".65" stop-color="var(--hearth)" stop-opacity=".04"/><stop offset="1" stop-color="var(--hearth)" stop-opacity="0"/></radialGradient>
@@ -487,7 +487,7 @@ export function paint(c: Composition): string {
         <radialGradient id="smokeGrad"><stop offset="0" stop-color="var(--fog)" stop-opacity=".52"/><stop offset=".52" stop-color="var(--fog)" stop-opacity=".22"/><stop offset="1" stop-color="var(--fog)" stop-opacity="0"/></radialGradient>
         <radialGradient id="dappleSpot"><stop offset="0" stop-color="var(--moonlight)" stop-opacity=".42"/><stop offset=".55" stop-color="var(--moonlight)" stop-opacity=".16"/><stop offset="1" stop-color="var(--moonlight)" stop-opacity="0"/></radialGradient>
         <radialGradient id="glade"><stop offset="0" stop-color="var(--moonlight)" stop-opacity=".16"/><stop offset=".5" stop-color="var(--moonlight)" stop-opacity=".09"/><stop offset="1" stop-color="var(--moonlight)" stop-opacity="0"/></radialGradient>
-        <linearGradient id="haze" x1="0" y1="1" x2="0" y2="0">${fade("fog", (t) => 0.27 * (1 - t) ** 2.4)}</linearGradient>
+        <linearGradient id="haze" x1="0" y1="1" x2="0" y2="0">${fade("fog", (t) => 0.27 * (1 - t) ** 1.9)}</linearGradient>
         <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--moonlight)" stop-opacity=".14"/><stop offset=".55" stop-color="var(--moonlight)" stop-opacity=".05"/><stop offset="1" stop-color="var(--moonlight)" stop-opacity=".12"/></linearGradient>
         <linearGradient id="pathFade" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="var(--path)"/><stop offset="1" stop-color="var(--path)" stop-opacity=".15"/></linearGradient>
         ${["L", "R"].map((s) => `<linearGradient id="bark${s}" x1="${s === "L" ? 0 : 1}" x2="${s === "L" ? 1 : 0}"><stop offset="0" stop-color="var(--bark)"/><stop offset=".75" stop-color="var(--bark)"/><stop offset=".96" style="stop-color:color-mix(in oklab, var(--bark), var(--bark-rim) 45%)"/><stop offset="1" stop-color="var(--bark)"/></linearGradient>`).join("\n        ")}
@@ -566,7 +566,7 @@ export function paint(c: Composition): string {
         "sky",
         0.03,
         `<rect x="${-WEST}" width="${W + WEST}" height="${H}" fill="url(#sky)"/>${stars}
-         <g class="moon"><circle cx="${mx0}" cy="${my0}" r="${o ? 820 : 210}" fill="url(#${o ? "moonGlow" : "moonHalo"})"/><circle cx="${mx0}" cy="${my0}" r="62" fill="url(#moonHalo)" opacity=".75"/><circle cx="${mx0}" cy="${my0}" r="34" fill="url(#moonDisc)"/>${moonMaria}</g>
+         <g class="moon"><circle cx="${mx0}" cy="${my0}" r="${o ? 660 : 210}" fill="url(#${o ? "moonGlow" : "moonHalo"})"/><circle cx="${mx0}" cy="${my0}" r="62" fill="url(#moonHalo)" opacity=".75"/><circle cx="${mx0}" cy="${my0}" r="34" fill="url(#moonDisc)"/>${moonMaria}</g>
          <ellipse class="dawn-sun" cx="${mx0}" cy="${HORIZON - 20}" rx="520" ry="200" fill="url(#moonHalo)"/>
          ${o ? `<g class="dawn-cleft"><ellipse cx="${mx0}" cy="${HORIZON - 100}" rx="900" ry="400" fill="url(#wrap)"/><ellipse cx="${mx0}" cy="${HORIZON - 100}" rx="620" ry="270" fill="url(#moonGlow)"/><ellipse cx="${mx0}" cy="${HORIZON - 96}" rx="150" ry="36" fill="var(--moon)" filter="url(#soft)"/></g>` : ""}`,
         defs + groundDefs(rt) + weathered(rt, lit) + (grown?.defs ?? "") + groves + flower + moonClip,
@@ -580,8 +580,8 @@ export function paint(c: Composition): string {
     const ridgeL = pane(
         "ridge",
         0.08,
-        `<path d="${ridge(rand, rw, HORIZON - 120, 70, 40, ROUGH.ridge, rs)}" fill="url(#ridge)" opacity=".8"/><g fill="url(#pineFar)">${farPines}</g>${o ? `<ellipse class="wrap" cx="${moon.x}" cy="${HORIZON - 110}" rx="640" ry="230" fill="url(#wrap)"/>` : ""}
-         <rect x="${-WEST}" y="${HORIZON - 170}" width="${W + WEST}" height="280" fill="url(#haze)"/>`,
+        `<path d="${ridge(rand, rw, HORIZON - 120, 70, 40, ROUGH.ridge, rs)}" fill="url(#ridge)" opacity=".8"/><g fill="url(#pineFar)">${farPines}</g>${o ? `<ellipse cx="${moon.x}" cy="${HORIZON - 110}" rx="540" ry="210" fill="url(#wrap)"/>` : ""}
+         <rect x="${-WEST}" y="${HORIZON - 120}" width="${W + WEST}" height="230" fill="url(#haze)"/>`,
     );
 
     const home = c.cottage;
@@ -631,9 +631,7 @@ export function paint(c: Composition): string {
             : `<polygon class="beam" style="--delay:-${i * 4}s" points="${f(x - 35)},0 ${f(x + 35)},0 ${f(fx + 90)},${pool} ${f(fx - 90)},${pool}" fill="url(#beam)"/>`;
         return `${body}<ellipse cx="${f(fx)}" cy="${pool}" rx="320" ry="80" fill="url(#glade)"/>`;
     });
-    const wrapMid = o
-        ? `<ellipse class="wrap" cx="${moon.x}" cy="${HORIZON}" rx="440" ry="180" fill="url(#wrap)"/>`
-        : "";
+    const wrapMid = o ? `<ellipse cx="${moon.x}" cy="${HORIZON}" rx="440" ry="180" fill="url(#wrap)"/>` : "";
     const hearthWrap =
         o && home
             ? `<ellipse class="hearth-wrap" cx="${f(home.x + 20 * (home.s ?? 1))}" cy="${HORIZON + 20}" rx="${f(170 * (home.s ?? 1))}" ry="${f(100 * (home.s ?? 1))}" fill="url(#hearthSoft)"/>`
@@ -662,7 +660,7 @@ export function paint(c: Composition): string {
     const midL = pane(
         "midwood",
         0.2,
-        `<g fill="url(#pineBack)">${backPines}</g><rect x="${-WEST}" y="${HORIZON - 120}" width="${W + WEST}" height="220" fill="url(#haze)"/>${wrapMid}${ground}<g fill="url(#pineWood)">${midPines}</g><g fill="var(--mid)">${brush}</g><rect x="${-WEST}" y="${HORIZON - 60}" width="${W + WEST}" height="200" fill="url(#haze)"/>${hearthWrap}${grown?.mid ?? ""}${home ? cottage(home, o, lit, rt) : ""}`,
+        `<g fill="url(#pineBack)">${backPines}</g><rect x="${-WEST}" y="${HORIZON - 80}" width="${W + WEST}" height="180" fill="url(#haze)"/>${wrapMid}${ground}<g fill="url(#pineWood)">${midPines}</g><g fill="var(--mid)">${brush}</g><rect x="${-WEST}" y="${HORIZON - 30}" width="${W + WEST}" height="170" fill="url(#haze)"/>${hearthWrap}${grown?.mid ?? ""}${home ? cottage(home, o, lit, rt) : ""}`,
         "",
         puffs,
     );

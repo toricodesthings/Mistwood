@@ -14,6 +14,7 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 - The wood's trees, boughs, ridge and path have more natural shapes, and the page downloads about a third less.
 - Everything in the wood sits in the same moonlight and hearth light, and the pond mirrors what stands on its bank.
 - The pond mirrors the trees behind it, and the wood's colours are cooler at night and more golden at first light.
+- The wood feels deeper: mist gathers between far trees, lanterns light what is near them, and snow rests on boughs.
 
 ### Fixed
 
