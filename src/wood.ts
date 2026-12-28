@@ -257,6 +257,15 @@ function trunk(
 
 // The middle of the chimney's mouth, in the cottage's own units, where its smoke starts.
 const FLUE: Point = [15.4, -55.4];
+// A thread of smoke hanging over the chimney, still, so the drifting puffs always have something to rise along. Each pass is
+// narrower than the last, which leaves its edges soft.
+function wisp(P: (px: number, py: number) => string): string {
+    const [x, y] = FLUE;
+    const thread = (k: number) =>
+        `M${P(x - 1.3 * k, y)}C${P(x - 4.5 * k, y - 12)} ${P(x + 6 - 4 * k, y - 20)} ${P(x + 4 - 5 * k, y - 32)}Q${P(x + 3 - 6 * k, y - 42)} ${P(x + 10, y - 54)}Q${P(x + 7 + 6 * k, y - 42)} ${P(x + 5 + 5 * k, y - 32)}C${P(x + 7 + 4 * k, y - 20)} ${P(x + 3.5 * k, y - 12)} ${P(x + 1.3 * k, y)}Z`;
+    return `<linearGradient id="wisp" x2="0" y1="1" y2="0"><stop offset="0" stop-color="var(--fog)" stop-opacity=".2"/><stop offset=".45" stop-color="var(--fog)" stop-opacity=".11"/><stop offset="1" stop-color="var(--fog)" stop-opacity="0"/></linearGradient><g fill="url(#wisp)">${[1, 0.72, 0.42].map((k) => `<path d="${thread(k)}"/>`).join("")}</g>`;
+}
+
 // A stone stack that stands on the roof's near slope: the face toward the gable lies in shade, the one along the ridge in
 // moonlight, and each foot follows the slope it rises from.
 function chimney(P: (px: number, py: number) => string, s: number): string {
@@ -338,7 +347,7 @@ function cottage({ x, s = 1 }: { x: number; s?: number }, o: boolean, lit: numbe
         <path d="${logs}" stroke="var(--shadow-scene)" stroke-opacity=".34" stroke-width="${f(0.7 * s)}"/>
         <path d="M${P(-24, 0)}H${f(x + 2 * s)}V${f(y - 22 * s)}L${P(-11, -39)}L${P(-24, -22)}Z" fill="var(--bark)"/>
         <path d="${frontLogs}" stroke="var(--shadow-scene)" stroke-opacity=".38" stroke-width="${f(0.7 * s)}"/>
-        <path d="M${P(2, 0)}V${f(y - 22 * s)}" stroke="var(--bark-rim)" stroke-width="${f(0.8 * s)}" opacity=".35"/>${roof}${chimney(P, s)}
+        <path d="M${P(2, 0)}V${f(y - 22 * s)}" stroke="var(--bark-rim)" stroke-width="${f(0.8 * s)}" opacity=".35"/>${roof}${chimney(P, s)}${wisp(P)}
         <circle class="window" cx="${f(x - 11 * s)}" cy="${f(y - 29 * s)}" r="${f(2.6 * s)}" fill="var(--hearth)"/>
         <path class="window" d="M${P(-16, 0)}v${f(-12 * s)}a${f(5 * s)} ${f(5 * s)} 0 0 1 ${f(10 * s)} 0v${f(12 * s)}Z" fill="var(--hearth)" opacity=".92"/>
         <rect class="window" x="${f(x - 3 * s)}" y="${f(y - 15 * s)}" width="${f(3.5 * s)}" height="${f(7 * s)}" rx="${f(0.6 * s)}" fill="var(--hearth)" opacity=".85"/>
@@ -395,7 +404,7 @@ function cottage({ x, s = 1 }: { x: number; s?: number }, o: boolean, lit: numbe
         <path d="${frontLogs}" stroke="var(--bark-rim)" stroke-opacity=".1" stroke-width="${f(0.45 * s)}" transform="translate(0 ${f(-0.6 * s)})"/><path d="${frontLogs}" stroke="var(--shadow-scene)" stroke-opacity=".38" stroke-width="${f(0.7 * s)}"/>${frontGrain}
         <path d="M${P(-24, -22)}L${P(-11, -39)}L${P(2, -22)}L${P(2, -15)}L${P(-11, -31)}L${P(-24, -15)}Z" fill="url(#eave)"/>
         <g style="fill:color-mix(in oklab, var(--bark), var(--bark-rim) 40%)">${ends}</g>
-        <g fill="var(--shadow-scene)" opacity=".32">${endDots}</g>${roof}${ripples}${glints(slope, 0.45 * s)}${chimney(P, s)}
+        <g fill="var(--shadow-scene)" opacity=".32">${endDots}</g>${roof}${ripples}${glints(slope, 0.45 * s)}${chimney(P, s)}${wisp(P)}
         <g class="window" opacity=".78">
             <circle cx="${f(x + (2 + 0.185 * 32) * s)}" cy="${f(y - (11.5 + 0.185 * 5) * s)}" r="${f(11 * s)}" fill="url(#hearthGlow)"/>
             <circle cx="${f(x + (2 + 0.5 * 32) * s)}" cy="${f(y - (7 + 0.5 * 5) * s)}" r="${f(15 * s)}" fill="url(#hearthGlow)"/>
@@ -710,11 +719,12 @@ export function paint(c: Composition): string {
         o && home
             ? `<ellipse class="hearth-wrap" cx="${f(home.x + 20 * (home.s ?? 1))}" cy="${HORIZON + 20}" rx="${f(170 * (home.s ?? 1))}" ry="${f(100 * (home.s ?? 1))}" fill="url(#hearthSoft)"/>`
             : "";
+    // Evenly spaced through one rise, so a puff is always leaving the chimney as the last one thins.
     const smokeSpecs: [dur: number, delay: number, drift: number, rx: number, ry: number][] = [
-        [11, 0, 14, 11, 8],
-        [13, 3.7, -9, 13, 9.5],
-        [17, 7.9, 18, 12, 8.5],
-        [19, 12.1, 8, 14, 10],
+        [14, 0, 16, 6, 5],
+        [14, 3.3, 11, 7.5, 6],
+        [14, 7.2, 20, 7, 5.5],
+        [14, 10.4, 13, 8, 6.5],
     ];
     const puffs = home
         ? smokeSpecs
