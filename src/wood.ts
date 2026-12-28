@@ -21,8 +21,8 @@ import {
     type Path,
     type Point,
 } from "./shapes";
-import { backed, bark, glints, grain, type Spine, weathered } from "./surfaces";
-import { undergrowth } from "./undergrowth";
+import { backed, bark, glints, grain, forestFloor, groundDefs, type Spine, weathered } from "./surfaces";
+import { ELDERS, undergrowth } from "./undergrowth";
 
 const W = 1600;
 const H = 1000;
@@ -457,7 +457,7 @@ export function paint(c: Composition): string {
          <g class="moon"><circle cx="${mx0}" cy="${my0}" r="${o ? 580 : 210}" fill="url(#${o ? "moonGlow" : "moonHalo"})"/><circle cx="${mx0}" cy="${my0}" r="62" fill="url(#moonHalo)" opacity=".75"/><circle cx="${mx0}" cy="${my0}" r="34" fill="url(#moonDisc)"/>${moonMaria}</g>
          <ellipse class="dawn-sun" cx="${mx0}" cy="${HORIZON - 20}" rx="520" ry="200" fill="url(#moonHalo)"/>
          ${o ? `<g class="dawn-cleft"><ellipse cx="${mx0}" cy="${HORIZON - 100}" rx="780" ry="340" fill="url(#wrap)"/><ellipse cx="${mx0}" cy="${HORIZON - 100}" rx="440" ry="190" fill="url(#moonGlow)"/><ellipse cx="${mx0}" cy="${HORIZON - 96}" rx="150" ry="36" fill="var(--moon)" filter="url(#soft)"/></g>` : ""}`,
-        defs + weathered(rt, lit) + (grown?.defs ?? "") + groves + flower + moonClip,
+        defs + groundDefs(rt) + weathered(rt, lit) + (grown?.defs ?? "") + groves + flower + moonClip,
     );
     const starsL = pane("stars", 0.07, nearStars);
 
@@ -685,7 +685,7 @@ export function paint(c: Composition): string {
             <g clip-path="url(#pondClip)">
                 <g style="fill:color-mix(in oklab, var(--mid), var(--sky-mid) 20%)" opacity=".55" filter="url(#blur2)"><g ${o ? 'filter="url(#ripple)"' : ""}>${refl}</g></g>
                 ${o ? `<path d="${blob}" transform="translate(0 ${f(ry * 0.3)})" fill="none" stroke="var(--near)" stroke-width="10" opacity=".45" filter="url(#blur6)"/>` : ""}
-                <ellipse cx="${f(mx)}" cy="${f(y)}" rx="${f(rx * 0.3)}" ry="${f(ry * 1.2)}" fill="url(#moonHalo)" filter="url(#blur6)"/>
+                <ellipse cx="${f(mx)}" cy="${f(y)}" rx="${f(rx * 0.3)}" ry="${f(ry * 1.2)}" fill="url(#moonHalo)"/>
                 <ellipse cx="${f(mx)}" cy="${f(y)}" rx="${f(rx * 0.05)}" ry="${f(ry * 0.85)}" fill="var(--moon)" opacity=".16" filter="url(#blur6)"/>
                 <g fill="var(--snow)" opacity=".45">${flecks}</g>
                 <g class="ice">
@@ -766,22 +766,44 @@ export function paint(c: Composition): string {
         cast = `<g class="cast" fill="var(--shadow-scene)" filter="url(#blur6)">${cast}</g>`;
     }
     // The trodden edge wanders more as it nears, and rejoins the frame and the wood exactly where it did.
-    const verge = (a: Point, b: Point, c1: Point, d: Point): Point[] => {
-        const worn = noise(rs);
+    const verge = (r: () => number, wide: number, [a, b, c1, d]: [Point, Point, Point, Point]): Point[] => {
+        const worn = noise(r);
         return cubic(a, b, c1, d, 16).map(([px, py], k): Point => {
             const t = Math.max(0, (py - HORIZON - 72) / (H - HORIZON - 72));
-            return [px + worn(k * 0.5 + 5) * 12 * t ** 0.7 * ROUGH.ground, py];
+            return [px + (worn(k * 0.5 + 5) * (12 + Math.abs(wide) * 0.4) * ROUGH.ground + wide) * t ** 0.7, py];
         });
     };
     const far = HORIZON + 72;
-    const left = open(verge([fx - 260, H], [fx - 120, H - 150], [tx - 40, HORIZON + 130], [tx - 6, far]));
-    const right = open(verge([tx + 6, far], [tx + 50, HORIZON + 130], [fx + 140, H - 150], [fx + 260, H]));
+    // Two wanderings of the same path, one wider and fainter, so its edge is worn soft and never one line.
+    const trail = (r: () => number, wide: number, opacity: number): string => {
+        const left = verge(r, -wide, [
+            [fx - 260, H],
+            [fx - 120, H - 150],
+            [tx - 40, HORIZON + 130],
+            [tx - 6, far],
+        ]);
+        const right = verge(r, wide, [
+            [tx + 6, far],
+            [tx + 50, HORIZON + 130],
+            [fx + 140, H - 150],
+            [fx + 260, H],
+        ]);
+        return `<path d="M${open(left)}L${open(right)}l0 40L${fx - 260} ${H + 40}Z" fill="url(#pathFade)" fill-opacity="${opacity}"/>`;
+    };
+    const trodden = `<g filter="url(#blur6)">${trail(rt, 44, 0.4)}${trail(rs, 0, 0.82)}</g>`;
+    const laid = forestFloor(rt, {
+        path: p,
+        pond: pd,
+        home,
+        trunks: (c.trunks ?? []).map((t) => t.x),
+        trees: c.undergrowth ? ELDERS : [],
+        west: WEST,
+    });
     const floorL = pane(
         "floor",
         0.35,
         `<path d="${edge} V${H} H${-WEST}Z" fill="url(#floorGrad)"/>
-         ${seam}<path d="M${left}L${right}Z" fill="url(#pathFade)" opacity=".9"/>
-         <path d="M${left}" fill="none" stroke="var(--snow)" stroke-width="1" opacity=".08"/><path d="M${right}" fill="none" stroke="var(--snow)" stroke-width="1" opacity=".06"/>
+         ${seam}${laid.under}${trodden}${laid.over}
          ${cast}${dapple}${beams.join("")}<g>${drifts}</g>${pond}${stones}${backed(wear)}<g fill="url(#pineMid)">${saplings}</g>${grown?.floorBack ?? ""}<g fill="url(#blade)">${grass}</g>${grown?.floor ?? ""}`,
         pondDefs,
     );

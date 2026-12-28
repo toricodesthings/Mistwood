@@ -1,6 +1,7 @@
-// What the wood's things are made of, painted at build time: bark, grain, roof glints, and stone wear.
-import { closed, f, noise, type Point, type Rand } from "./shapes";
+// What the wood's things are made of, painted at build time: bark, grain, roof glints, and the forest floor's patches.
+import { closed, f, lane, noise, use, type Path, type Point, type Rand } from "./shapes";
 
+const FAR = 672;
 const NEAR = 1000;
 const times = <T>(n: number, fn: (i: number) => T) => Array.from({ length: n }, (_, i) => fn(i));
 const pt = ([x, y]: Point) => `${f(x)} ${f(y)}`;
@@ -80,3 +81,128 @@ export function weathered(r: Rand, lit: number): string {
 /** Sparse moonlit glints. Snow only: first light has none. */
 export const glints = (at: Point[], w: number): string =>
     `<path class="frost" d="${specks(at)}" stroke="var(--moon)" stroke-width="${f(w)}" stroke-linecap="round"/>`;
+
+type Spot = [x: number, t: number, size: number];
+export interface Ground {
+    path: Path;
+    pond?: { x: number; y: number; rx: number };
+    home?: { x: number };
+    /** Where the near trunks stand, and the trees behind them that shed on the floor. */
+    trunks: number[];
+    trees: number[];
+    west: number;
+}
+const DABS = 4;
+const depth = (t: number) => ({ y: FAR + (NEAR - FAR) * t, s: 0.35 + 1.75 * t });
+const soft = (id: string, colour: string, op: number) =>
+    `<radialGradient id="${id}"><stop offset="0" style="stop-color:${colour}" stop-opacity="${op}"/><stop offset=".5" style="stop-color:${colour}" stop-opacity="${f(op * 0.7 * 10) / 10}"/><stop offset="1" style="stop-color:${colour}" stop-opacity="0"/></radialGradient>`;
+
+export const groundDefs = (r: Rand): string =>
+    soft("mossDab", "color-mix(in oklab, var(--moss), var(--grass-lit) 14%)", 0.8) +
+    soft("snowDab", "var(--snow)", 0.62) +
+    soft("earthDab", "var(--path)", 0.7) +
+    soft("litterDab", "color-mix(in oklab, var(--bark), var(--path) 45%)", 0.6) +
+    times(DABS, () => {
+        const blob = (x: number, y: number, size: number, n: number) => {
+            const worn = noise(r, n);
+            return closed(
+                times(n, (k): Point => {
+                    const a = (k / n) * Math.PI * 2;
+                    const reach = size * (0.8 + worn(k) * 0.24);
+                    return [step(x + Math.cos(a) * 100 * reach, 2), step(y + Math.sin(a) * 24 * reach, 2)];
+                }),
+            );
+        };
+        // Smaller daubs round the rim, where the brush ran dry.
+        return times(3, (k) => {
+            const a = k * 2.1 + r();
+            return blob(Math.cos(a) * 74, Math.sin(a) * 18, 0.26 + r() * 0.14, 5);
+        }).reduce((all, d) => all + d, blob(0, 0, 0.92, 12));
+    })
+        .map((d, i) => `<symbol id="dab${i}" overflow="visible"><path d="${d}"/></symbol>`)
+        .join("") +
+    `<symbol id="litter" overflow="visible"><path d="${times(8, () => {
+        const [x, y, a] = [(r() - 0.5) * 150, (r() - 0.5) * 32, r() * 3];
+        const tip: Point = [x + Math.cos(a) * 11, y + Math.sin(a) * 4.6];
+        return `M${pt([x, y])}Q${pt([x + 4, y - 4.6])} ${pt(tip)}Q${pt([x + 7, y + 3.6])} ${pt([x, y])}Z`;
+    }).join("")}"/></symbol>`;
+
+// The scene decides what lies where: snow in the open, moss by water and roots, litter under trees, earth where feet go.
+export function forestFloor(r: Rand, g: Ground): { under: string; over: string } {
+    const lay = (fill: string, spots: Spot[], cls = "") =>
+        `<g fill="url(#${fill})"${cls}>${spots
+            .map(([x, t, size], i) => {
+                const { y, s } = depth(t);
+                const k = step(s * size, 0.05);
+                return use(`dab${i % DABS}`, step(x, 2), step(y, 2), r() < 0.5 ? -k : k, k);
+            })
+            .join("")}</g>`;
+    const open = ([x, t]: Spot) => {
+        const { x: cx, half } = lane(g.path, t);
+        const { y, s } = depth(t);
+        const wet = g.pond && Math.hypot((x - g.pond.x) / 1.2, (y - g.pond.y) * 4) < g.pond.rx;
+        return !wet && (x < 0 || Math.abs(x - cx) > half + 70 * s);
+    };
+    const scatter = (n: number, from: number, to: number, size: number) =>
+        times(n, (i): Spot => [
+            from + ((i + r()) / n) * (to - from),
+            0.07 + ((i * 0.618 + r() * 0.15) % 1) * 0.88,
+            size * (0.7 + r() * 0.6),
+        ]);
+    const snow = [...scatter(14, 0, 1600, 1.3), ...scatter(11, -g.west, 0, 1.4)].filter(open);
+    const { pond } = g;
+    const damp = pond
+        ? times(9, (i): Spot => {
+              const a = (i / 9) * Math.PI * 2 + r() * 0.4;
+              return [
+                  pond.x + Math.cos(a) * pond.rx * 1.12,
+                  (pond.y + Math.sin(a) * pond.rx * 0.27 - FAR) / (NEAR - FAR),
+                  0.7 + r() * 0.3,
+              ];
+          })
+        : [];
+    const roots = g.trunks.flatMap((x) =>
+        times(3, (i): Spot => [x + (i - 1) * 130, 0.8 + r() * 0.15, 0.7 + r() * 0.2]),
+    );
+    const moss = [
+        ...damp,
+        ...roots,
+        ...g.trees.map((x): Spot => [x - 80, 0.12 + r() * 0.08, 0.9]),
+        ...scatter(3, 0, 1600, 0.8),
+        ...scatter(6, -g.west, 0, 0.9),
+    ];
+    const shed = [
+        ...g.trees.map((x): Spot => [x, 0.09 + r() * 0.05, 1.5]),
+        ...g.trunks.map((x): Spot => [x + (x < 800 ? 150 : -150), 0.6 + r() * 0.2, 0.9]),
+        ...scatter(4, -g.west, 0, 1),
+    ];
+    // Earth spills past both edges of the path, and moss creeps back in over it.
+    const edge = (n: number, reach: number, size: number) =>
+        times(n, (i): Spot => {
+            const t = 0.06 + ((i + r() * 0.8) / n) * 0.92;
+            const { x, half } = lane(g.path, t);
+            return [x + (i % 2 ? 1 : -1) * half * (reach + r() * 0.2), t, size * (0.8 + r() * 0.5)];
+        });
+    const yard = g.home ? times(4, (i): Spot => [g.home!.x - 70 + i * 62, 0.05 + r() * 0.05, 1.4]) : [];
+    return {
+        under: backed(
+            lay("snowDab", snow, ' class="frost"') +
+                glints(
+                    snow.map(([x, t, size]) => [
+                        step(x + (r() - 0.5) * 90 * size, 1),
+                        step(depth(t).y + (r() - 0.6) * 14 * size, 1),
+                    ]),
+                    1.3,
+                ) +
+                lay("mossDab", moss) +
+                lay("litterDab", shed) +
+                `<g style="fill:color-mix(in oklab, var(--path), var(--bark-rim) 14%)" fill-opacity=".75">${shed
+                    .map(([x, t, size]) => {
+                        const { y, s } = depth(t);
+                        return use("litter", step(x, 2), step(y, 2), step(s * size, 0.05), step(s * size, 0.05));
+                    })
+                    .join("")}</g>`,
+        ),
+        over: backed(lay("earthDab", [...yard, ...edge(10, 0.95, 0.5)]) + lay("mossDab", edge(8, 0.92, 0.32))),
+    };
+}
