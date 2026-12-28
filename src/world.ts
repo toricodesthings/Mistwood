@@ -30,7 +30,9 @@ export function woodpile([x, y]: [number, number], s: number, n = 4, lit = 1): s
             const cx = x + (k - (n - row - 1) / 2) * 6.4 * s;
             const cy = y - 3.2 * s - row * 5.6 * s;
             ends += `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(3 * s)}"/>`;
-            rings += `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(1.2 * s)}"/>`;
+            // Year rings, a dark heart and one split, turned a little further on each log.
+            const a = k * 2.1 + row;
+            rings += `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(2 * s)}"/><circle cx="${f(cx)}" cy="${f(cy)}" r="${f(0.9 * s)}"/><path d="M${f(cx)} ${f(cy)}l${f(Math.cos(a) * 2.6 * s)} ${f(Math.sin(a) * 2.6 * s)}"/>`;
         }
     const w = n * 3.4 * s;
     return `<g>${shadow(x, y + s, w * 1.05, lit)}<g style="fill:color-mix(in oklab, var(--bark), var(--bark-rim) 30%)" stroke="var(--bark)" stroke-width="${f(0.6 * s)}">${ends}</g>

@@ -1,4 +1,5 @@
 // The wood's undergrowth, painted at build time over the base wood: more trees, moss, flowers, lamps, and the pond's keepers.
+import { backed, farBark } from "./surfaces";
 import { f, foliage, grow, lane, rng, stamp, use, type Path, type Point, type Rand } from "./shapes";
 
 const times = <T>(n: number, fn: (i: number) => T) => Array.from({ length: n }, (_, i) => fn(i));
@@ -39,7 +40,7 @@ function elder(n: number, r: Rand, lean: number): Elder {
             r,
             1,
         ),
-        trunk: `<path d="${root}" fill="var(--bark)"/><path d="${d}" fill="var(--bark)"/>`,
+        trunk: `<path d="${root}" fill="var(--bark)"/><path d="${d}" fill="var(--bark)"/>${farBark(tilt, w)}`,
         top,
     };
 }
@@ -267,8 +268,8 @@ function symbolsFor(r: Rand, leans: [number, number]): string {
         .join("");
 }
 
-// Chrome gives scattered pieces a layer each unless they share a backing as large as the pane: 223 layers become 183.
-const backed = (body: string) => `<rect x="-1200" width="2800" height="1000" fill-opacity=".004"/>${body}`;
+/** Where the midwood's elder trees stand. */
+export const ELDERS = [208, 470, 1080, 1405];
 
 export interface Undergrowth {
     defs: string;
@@ -291,10 +292,11 @@ export function undergrowth(path: Path): Undergrowth {
     return {
         defs: symbolsFor(r, [0.05, -0.1]),
         mid: backed(
-            use("elder0", 208, 672, 1.8, 1.8) +
-                use("elder1", 470, 676, 1.6, 1.6) +
-                use("elder0", 1080, 690, -1.7, 1.7) +
-                use("elder1", 1405, 690, 2.1, 2.1),
+            use("elder0", ELDERS[0], 672, 1.8, 1.8) +
+                use("elder1", ELDERS[1], 676, 1.6, 1.6) +
+                use("elder0", ELDERS[2], 690, -1.7, 1.7) +
+                use("elder1", ELDERS[3], 690, 2.1, 2.1),
+            [0, 80, 1600, 620],
         ),
         floorBack: backed(
             pads([
@@ -336,8 +338,8 @@ export function undergrowth(path: Path): Undergrowth {
                     [430, 720, 0.8],
                 ]),
         ),
-        left: backed(cushions(r, 152, 620, 320, 14) + ivy(r, 106, 120, 500, 90)),
-        right: backed(cushions(r, 1470, 580, 260, 11) + ivy(r, 1506, 120, 500, 90)),
+        left: backed(cushions(r, 152, 620, 320, 14) + ivy(r, 106, 120, 500, 90), [30, 440, 170, 560]),
+        right: backed(cushions(r, 1470, 580, 260, 11) + ivy(r, 1506, 120, 500, 90), [1430, 430, 160, 570]),
         hangLeft: [put(hung(74), 322, 196, 1.5), put(hung(50), 226, 494, 1.3)],
         hangRight: [put(hung(66), 1338, 262, 1.5), put(hung(46), 1392, 498, 1.3)],
     };

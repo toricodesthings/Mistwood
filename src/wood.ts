@@ -21,6 +21,7 @@ import {
     type Path,
     type Point,
 } from "./shapes";
+import { backed, bark, glints, grain, type Spine, weathered } from "./surfaces";
 import { undergrowth } from "./undergrowth";
 
 const W = 1600;
@@ -161,7 +162,7 @@ function trunk(
     lit: number,
     o: boolean,
     rs: () => number,
-    hung: string[] = [],
+    { hung = [], wear: rb }: { hung?: string[]; wear: () => number },
 ): { body: string; leaves: string } {
     const pts = 22;
     const fine = 3;
@@ -171,23 +172,23 @@ function trunk(
     const R: string[] = [];
     const knot = (y: number) =>
         branches.reduce((sum, b) => sum + w * 0.06 * Math.exp(-(((y - H * b.y - 14) / 34) ** 2)), 0);
-    for (let k = 0; k <= pts * fine; k++) {
-        const t = k / (pts * fine);
-        const y = H + 40 - t * (H + 120);
-        const cx = x + lean * t * t * 160 + Math.sin(t * 5 + i) * 6;
+    const spine: Spine = (y) => {
+        const t = (H + 40 - y) / (H + 120);
         const flare = t < 0.12 ? (1 - t / 0.12) ** 2 * w * 0.9 : 0;
-        const hw = (w / 2) * (1 - 0.32 * t) + flare + jitter[Math.floor(k / fine)];
-        const bark = (n: number) => (wear[n](k * 0.43 + 3) + wear[n](k * 0.13 + 30) * 1.6) * ROUGH.bark;
+        return [x + lean * t * t * 160 + Math.sin(t * 5 + i) * 6, (w / 2) * (1 - 0.32 * t) + flare];
+    };
+    for (let k = 0; k <= pts * fine; k++) {
+        const y = H + 40 - (k / (pts * fine)) * (H + 120);
+        const [cx, half] = spine(y);
+        const hw = half + jitter[Math.floor(k / fine)];
+        const worn = (n: number) => (wear[n](k * 0.43 + 3) + wear[n](k * 0.13 + 30) * 1.6) * ROUGH.bark;
         const [kl, kr] = side === "l" ? [0, knot(y)] : [knot(y), 0];
-        L.push(`${f(cx - hw - kl + bark(0))},${f(y)}`);
-        R.unshift(`${f(cx + hw + kr + bark(1))},${f(y)}`);
+        L.push(`${f(cx - hw - kl + worn(0))},${f(y)}`);
+        R.unshift(`${f(cx + hw + kr + worn(1))},${f(y)}`);
     }
     const grad = (o ? "cyl" : "bark") + (side === "l" ? "L" : "R");
     let out = `<polygon fill="url(#${grad})" points="${L.join(" ")} ${R.join(" ")}"/>`;
-    for (let g = 0; g < 3; g++) {
-        const gx = x + (rand() - 0.5) * w * 0.5;
-        out += `<path d="M${f(gx)} ${H} C${f(gx + 6)} ${H * 0.6} ${f(gx - 6 + lean * 40)} ${H * 0.3} ${f(gx + lean * 140)} -60" stroke="var(--shadow-scene)" stroke-opacity=".28" stroke-width="${f(1 + rand() * 2)}" fill="none"/>`;
-    }
+    spend(rand, 6);
     let leaves = "";
     for (const [bi, b] of branches.entries()) {
         const by = H * b.y;
@@ -208,12 +209,14 @@ function trunk(
         const crown = foliage({ id, at: [ex, ey], r: b.len * 0.55, tips }, rs, lit);
         leaves += leafSway([ex, ey + 40], i * 2 + bi, rand, (hung[bi] ?? "") + crown);
     }
+    // Bark runs over the boughs' roots, so they grow out of the trunk instead of ending on it.
+    out += bark(rb, spine, side === "l" ? 1 : -1);
     out = `<ellipse cx="${f(x - lit * 56)}" cy="${H - 6}" rx="${f(w * 2.1)}" ry="24" fill="url(#shadowSoft)"/>${out}`;
     if (o) out += `<ellipse cx="${f(x)}" cy="${H - 3}" rx="${f(w * 1.15)}" ry="16" fill="url(#contactAO)"/>`;
     return { body: out, leaves };
 }
 
-function cottage({ x, s = 1 }: { x: number; s?: number }, o: boolean, lit = 1): string {
+function cottage({ x, s = 1 }: { x: number; s?: number }, o: boolean, lit: number, rt: () => number): string {
     const y = HORIZON + 46;
     const P = (px: number, py: number) => `${f(x + px * s)} ${f(y + py * s)}`;
     const side = (u: number, v: number) => P(2 + u * 32, -v - u * 5);
@@ -263,6 +266,13 @@ function cottage({ x, s = 1 }: { x: number; s?: number }, o: boolean, lit = 1): 
         <circle class="lantern" cx="${f(x - 30 * s)}" cy="${f(y - 13.5 * s)}" r="${f(2.4 * s)}" fill="var(--hearth)"/>
     </g>`;
     }
+    const sideGrain = grain(rt, (u, v) => [x + (2 + u * 32) * s, y - (v + u * 5) * s], 16, 0.4 * s);
+    const frontGrain = grain(rt, (u, v) => [x + (u * 26 - 24) * s, y - v * s], 14, 0.4 * s);
+    // The roof's slope, from its ridge (v 0) to its eave (1).
+    const slope = Array.from({ length: 8 }, (): Point => {
+        const [u, v] = [0.05 + rt() * 0.9, 0.08 + rt() ** 1.6 * 0.8];
+        return [x + (-12 + u * 33 + v * 16) * s, y + (-39 - u * 5 + v * 18) * s];
+    });
     const wins = quad(0.1, 0.27, 8, 15) + quad(0.76, 0.93, 8, 15);
     const door = quad(0.42, 0.58, 0, 13);
     const front = `M${P(-14, -6)}h${f(7 * s)}v${f(-7 * s)}h${f(-7 * s)}Z`;
@@ -274,13 +284,13 @@ function cottage({ x, s = 1 }: { x: number; s?: number }, o: boolean, lit = 1): 
         <ellipse cx="${f(x + 4 * s)}" cy="${f(y + 0.8 * s)}" rx="${f(36 * s)}" ry="${f(3.6 * s)}" fill="url(#contactAO)"/>
         <path d="M${P(2, 0)}L${P(34, -5)}L${P(34, -27)}L${P(2, -22)}Z" style="fill:color-mix(in oklab, var(--bark), var(--bark-rim) 22%)"/>
         <path d="${logs}" stroke="var(--shadow-scene)" stroke-opacity=".34" stroke-width="${f(0.7 * s)}"/>
-        <path d="${logHi}" stroke="var(--bark-rim)" stroke-opacity=".14" stroke-width="${f(0.45 * s)}"/>
+        <path d="${logHi}" stroke="var(--bark-rim)" stroke-opacity=".14" stroke-width="${f(0.45 * s)}"/>${sideGrain}
         <path d="M${side(0, 22)}L${side(1, 22)}L${side(1, 17)}L${side(0, 17)}Z" fill="var(--shadow-scene)" opacity=".38"/>
         <path d="M${P(-24, 0)}H${f(x + 2 * s)}V${f(y - 22 * s)}L${P(-11, -39)}L${P(-24, -22)}Z" style="fill:color-mix(in oklab, var(--bark), var(--near) 28%)"/>
-        <path d="${frontLogs}" stroke="var(--shadow-scene)" stroke-opacity=".38" stroke-width="${f(0.7 * s)}"/>
+        <path d="${frontLogs}" stroke="var(--shadow-scene)" stroke-opacity=".38" stroke-width="${f(0.7 * s)}"/>${frontGrain}
         <path d="M${P(-24, -22)}L${P(-11, -39)}L${P(2, -22)}L${P(2, -18)}L${P(-11, -34)}L${P(-24, -18)}Z" fill="var(--shadow-scene)" opacity=".34"/>
         <g style="fill:color-mix(in oklab, var(--bark), var(--bark-rim) 40%)">${ends}</g>
-        <g fill="var(--shadow-scene)" opacity=".32">${endDots}</g>${roof}
+        <g fill="var(--shadow-scene)" opacity=".32">${endDots}</g>${roof}${glints(slope, 0.45 * s)}
         <g class="window" opacity=".78">
             <circle cx="${f(x + (2 + 0.185 * 32) * s)}" cy="${f(y - (11.5 + 0.185 * 5) * s)}" r="${f(11 * s)}" fill="url(#hearthGlow)"/>
             <circle cx="${f(x + (2 + 0.5 * 32) * s)}" cy="${f(y - (7 + 0.5 * 5) * s)}" r="${f(15 * s)}" fill="url(#hearthGlow)"/>
@@ -327,6 +337,8 @@ export function paint(c: Composition): string {
     const ro = rng((c.seed ?? 7) + 999);
     const rw = rng((c.seed ?? 7) + 555);
     const rs = rng((c.seed ?? 7) + 777);
+    // Surfaces draw from a stream of their own, so wear never moves what it is worn into.
+    const rt = rng((c.seed ?? 7) + 333);
     const shapes = variants(rng((c.seed ?? 7) + 888), lit);
     const groves = (["far", "back", "mid"] as const).map((kind) => symbols(kind, shapes[kind])).join("");
     const deal = Object.fromEntries(Object.entries(COUNT).map(([kind, count]) => [kind, dealer(rs, count)])) as Record<
@@ -445,7 +457,7 @@ export function paint(c: Composition): string {
          <g class="moon"><circle cx="${mx0}" cy="${my0}" r="${o ? 580 : 210}" fill="url(#${o ? "moonGlow" : "moonHalo"})"/><circle cx="${mx0}" cy="${my0}" r="62" fill="url(#moonHalo)" opacity=".75"/><circle cx="${mx0}" cy="${my0}" r="34" fill="url(#moonDisc)"/>${moonMaria}</g>
          <ellipse class="dawn-sun" cx="${mx0}" cy="${HORIZON - 20}" rx="520" ry="200" fill="url(#moonHalo)"/>
          ${o ? `<g class="dawn-cleft"><ellipse cx="${mx0}" cy="${HORIZON - 100}" rx="780" ry="340" fill="url(#wrap)"/><ellipse cx="${mx0}" cy="${HORIZON - 100}" rx="440" ry="190" fill="url(#moonGlow)"/><ellipse cx="${mx0}" cy="${HORIZON - 96}" rx="150" ry="36" fill="var(--moon)" filter="url(#soft)"/></g>` : ""}`,
-        defs + (grown?.defs ?? "") + groves + flower + moonClip,
+        defs + weathered(rt, lit) + (grown?.defs ?? "") + groves + flower + moonClip,
     );
     const starsL = pane("stars", 0.07, nearStars);
 
@@ -538,7 +550,7 @@ export function paint(c: Composition): string {
     const midL = pane(
         "midwood",
         0.2,
-        `<g fill="url(#pineFar)" opacity=".9">${backPines}</g><rect x="${-WEST}" y="${HORIZON - 40}" width="${W + WEST}" height="180" fill="url(#haze)"/>${wrapMid}${ground}<g fill="url(#pineMid)">${midPines}</g><g fill="var(--mid)">${brush}</g>${hearthWrap}${grown?.mid ?? ""}${home ? cottage(home, o, lit) : ""}<rect x="${-WEST}" y="${HORIZON - 60}" width="${W + WEST}" height="200" fill="url(#haze)"/>`,
+        `<g fill="url(#pineFar)" opacity=".9">${backPines}</g><rect x="${-WEST}" y="${HORIZON - 40}" width="${W + WEST}" height="180" fill="url(#haze)"/>${wrapMid}${ground}<g fill="url(#pineMid)">${midPines}</g><g fill="var(--mid)">${brush}</g>${hearthWrap}${grown?.mid ?? ""}${home ? cottage(home, o, lit, rt) : ""}<rect x="${-WEST}" y="${HORIZON - 60}" width="${W + WEST}" height="200" fill="url(#haze)"/>`,
         "",
         puffs,
     );
@@ -562,7 +574,11 @@ export function paint(c: Composition): string {
     const pd = c.pond;
     const inPond = (px: number, py: number, pad = 0): boolean =>
         Boolean(pd && ((px - pd.x) / (pd.rx + pad)) ** 2 + ((py - pd.y) / (pd.rx * 0.2 + pad * 0.4)) ** 2 < 1);
-    const stone = (x: number, y: number, r: number): string => stamp(shapes.stone[deal.stone()], x, y, r / 10, r / 10);
+    let wear = "";
+    const stone = (x: number, y: number, r: number): string => {
+        wear += use("wear", x, y, r / 10, r / 10);
+        return stamp(shapes.stone[deal.stone()], x, y, r / 10, r / 10);
+    };
     let grass = "";
     let blooms = "";
     for (let i = 0; i < 90; i++) {
@@ -766,7 +782,7 @@ export function paint(c: Composition): string {
         `<path d="${edge} V${H} H${-WEST}Z" fill="url(#floorGrad)"/>
          ${seam}<path d="M${left}L${right}Z" fill="url(#pathFade)" opacity=".9"/>
          <path d="M${left}" fill="none" stroke="var(--snow)" stroke-width="1" opacity=".08"/><path d="M${right}" fill="none" stroke="var(--snow)" stroke-width="1" opacity=".06"/>
-         ${cast}${dapple}${beams.join("")}<g>${drifts}</g>${pond}${stones}<g fill="url(#pineMid)">${saplings}</g>${grown?.floorBack ?? ""}<g fill="url(#blade)">${grass}</g>${grown?.floor ?? ""}`,
+         ${cast}${dapple}${beams.join("")}<g>${drifts}</g>${pond}${stones}${backed(wear)}<g fill="url(#pineMid)">${saplings}</g>${grown?.floorBack ?? ""}<g fill="url(#blade)">${grass}</g>${grown?.floor ?? ""}`,
         pondDefs,
     );
     const glowL = pane(
@@ -780,7 +796,7 @@ export function paint(c: Composition): string {
             .map((t, i) => {
                 const [climbers, hung] =
                     t.side === "r" ? [grown?.right, grown?.hangRight] : [grown?.left, grown?.hangLeft];
-                const { body, leaves } = trunk(t, rand, i, lit, o, rs, hung);
+                const { body, leaves } = trunk(t, rand, i, lit, o, rs, { hung, wear: rt });
                 return pane(`near trunk-${t.side ?? "l"}`, 0.6, body + (climbers ?? ""), "", leaves);
             })
             .join("") +
