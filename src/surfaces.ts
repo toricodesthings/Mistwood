@@ -8,9 +8,9 @@ const pt = ([x, y]: Point) => `${f(x)} ${f(y)}`;
 type Box = [x: number, y: number, width: number, height: number];
 const FLOOR: Box = [-1200, 640, 2800, 360];
 // Chrome gives scattered pieces a layer each unless they share a backing that covers them all. It rasters every tile the
-// backing touches, so fit the box to the group.
+// backing touches, so fit the box to the group. In the floor's own colour, or a few stacked backings draw a line at their edge.
 export const backed = (body: string, [x, y, width, height]: Box = FLOOR) =>
-    `<rect x="${x}" y="${y}" width="${width}" height="${height}" fill-opacity=".004"/>${body}`;
+    `<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="var(--floor)" fill-opacity=".004"/>${body}`;
 // Coarse steps no eye can tell apart, so the page compresses them to almost nothing.
 const step = (n: number, by: number) => Math.round(n / by) * by;
 

@@ -440,8 +440,8 @@ export function paint(c: Composition): string {
     const opticDefs = !o
         ? ""
         : `
-        <radialGradient id="moonGlow"><stop offset="0" stop-color="var(--moonlight)" stop-opacity=".5"/><stop offset=".06" stop-color="var(--moonlight)" stop-opacity=".3"/><stop offset=".14" stop-color="var(--moonlight)" stop-opacity=".15"/><stop offset=".3" stop-color="var(--moonlight)" stop-opacity=".06"/><stop offset=".6" stop-color="var(--moonlight)" stop-opacity=".02"/><stop offset="1" stop-color="var(--moonlight)" stop-opacity="0"/></radialGradient>
-        <radialGradient id="wrap"><stop offset="0" stop-color="var(--moonlight)" stop-opacity=".36"/><stop offset=".45" stop-color="var(--moonlight)" stop-opacity=".09"/><stop offset="1" stop-color="var(--moonlight)" stop-opacity="0"/></radialGradient>
+        <radialGradient id="moonGlow">${fade("moonlight", (t) => 0.4 * Math.exp(-11 * t) + 0.15 * (1 - t) ** 2.2, 14)}</radialGradient>
+        <radialGradient id="wrap">${fade("moonlight", (t) => 0.38 * (1 - t) ** 2 * (1 + t))}</radialGradient>
         <linearGradient id="shaft" gradientUnits="userSpaceOnUse" x1="0" y1="${moon.y}" x2="0" y2="${H - 115}"><stop offset="0" stop-color="var(--moonlight)" stop-opacity="0"/><stop offset=".3" stop-color="var(--moonlight)" stop-opacity=".1"/><stop offset=".7" stop-color="var(--moonlight)" stop-opacity=".13"/><stop offset="1" stop-color="var(--moonlight)" stop-opacity=".04"/></linearGradient>
         <radialGradient id="hearthSoft"><stop offset="0" stop-color="var(--hearth)" stop-opacity=".32"/><stop offset=".3" stop-color="var(--hearth)" stop-opacity=".14"/><stop offset=".65" stop-color="var(--hearth)" stop-opacity=".04"/><stop offset="1" stop-color="var(--hearth)" stop-opacity="0"/></radialGradient>
         <linearGradient id="spill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--hearth)" stop-opacity=".7"/><stop offset="1" stop-color="var(--hearth)" stop-opacity="0"/></linearGradient>
@@ -452,6 +452,20 @@ export function paint(c: Composition): string {
         ${[22, -22].map((cx, i) => `<radialGradient id="warm${i}" gradientUnits="userSpaceOnUse" cx="${cx}" cy="-22" r="62"><stop offset="0" stop-color="var(--hearth)" stop-opacity=".42"/><stop offset=".45" stop-color="var(--hearth)" stop-opacity=".16"/><stop offset="1" stop-color="var(--hearth)" stop-opacity="0"/></radialGradient>`).join("")}
         <linearGradient id="eave" x1="0" y1="0" x2="0" y2="1"><stop offset=".2" stop-color="var(--shadow-scene)" stop-opacity=".56"/><stop offset="1" stop-color="var(--shadow-scene)" stop-opacity="0"/></linearGradient>
         <filter id="feather" x="-30%" y="-5%" width="160%" height="110%"><feGaussianBlur stdDeviation="10"/></filter>`;
+    // The horizon stands at 0.6 of the pane, behind the ridge: down to there the air grows deeper, so the sky grows paler.
+    const air = (at: number, from: string, to: string, k: number) =>
+        `<stop offset="${at}" style="stop-color:color-mix(in oklab, var(--sky-${from}), var(--sky-${to}) ${k}%)"/>`;
+    const heavens = [
+        air(0, "top", "mid", 0),
+        air(0.1, "top", "mid", 8),
+        air(0.2, "top", "mid", 34),
+        air(0.29, "top", "mid", 72),
+        air(0.35, "mid", "low", 6),
+        air(0.41, "mid", "low", 30),
+        air(0.47, "mid", "low", 60),
+        air(0.54, "mid", "low", 86),
+        air(0.62, "mid", "low", 100),
+    ].join("");
     // Air thickens toward a tree's foot and thins toward its top, where the moon's side still catches light. One slanted
     // gradient holds both, so depth costs no shape of its own.
     const aerial = (id: string, body: string, foot: number, glow: number, light = "fog") => {
@@ -461,7 +475,7 @@ export function paint(c: Composition): string {
     const defs =
         opticDefs +
         `
-        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sky-top)"/><stop offset=".55" stop-color="var(--sky-mid)"/><stop offset="1" stop-color="var(--sky-low)"/></linearGradient>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">${heavens}</linearGradient>
         <radialGradient id="moonHalo"><stop offset="0" stop-color="var(--moonlight)" stop-opacity=".35"/><stop offset=".35" stop-color="var(--moonlight)" stop-opacity=".1"/><stop offset="1" stop-color="var(--moonlight)" stop-opacity="0"/></radialGradient>
         <radialGradient id="hearthGlow"><stop offset="0" stop-color="var(--hearth-core)" stop-opacity=".62"/><stop offset=".2" stop-color="var(--hearth)" stop-opacity=".34"/><stop offset=".5" stop-color="var(--hearth)" stop-opacity=".1"/><stop offset="1" stop-color="var(--hearth)" stop-opacity="0"/></radialGradient>
         <radialGradient id="hearthCore" cx=".48" cy=".46" r=".65"><stop offset=".08" style="stop-color:color-mix(in oklab, var(--hearth-core), white 55%)"/><stop offset=".34" stop-color="var(--hearth-core)"/><stop offset=".68" stop-color="var(--hearth)"/><stop offset="1" style="stop-color:color-mix(in oklab, var(--hearth), var(--bark) 32%)"/></radialGradient>
@@ -475,12 +489,12 @@ export function paint(c: Composition): string {
         <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--moonlight)" stop-opacity=".14"/><stop offset=".55" stop-color="var(--moonlight)" stop-opacity=".05"/><stop offset="1" stop-color="var(--moonlight)" stop-opacity=".12"/></linearGradient>
         <linearGradient id="pathFade" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="var(--path)"/><stop offset="1" stop-color="var(--path)" stop-opacity=".15"/></linearGradient>
         ${["L", "R"].map((s) => `<linearGradient id="bark${s}" x1="${s === "L" ? 0 : 1}" x2="${s === "L" ? 1 : 0}"><stop offset="0" stop-color="var(--bark)"/><stop offset=".75" stop-color="var(--bark)"/><stop offset=".96" style="stop-color:color-mix(in oklab, var(--bark), var(--bark-rim) 45%)"/><stop offset="1" stop-color="var(--bark)"/></linearGradient>`).join("\n        ")}
-        ${aerial("pineFar", "color-mix(in oklab, var(--far), var(--ridge) 62%)", 34, 26)}
+        ${aerial("pineFar", "color-mix(in oklab, var(--far), var(--ridge) 42%)", 34, 26)}
         ${aerial("pineBack", "color-mix(in oklab, var(--far), var(--ridge) 16%)", 30, 20)}
         ${aerial("pineBackDeep", "color-mix(in oklab, var(--far), var(--mid) 14%)", 30, 14)}
         ${aerial("pineWood", "var(--mid)", 20, 20, "leaf-lit")}
         ${aerial("pineWoodDeep", "color-mix(in oklab, var(--mid), var(--near) 16%)", 20, 14, "leaf-lit")}
-        <linearGradient id="ridge" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in oklab, var(--ridge), var(--sky-mid) 22%)"/><stop offset=".18" stop-color="var(--ridge)"/><stop offset=".4" style="stop-color:color-mix(in oklab, var(--ridge), var(--fog) 24%)"/></linearGradient>
+        <linearGradient id="ridge" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in oklab, var(--ridge), var(--sky-mid) 6%)"/><stop offset=".18" stop-color="var(--ridge)"/><stop offset=".4" style="stop-color:color-mix(in oklab, var(--ridge), var(--fog) 24%)"/></linearGradient>
         <linearGradient id="pineMid" x1="${lit > 0 ? 0 : 1}" x2="${lit > 0 ? 1 : 0}"><stop offset=".5" stop-color="var(--mid)"/><stop offset="1" style="stop-color:color-mix(in oklab, var(--mid), var(--leaf-lit) 45%)"/></linearGradient>
         <linearGradient id="blade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in oklab, var(--grass-lit), var(--moonlight) 45%)"/><stop offset=".2" stop-color="var(--grass-lit)"/><stop offset=".55" stop-color="var(--moss)"/><stop offset="1" style="stop-color:color-mix(in oklab, var(--floor), var(--shadow-scene) 30%)"/></linearGradient>
         <radialGradient id="drift" cy=".42"><stop offset="0" style="stop-color:color-mix(in oklab, var(--snow), var(--moon) 40%)" stop-opacity=".15"/><stop offset=".6" stop-color="var(--snow)" stop-opacity=".05"/><stop offset="1" stop-color="var(--snow)" stop-opacity="0"/></radialGradient>
@@ -550,9 +564,9 @@ export function paint(c: Composition): string {
         "sky",
         0.03,
         `<rect x="${-WEST}" width="${W + WEST}" height="${H}" fill="url(#sky)"/>${stars}
-         <g class="moon"><circle cx="${mx0}" cy="${my0}" r="${o ? 580 : 210}" fill="url(#${o ? "moonGlow" : "moonHalo"})"/><circle cx="${mx0}" cy="${my0}" r="62" fill="url(#moonHalo)" opacity=".75"/><circle cx="${mx0}" cy="${my0}" r="34" fill="url(#moonDisc)"/>${moonMaria}</g>
+         <g class="moon"><circle cx="${mx0}" cy="${my0}" r="${o ? 820 : 210}" fill="url(#${o ? "moonGlow" : "moonHalo"})"/><circle cx="${mx0}" cy="${my0}" r="62" fill="url(#moonHalo)" opacity=".75"/><circle cx="${mx0}" cy="${my0}" r="34" fill="url(#moonDisc)"/>${moonMaria}</g>
          <ellipse class="dawn-sun" cx="${mx0}" cy="${HORIZON - 20}" rx="520" ry="200" fill="url(#moonHalo)"/>
-         ${o ? `<g class="dawn-cleft"><ellipse cx="${mx0}" cy="${HORIZON - 100}" rx="780" ry="340" fill="url(#wrap)"/><ellipse cx="${mx0}" cy="${HORIZON - 100}" rx="440" ry="190" fill="url(#moonGlow)"/><ellipse cx="${mx0}" cy="${HORIZON - 96}" rx="150" ry="36" fill="var(--moon)" filter="url(#soft)"/></g>` : ""}`,
+         ${o ? `<g class="dawn-cleft"><ellipse cx="${mx0}" cy="${HORIZON - 100}" rx="900" ry="400" fill="url(#wrap)"/><ellipse cx="${mx0}" cy="${HORIZON - 100}" rx="620" ry="270" fill="url(#moonGlow)"/><ellipse cx="${mx0}" cy="${HORIZON - 96}" rx="150" ry="36" fill="var(--moon)" filter="url(#soft)"/></g>` : ""}`,
         defs + groundDefs(rt) + weathered(rt, lit) + (grown?.defs ?? "") + groves + flower + moonClip,
     );
     const starsL = pane("stars", 0.07, nearStars);
@@ -564,7 +578,7 @@ export function paint(c: Composition): string {
     const ridgeL = pane(
         "ridge",
         0.08,
-        `${o ? `<ellipse class="wrap" cx="${moon.x}" cy="${HORIZON - 110}" rx="520" ry="210" fill="url(#wrap)"/>` : ""}<path d="${ridge(rand, rw, HORIZON - 120, 70, 40, ROUGH.ridge, rs)}" fill="url(#ridge)" opacity=".8"/><g fill="url(#pineFar)">${farPines}</g>
+        `<path d="${ridge(rand, rw, HORIZON - 120, 70, 40, ROUGH.ridge, rs)}" fill="url(#ridge)" opacity=".8"/><g fill="url(#pineFar)">${farPines}</g>${o ? `<ellipse class="wrap" cx="${moon.x}" cy="${HORIZON - 110}" rx="640" ry="230" fill="url(#wrap)"/>` : ""}
          <rect x="${-WEST}" y="${HORIZON - 170}" width="${W + WEST}" height="280" fill="url(#haze)"/>`,
     );
 
