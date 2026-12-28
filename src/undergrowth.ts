@@ -191,18 +191,18 @@ function steps(path: Path, r: Rand, ts: number[]): string {
     return `<path d="${under}" fill="var(--shadow-scene)" opacity=".4"/><path d="${top}" ${mix("path", "bark-rim", 78)} opacity=".45" transform="translate(1.2 -1.5)"/><path d="${top}" ${mix("path", "bark-rim", 26)} opacity=".88"/>`;
 }
 
-// `glow` and `glass` are the light's own attributes, so a hanging lantern can burn lower than a path lamp.
-const lantern = (x: number, y: number, glow = `r="42" fill="url(#hearthGlow)"`, glass = "") =>
-    `<circle cx="${x}" cy="${y + 7}" ${glow}/><path d="M${x - 6} ${y + 1}L${x + 6} ${y + 1}L${x + 4.6} ${y + 14}L${x - 4.6} ${y + 14}Z" fill="url(#hearthCore)"${glass}/><path d="M${x} ${y + 1}L${x} ${y + 14}M${x - 5.4} ${y + 7}L${x + 5.4} ${y + 7}" stroke="var(--bark)" stroke-width="0.9"/><path d="M${x - 9.5} ${y + 1.4}Q${x - 3} ${y - 2} ${x} ${y - 7}Q${x + 3} ${y - 2} ${x + 9.5} ${y + 1.4}Q${x} ${y + 3.4} ${x - 9.5} ${y + 1.4}ZM${x - 5.2} ${y + 13.6}L${x + 5.2} ${y + 13.6}L${x + 3.6} ${y + 16.4}L${x - 3.6} ${y + 16.4}Z" fill="var(--bark)"/><path d="M${x - 8.6} ${y + 0.8}Q${x - 3} ${y - 2.6} ${x} ${y - 7}Q${x + 2.4} ${y - 3} ${x + 5.4} ${y - 0.8}Q${x - 1} ${y - 0.6} ${x - 8.6} ${y + 0.8}Z" fill="var(--moss)"/><path d="M${x - 7.4} ${y + 1.8}Q${x} ${y + 3.2} ${x + 7.4} ${y + 1.8}" stroke="var(--hearth)" stroke-width="0.9" stroke-opacity=".6" fill="none"/>`;
+// The glass holds the dark of the trees on one side and a glint of the moon on the other. `glow` and `glass` are the light's own attributes, so a hanging lantern can burn lower than a path lamp.
+const lantern = (x: number, y: number, moon: 1 | -1, glow = `r="42" fill="url(#hearthGlow)"`, glass = "") =>
+    `<circle cx="${x}" cy="${y + 7}" ${glow}/><path d="M${x - 6} ${y + 1}L${x + 6} ${y + 1}L${x + 4.6} ${y + 14}L${x - 4.6} ${y + 14}Z" fill="url(#hearthCore)"${glass}/><path d="M${x - moon * 6} ${y + 1}L${x - moon * 3.6} ${y + 1}L${x - moon * 2.8} ${y + 14}L${x - moon * 4.6} ${y + 14}Z" fill="var(--mid)" fill-opacity=".2"/><path d="M${x + moon * 4.5} ${y + 3}L${x + moon * 3.8} ${y + 10}" stroke="var(--moon)" stroke-width="1.1" stroke-opacity=".5" stroke-linecap="round" fill="none"/><path d="M${x} ${y + 1}L${x} ${y + 14}M${x - 5.4} ${y + 7}L${x + 5.4} ${y + 7}" stroke="var(--bark)" stroke-width="0.9"/><path d="M${x - 9.5} ${y + 1.4}Q${x - 3} ${y - 2} ${x} ${y - 7}Q${x + 3} ${y - 2} ${x + 9.5} ${y + 1.4}Q${x} ${y + 3.4} ${x - 9.5} ${y + 1.4}ZM${x - 5.2} ${y + 13.6}L${x + 5.2} ${y + 13.6}L${x + 3.6} ${y + 16.4}L${x - 3.6} ${y + 16.4}Z" fill="var(--bark)"/><path d="M${x - 8.6} ${y + 0.8}Q${x - 3} ${y - 2.6} ${x} ${y - 7}Q${x + 2.4} ${y - 3} ${x + 5.4} ${y - 0.8}Q${x - 1} ${y - 0.6} ${x - 8.6} ${y + 0.8}Z" fill="var(--moss)"/><path d="M${x - 7.4} ${y + 1.8}Q${x} ${y + 3.2} ${x + 7.4} ${y + 1.8}" stroke="var(--hearth)" stroke-width="0.9" stroke-opacity=".6" fill="none"/>`;
 // Wooden post with a crook: its lantern leans over the path.
 const post = () =>
-    `<ellipse cx="12" cy="1" rx="52" ry="10" fill="url(#hearthGlow)"/><ellipse cx="0" cy="1" rx="8" ry="2" fill="url(#contactAO)"/><path d="M-3 1Q-1.4 -30 -2.2 -66L1.4 -66Q1.6 -30 3 1Z" fill="var(--bark)"/><path d="M-0.5 -60Q2 -73 10 -72Q15 -71 14 -63M0 -48Q6 -56 7 -70" stroke="var(--bark)" stroke-width="2.2" fill="none"/><path d="M1.4 -68.6Q4.6 -76.4 10 -75Q13.8 -74.2 14.8 -70.4Q11.4 -73.2 8 -72.6Q4 -72 1.4 -68.6Z" fill="var(--rime)" fill-opacity=".85"/><path d="M1.4 -2Q0.8 -30 0.6 -64" stroke="var(--hearth)" stroke-width="0.8" fill="none" opacity=".5"/><path d="M-7 1Q-6 -4.6 -1 -5Q4.6 -4.6 6 1Z" fill="var(--moss)"/>${lantern(14, -57)}`;
+    `<ellipse cx="12" cy="1" rx="52" ry="10" fill="url(#hearthGlow)"/><ellipse cx="0" cy="1" rx="8" ry="2" fill="url(#contactAO)"/><path d="M-3 1Q-1.4 -30 -2.2 -66L1.4 -66Q1.6 -30 3 1Z" fill="var(--bark)"/><path d="M-0.5 -60Q2 -73 10 -72Q15 -71 14 -63M0 -48Q6 -56 7 -70" stroke="var(--bark)" stroke-width="2.2" fill="none"/><path d="M1.4 -68.6Q4.6 -76.4 10 -75Q13.8 -74.2 14.8 -70.4Q11.4 -73.2 8 -72.6Q4 -72 1.4 -68.6Z" fill="var(--rime)" fill-opacity=".85"/><path d="M1.4 -2Q0.8 -30 0.6 -64" stroke="var(--hearth)" stroke-width="0.8" fill="none" opacity=".5"/><path d="M-7 1Q-6 -4.6 -1 -5Q4.6 -4.6 6 1Z" fill="var(--moss)"/>${lantern(14, -57, -1)}`;
 // A squat lantern on a mossy stone, for the near edge of the path.
 const perch = () =>
-    `<ellipse cx="0" cy="1" rx="46" ry="10" fill="url(#hearthGlow)"/><ellipse cx="0" cy="1" rx="14" ry="3" fill="url(#contactAO)"/><path d="M-11 1Q-13 -7 -7 -10Q0 -12.5 7 -10Q12 -7 11 1Q0 4 -11 1Z" fill="url(#rock)"/><path d="M-10.6 -5Q-6 -11.6 0 -11.6Q6 -11.6 10 -5.4Q6 -7 3 -4.6Q-1 -8 -4 -4Q-7 -7 -10.6 -5Z" fill="var(--moss)"/>${lantern(0, -27)}`;
+    `<ellipse cx="0" cy="1" rx="46" ry="10" fill="url(#hearthGlow)"/><ellipse cx="0" cy="1" rx="14" ry="3" fill="url(#contactAO)"/><path d="M-11 1Q-13 -7 -7 -10Q0 -12.5 7 -10Q12 -7 11 1Q0 4 -11 1Z" fill="url(#rock)"/><path d="M-10.6 -5Q-6 -11.6 0 -11.6Q6 -11.6 10 -5.4Q6 -7 3 -4.6Q-1 -8 -4 -4Q-7 -7 -10.6 -5Z" fill="var(--moss)"/>${lantern(0, -27, 1)}`;
 // A lantern on a cord, hung from a bough: 0,0 is where the cord is tied. Its light is wider and fainter than a path lamp's.
-const hung = (len: number) =>
-    `<path d="M0 0L0 ${len - 6}" stroke="var(--bark)" stroke-width="1.2"/>${lantern(0, len, `r="58" fill="url(#hearthSoft)" opacity=".8"`, ` opacity=".72"`)}`;
+const hung = (len: number, moon: 1 | -1) =>
+    `<path d="M0 0L0 ${len - 6}" stroke="var(--bark)" stroke-width="1.2"/>${lantern(0, len, moon, `r="58" fill="url(#hearthSoft)" opacity=".8"`, ` opacity=".72"`)}`;
 
 // A lamp beside the path, its arm toward it: `gap` is how far it stands off the edge.
 type Lamp = [id: "post" | "perch", t: number, side: 1 | -1, gap: number, k: number];
@@ -212,7 +212,8 @@ function lamp(path: Path, [id, t, side, gap, k]: Lamp): { body: string; light: L
     const size = s * k;
     const [arm, flame] = id === "post" ? [-side * 14 * size, 50] : [0, 20];
     return {
-        body: use(id, x, y, -side * size, size),
+        // Only the post leans; a perch keeps its glint on the side of the moon.
+        body: use(id, x, y, id === "post" ? -side * size : size, size),
         light: { id: `lit${id}${t * 100}`, x: x + arm, y: y - flame * size, foot: y, reach: 88 * size },
     };
 }
@@ -365,7 +366,8 @@ export function undergrowth(path: Path): Undergrowth {
         ...BOATS.map(([x, y, s], i): Light => ({ id: `litboat${i}`, x, y: y - 6 * s, foot: y, reach: 58 * s })),
     ];
     const [lightLeft, lightRight] = [hangingLight("left"), hangingLight("right")];
-    const hang = (side: "left" | "right") => CORDS[side].map(([x, y, len, s]) => put(hung(len), x, y, s));
+    const hang = (side: "left" | "right") =>
+        CORDS[side].map(([x, y, len, s]) => put(hung(len, side === "left" ? 1 : -1), x, y, s));
     return {
         lights,
         lit,

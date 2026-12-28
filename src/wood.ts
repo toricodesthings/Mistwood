@@ -307,16 +307,16 @@ function cottage({ x, s = 1 }: { x: number; s?: number }, o: boolean, lit: numbe
         return [x + (-12 + u * 33 + v * 16) * s, y + (-39 - u * 5 + v * 18) * s];
     });
     // Wind has ribbed the roof's snow: each rib is lit along its top and shaded beneath.
-    const rib = [0.24, 0.46, 0.68]
+    const rib = [0.32, 0.6, 0.82]
         .map((v, i) => {
             const at = (u: number, dv = 0) => P(-12 + u * 33 + (v + dv) * 16, -39 - u * 5 + (v + dv) * 18);
-            const [a, b] = [0.08 + i * 0.16, 0.46 + i * 0.2];
-            return `M${at(a)}Q${at(a + 0.12, 0.05)} ${at((a + b) / 2)}Q${at(b - 0.1, -0.05)} ${at(b)}`;
+            const mid = 0.36 + i * 0.14;
+            return `M${at(0.05)}Q${at(mid * 0.55, 0.05)} ${at(mid)}Q${at((mid + 0.94) / 2, -0.05)} ${at(0.94)}`;
         })
         .join("");
     const ribs = (colour: string, op: number, dy: number) =>
         `<path d="${rib}" fill="none" stroke="var(--${colour})" stroke-opacity="${op}" stroke-width="${f(1.3 * s)}" stroke-linecap="round" transform="translate(0 ${f(dy * s)})"/>`;
-    const ripples = ribs("sky-mid", 0.13, 0.9) + ribs("moon", 0.2, 0);
+    const ripples = ribs("sky-mid", 0.1, 1) + ribs("moon", 0.16, 0);
     // Each window's glass is its own path, so each burns brightest at its own middle; one pane in two is a shade deeper.
     const wins = [0.1, 0.76]
         .map((u) => `<path class="window" d="${quad(u, u + 0.17, 8, 15)}" fill="url(#hearthCore)"/>`)
@@ -324,10 +324,17 @@ function cottage({ x, s = 1 }: { x: number; s?: number }, o: boolean, lit: numbe
     const panes =
         [0.1, 0.76].map((u) => quad(u, u + 0.085, 11.5, 15) + quad(u + 0.085, u + 0.17, 8, 11.5)).join("") +
         `M${P(-10.5, -9.5)}h${f(3.5 * s)}v${f(-3.5 * s)}h${f(-3.5 * s)}ZM${P(-14, -6)}h${f(3.5 * s)}v${f(-3.5 * s)}h${f(-3.5 * s)}Z`;
-    const door = quad(0.42, 0.58, 0, 13);
-    const front = `M${P(-14, -6)}h${f(7 * s)}v${f(-7 * s)}h${f(-7 * s)}Z`;
     const lx = x + (2 + 0.68 * 32) * s;
     const ly = y - (15.5 + 0.68 * 5) * s;
+    // The glass keeps a hint of the night: sky across each pane's upper corner, and one glint on the side of the moon.
+    const sheen = [0.1, 0.76]
+        .map((u) => `M${side(u + 0.05, 15)}L${side(u + 0.17, 15)}L${side(u + 0.17, 9.6)}Z`)
+        .join("");
+    const glint =
+        [0.1, 0.76].map((u) => `M${side(u + 0.125, 14.1)}L${side(u + 0.15, 14.1)}`).join("") +
+        `M${f(lx + 0.6 * s)} ${f(ly - 0.9 * s)}l${f(0.3 * s)} ${f(0.4 * s)}`;
+    const door = quad(0.42, 0.58, 0, 13);
+    const front = `M${P(-14, -6)}h${f(7 * s)}v${f(-7 * s)}h${f(-7 * s)}Z`;
     return `<radialGradient id="litdoor" href="#lamp" gradientUnits="userSpaceOnUse" cx="${f(lx)}" cy="${f(ly)}" r="${f(13 * s)}"/><g class="cottage">
         <ellipse class="hearth-glow" cx="${f(x + 14 * s)}" cy="${f(y - 12 * s)}" rx="${f(210 * s)}" ry="${f(125 * s)}" fill="url(#hearthSoft)"/>
         <ellipse cx="${f(x - lit * 14 * s)}" cy="${f(y + 1.5 * s)}" rx="${f(54 * s)}" ry="${f(7.5 * s)}" fill="url(#shadowSoft)"/>
@@ -354,7 +361,7 @@ function cottage({ x, s = 1 }: { x: number; s?: number }, o: boolean, lit: numbe
         <path d="${quad(0.39, 0.42, 0, 14)}${quad(0.58, 0.61, 0, 14)}${quad(0.39, 0.61, 13, 14.5)}" fill="var(--bark)"/>
         <circle cx="${f(x + (2 + 0.55 * 32) * s)}" cy="${f(y - (6.2 + 0.55 * 5) * s)}" r="${f(0.55 * s)}" fill="var(--bark)"/>
         <path d="M${side(0.38, -0.5)}L${side(0.62, -0.5)}L${P(24, 1.5)}L${P(16, 2.5)}Z" style="fill:color-mix(in oklab, var(--far), var(--snow) 30%)"/>
-        <path class="window" d="${front}" fill="url(#hearthCore)" opacity=".92"/><path d="${panes}" fill="var(--bark)" fill-opacity=".13"/><path d="M${P(-10.5, -6)}v${f(-7 * s)}M${P(-14, -9.5)}h${f(7 * s)}" stroke="var(--bark)" stroke-width="${f(0.9 * s)}"/>
+        <path class="window" d="${front}" fill="url(#hearthCore)" opacity=".92"/><path d="${panes}" fill="var(--bark)" fill-opacity=".13"/><path d="${sheen}" fill="var(--moonlight)" fill-opacity=".17"/><path d="M${P(-10.5, -6)}v${f(-7 * s)}M${P(-14, -9.5)}h${f(7 * s)}" stroke="var(--bark)" stroke-width="${f(0.9 * s)}"/>
         <path d="M${P(-14.6, -5.6)}h${f(8.2 * s)}" stroke="var(--bark-rim)" stroke-opacity=".3" stroke-width="${f(0.75 * s)}" stroke-linecap="round"/>
         <circle class="window" cx="${f(x - 11 * s)}" cy="${f(y - 29 * s)}" r="${f(2.4 * s)}" fill="url(#hearthCore)" opacity=".8"/>
         <g fill="url(#drift)">
@@ -367,6 +374,7 @@ function cottage({ x, s = 1 }: { x: number; s?: number }, o: boolean, lit: numbe
         <path d="${quad(0.3, 1, 3, 22)}${fringe}" fill="url(#litdoor)" fill-opacity=".6"/>
         <circle class="hearth-glow" cx="${f(lx)}" cy="${f(ly)}" r="${f(10 * s)}" fill="url(#hearthGlow)" opacity=".65"/>
         <circle class="lantern" cx="${f(lx)}" cy="${f(ly)}" r="${f(2 * s)}" fill="url(#hearthCore)"/>
+        <path d="${glint}" stroke="var(--moon)" stroke-opacity=".75" stroke-width="${f(0.5 * s)}" stroke-linecap="round" fill="none"/>
     </g>`;
 }
 
@@ -726,6 +734,7 @@ export function paint(c: Composition): string {
         // The ice thins to nothing at its edge, so the water fades out beneath it.
         pondDefs = `<clipPath id="pondClip"><path d="${blob}"/></clipPath>
             <linearGradient id="deep" x2="0" y2="1"><stop offset=".3" stop-color="var(--near)" stop-opacity="0"/><stop offset="1" style="stop-color:color-mix(in oklab, var(--sky-top), var(--near) 72%)" stop-opacity=".74"/></linearGradient>
+            <linearGradient id="wet" x2="0" y2="1"><stop offset="0" stop-color="var(--moonlight)" stop-opacity=".3"/><stop offset=".45" stop-color="var(--sky-low)" stop-opacity=".12"/><stop offset="1" stop-color="var(--near)" stop-opacity=".6"/></linearGradient>
             <linearGradient id="iceEdge" gradientUnits="userSpaceOnUse" x1="${f(ix - side * rx * 0.12)}" x2="${f(ix + side * rx * 0.5)}" y1="${y}" y2="${y}">${[
                 [0, 0],
                 [0.35, 0.22],
@@ -813,7 +822,8 @@ export function paint(c: Composition): string {
                 <ellipse cx="${f(mx)}" cy="${f(y)}" rx="${f(rx * 0.05)}" ry="${f(ry * 0.85)}" fill="var(--moon)" opacity=".16" filter="url(#blur6)"/>
                 <g fill="var(--snow)" opacity=".45">${flecks}</g>
                 <g class="ice">
-                <path d="${ice}" fill="url(#iceEdge)"/>
+                <path d="${ice}" fill="url(#iceEdge)"/><ellipse cx="${f(ix + side * rx * 0.5)}" cy="${f(y + ry * 0.5)}" rx="${f(rx * 0.55)}" ry="${f(ry * 0.7)}" fill="url(#glade)"/>
+                <ellipse cx="${f(ix + side * rx * 0.2)}" cy="${f(y + ry * 0.12)}" rx="${f(rx * 0.2)}" ry="${f(ry * 0.26)}" fill="url(#moonHalo)"/>
                 <path d="${floes}" fill="url(#ice)" opacity=".6"/>
                 </g>
                 <path d="${cracks}" fill="none" stroke="var(--moonlight)" stroke-width=".7" opacity=".22"/>
@@ -831,12 +841,13 @@ export function paint(c: Composition): string {
             grass += tuft(bx, by, 1.1);
             if (a !== 0.35) blooms += bloom(bx + 14, by + 4, 1.1);
         }
-        for (const a of [1.08, 1.9, 0.5])
-            stones += stone(
-                x + Math.cos(Math.PI * a) * rx * 0.98,
-                y + Math.sin(Math.PI * a) * ry * 1.05,
-                6 + rand() * 5,
-            );
+        for (const a of [1.08, 1.9, 0.5]) {
+            const [sx, sy] = [x + Math.cos(Math.PI * a) * rx * 0.98, y + Math.sin(Math.PI * a) * ry * 1.05];
+            const r = 6 + rand() * 5;
+            const body = stone(sx, sy, r);
+            // Wet to its shoulders: the sky lies along its top, the dark bank underneath, and the moon in one small glint.
+            stones += `${body}<path d="${body.match(/ d="([^"]*)" fill="url\(#rock/)?.[1]}" fill="url(#wet)"/><ellipse cx="${f(sx + toMoon(sx) * r * 0.55)}" cy="${f(sy - r * 0.12)}" rx="${f(r * 0.24)}" ry="${f(r * 0.09)}" fill="var(--moon)" fill-opacity=".6"/>`;
+        }
         for (const a of [1.2, 1.5, 1.75])
             grass += tuft(x + Math.cos(Math.PI * a) * rx * 0.95, y + Math.sin(Math.PI * a) * ry * 1.1, 0.55);
         for (let k = 0; k < 10; k++) {
