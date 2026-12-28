@@ -40,7 +40,7 @@ function elder(n: number, r: Rand, lean: number): Elder {
             r,
             1,
         ),
-        trunk: `<path d="${root}" fill="var(--bark)"/><path d="${d}" fill="var(--bark)"/>${farBark(tilt, w)}`,
+        trunk: `<ellipse cy="1" rx="34" ry="4" fill="url(#contactAO)"/><path d="${root}" fill="url(#bough)"/><path d="${d}" fill="var(--bark)"/>${farBark(tilt, w)}`,
         top,
     };
 }
@@ -102,6 +102,9 @@ const cushions = (r: Rand, x: number, y: number, h: number, n = 9) =>
         );
     }).join("")}" ${mix("moss", "near", 40)}/>`;
 
+// The shade a small plant sits in.
+const contact = (rx: number) => `<ellipse rx="${rx}" ry="${f(rx * 0.16)}" fill="url(#contactAO)"/>`;
+
 const frond = (a: number, l: number): string => {
     const on = (t: number, o: number) => {
         const b = a + (a < -Math.PI / 2 ? -1 : 1) * t * 0.75;
@@ -119,7 +122,7 @@ const frond = (a: number, l: number): string => {
 const ferns = () => {
     const back = [-2.75, -2.25, -1.8, -1.35, -0.9, -0.4].map((a, i) => frond(a, 30 + (i % 2) * 7)).join("");
     const lit = [-2.05, -1.1].map((a) => frond(a, 25)).join("");
-    return `<path d="${back}" ${mix("moss", "near", 26)}/><path d="${lit}" ${mix("moss", "grass-lit", 22)} opacity=".8"/>`;
+    return `${contact(20)}<path d="${back}" ${mix("moss", "near", 26)}/><path d="${lit}" ${mix("moss", "grass-lit", 22)} opacity=".8"/>`;
 };
 const shroom = (x: number, h: number, w: number) =>
     `<path d="M${x - 1.3} 0Q${x - 0.6} ${-h / 2} ${x - 1} ${-h}L${x + 1} ${-h}Q${x + 0.8} ${-h / 2} ${x + 1.5} 0Z" ${mix("bloom", "bark", 45)}/><path d="M${x - w} ${-h + 1}Q${x - w * 0.8} ${-h - w * 1.05} ${x} ${-h - w * 1.05}Q${x + w * 0.8} ${-h - w * 1.05} ${x + w} ${-h + 1}Q${x} ${-h + 2.6} ${x - w} ${-h + 1}Z" ${mix("bloom", "moss", 40)}/><path d="M${x - w * 0.9} ${-h + 0.9}Q${x} ${-h - 1.6} ${x + w * 0.9} ${-h + 0.9}Q${x} ${-h + 2.6} ${x - w * 0.9} ${-h + 0.9}Z" fill="var(--bloom)"/>`;
@@ -250,7 +253,7 @@ function symbolsFor(r: Rand, leans: [number, number]): string {
     const trees = leans.map((lean, n) => elder(n, r, lean));
     const bodies: Record<string, string> = {
         fern: ferns(),
-        bush: crown(0, 0, -20, 0.58, 0.44),
+        bush: contact(30) + crown(0, 0, -20, 0.58, 0.44),
         shrooms: shrooms(),
         lily: lily(),
         sprig: `<path d="${blades()}" fill="url(#blade)"/>`,
@@ -279,6 +282,8 @@ export interface Undergrowth {
     floorBack: string;
     /** On the floor, over the path and grass. */
     floor: string;
+    /** What the pond gives back of the things on its bank. */
+    mirror: string;
     /** On the near trunks. */
     left: string;
     right: string;
@@ -294,8 +299,10 @@ export function undergrowth(path: Path): Undergrowth {
         mid: backed(
             use("elder0", ELDERS[0], 672, 1.8, 1.8) +
                 use("elder1", ELDERS[1], 676, 1.6, 1.6) +
-                use("elder0", ELDERS[2], 690, -1.7, 1.7) +
-                use("elder1", ELDERS[3], 690, 2.1, 2.1),
+                use("elder0", ELDERS[2], 690, 1.7, 1.7) +
+                use("elder1", ELDERS[3], 690, -2.1, 2.1) +
+                // Hearth light on the two trunks that stand by the cottage, each on the side it faces.
+                `<g fill="url(#warm)"><path d="M241 672Q222 640 225 530L196 530L196 672Z"/><path d="M-446 676Q-463 640 -464 530L-486 530L-486 676Z" transform="scale(-1 1)"/></g>`,
             [0, 80, 1600, 620],
         ),
         floorBack: backed(
@@ -338,6 +345,10 @@ export function undergrowth(path: Path): Undergrowth {
                     [430, 720, 0.8],
                 ]),
         ),
+        mirror:
+            use("perch", 1130, 776, 1, -0.7) +
+            use("hare", 1262, 768, 0.95, -0.62) +
+            use("hare", 1316, 770, -0.7, -0.46),
         left: backed(cushions(r, 152, 620, 320, 14) + ivy(r, 106, 120, 500, 90), [30, 440, 170, 560]),
         right: backed(cushions(r, 1470, 580, 260, 11) + ivy(r, 1506, 120, 500, 90), [1430, 430, 160, 570]),
         hangLeft: [put(hung(74), 322, 196, 1.5), put(hung(50), 226, 494, 1.3)],

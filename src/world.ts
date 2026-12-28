@@ -35,8 +35,8 @@ export function woodpile([x, y]: [number, number], s: number, n = 4, lit = 1): s
             rings += `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(1.5 * s)}"/><path d="M${f(cx)} ${f(cy)}l${f(Math.cos(a) * 2.6 * s)} ${f(Math.sin(a) * 2.6 * s)}"/>`;
         }
     const w = n * 3.4 * s;
-    return `<g>${shadow(x, y + s, w * 1.05, lit)}<g style="fill:color-mix(in oklab, var(--bark), var(--bark-rim) 30%)" stroke="var(--bark)" stroke-width="${f(0.6 * s)}">${ends}</g>
-        <g fill="none" stroke="var(--shadow-scene)" stroke-width="${f(0.45 * s)}" opacity=".35">${rings}</g>
+    return `<g>${shadow(x, y + s, w * 1.05, lit)}<path d="M${f(x - w * 0.8)} ${f(y)}h${f(w * 1.6)}L${f(x + w * 0.4)} ${f(y - 14 * s)}h${f(w * -0.8)}Z" fill="var(--shadow-scene)"/><g style="fill:color-mix(in oklab, var(--bark), var(--bark-rim) 30%)" stroke="var(--bark)" stroke-width="${f(0.6 * s)}">${ends}</g>
+        <g fill="none" stroke="var(--shadow-scene)" stroke-width="${f(0.45 * s)}" opacity=".35">${rings}</g><ellipse cx="${f(x + w)}" cy="${f(y - 6 * s)}" rx="${f(w * 1.7)}" ry="${f(12 * s)}" fill="url(#hearthSoft)"/>
         <path d="M${f(x - w)} ${f(y - 15 * s)}Q${f(x + lit * 2 * s)} ${f(y - 19.5 * s)} ${f(x + w)} ${f(y - 15 * s)}Q${f(x)} ${f(y - 14 * s)} ${f(x - w)} ${f(y - 15 * s)}Z" fill="var(--snow)" class="frost"/></g>`;
 }
 

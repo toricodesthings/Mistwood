@@ -89,6 +89,7 @@ function pine(r: Rand, hem: number, snow: number, lit: number): string {
     let body = "";
     let bright = "";
     let dim = "";
+    let deep = "";
     for (let k = 0; k < n; k++) {
         const top = -100 + 74 * (k / n);
         const bot = -100 + 90 * ((k + 1) / n);
@@ -112,12 +113,13 @@ function pine(r: Rand, hem: number, snow: number, lit: number): string {
             fringe += `Q${at([l + (right - l) * u, sag((u0 + u1) / 2) + dh * (0.1 + r() * 0.12)])} ${at(end)}`;
         }
         body += `M${at([tx, top])}Q${at([tx + (l - tx) * 0.42, top + dh * 0.6])} ${at([l, yl])}${fringe}Q${at([tx + (right - tx) * 0.42, top + dh * 0.6])} ${at([tx, top])}Z`;
+        if (k) deep += `<ellipse cx="${f(tx)}" cy="${f(top + dh * 0.42)}" rx="${f(hw * 0.46)}" ry="${f(dh * 0.19)}"/>`;
         const [far, yf, dark] = lit > 0 ? [right - tx, yr, l - tx] : [l - tx, yl, right - tx];
         bright += `M${at([tx, top])}Q${at([tx + far * 0.42, top + dh * 0.58])} ${at([tx + far * 0.92, yf - dh * 0.03])}Q${at([tx + far * 0.66, top + dh * 0.86])} ${at([tx + far * 0.5, top + dh * 0.62])}Q${at([tx + far * 0.36, top + dh * 0.66])} ${at([tx + far * 0.05, top + dh * 0.2])}Z`;
         dim += `M${at([tx, top])}Q${at([tx + dark * 0.28, top + dh * 0.4])} ${at([tx + dark * 0.52, top + dh * 0.62])}Q${at([tx + dark * 0.18, top + dh * 0.44])} ${at([tx, top + dh * 0.24])}Z`;
     }
     return (
-        `<path d="${body}M-3 -8L3 -8L3 2L-3 2Z"/><path d="${bright}" fill="url(#snowFace)" opacity="${snow}"/>` +
+        `<path d="${body}M-3 -8L3 -8L3 2L-3 2Z"/>${snow > 0.3 ? `<g fill="url(#shadowSoft)" fill-opacity=".7">${deep}</g>` : ""}<path d="${bright}" fill="url(#snowFace)" opacity="${snow}"/>` +
         (snow > 0.3 ? `<path d="${dim}" fill="url(#snowFace)" opacity="${f(snow * 0.3)}"/>` : "")
     );
 }
@@ -158,7 +160,7 @@ function drift(r: Rand, lit: number): string {
     const foot = range(5, (i): Point => [66 - i * 33, 7 + wind(i * 1.7 + 30) * 1.6 * ROUGH.ground]);
     const lip = range(6, (i): Point => [-42 + i * 21, top(-0.42 + i * 0.21) + 0.6]);
     const shade = [...lip].reverse().map(([x, y], i): Point => [x, y + (i % 5 ? 3.4 : 0.6)]);
-    return `<path d="${closed([...ridge, ...foot])}" fill="url(#drift)"/><path class="frost" d="${closed([...lip, ...shade])}" fill="url(#snowFace)" opacity=".15"/>`;
+    return `<path d="${closed([...ridge, ...foot])}" fill="url(#drift)"/><path class="frost" d="${closed([...lip, ...shade])}" fill="url(#snowFace)" opacity=".26"/>`;
 }
 
 export const COUNT = { far: 8, back: 7, mid: 8, tuft: 8, stone: 5, drift: 5 };
@@ -300,7 +302,7 @@ export function foliage(leaves: Foliage, r: Rand, lit: number): string {
         })
         .join("");
     return (
-        `<use href="#${id}" transform="translate(${f(lit * R * 0.035)} ${f(-R * 0.03)})" fill="var(--leaf-lit)" opacity=".46"/><g fill="var(--leaf)"><path id="${id}" d="${body}"/></g>` +
-        `<path d="${core}" style="fill:color-mix(in oklab, var(--leaf), var(--near) 55%)" opacity=".72"/><path class="frost" d="${frost}" fill="var(--snow)" opacity=".48"/>`
+        `<use href="#${id}" transform="translate(${f(lit * R * 0.024)} ${f(-R * 0.022)})" fill="url(#rim${lit < 0 ? "L" : ""})"/><g fill="var(--leaf)"><path id="${id}" d="${body}"/></g>` +
+        `<path d="${core}" fill="url(#core)" opacity=".72"/><path class="frost" d="${frost}" fill="var(--snow)" opacity=".48"/>`
     );
 }

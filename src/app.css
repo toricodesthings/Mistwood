@@ -45,6 +45,8 @@
     --bark: light-dark(#4a3a2c, #2a221c);
     --leaf: light-dark(#4a7049, #22312b);
     --leaf-lit: light-dark(#d7e08a, color-mix(in oklab, #7c9886, #dde3dc 42%));
+    /* Light that comes through a thin edge: a leaf's, or the snow's on a roof. */
+    --rim: light-dark(color-mix(in oklab, var(--leaf-lit), var(--moonlight) 45%), color-mix(in oklab, var(--leaf-lit), transparent 48%));
     --grass-lit: light-dark(#d9e290, #a3b897);
     --bloom: light-dark(#fff6d8, #b8e8d6);
     --snow: light-dark(#f0f1d6, #dde3dc);
@@ -836,7 +838,7 @@ a:hover { color: var(--ink-primary); }
 .optics .wrap, .optics .beam { mix-blend-mode: screen; }
 .optics .beam { animation: none; opacity: 0.3; }
 .optics .hearth-wrap { mix-blend-mode: soft-light; }
-.optics .hearth-spill { mix-blend-mode: color-dodge; opacity: 0.5; animation: hearth 7s ease-in-out infinite; }
+.optics .hearth-spill { mix-blend-mode: screen; opacity: 0.5; animation: hearth 7s ease-in-out infinite; }
 .optics .cast { opacity: 0.3; }
 .optics .canopy .sway > svg { filter: blur(1.4px); }
 @media (max-width: 640px) { .optics .beam { opacity: 0.2; } }

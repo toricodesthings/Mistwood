@@ -53,7 +53,8 @@ describe("paint", () => {
                     .map(([, id, x]) => ({ id, x: Number(x) }))
                     .sort((a, b) => a.x - b.x),
         );
-        expect(bands.length).toBe(3);
+        // Far, back and mid in the wood, and the two bands the pond mirrors.
+        expect(bands.length).toBe(5);
         for (const band of bands)
             for (let i = 1; i < band.length; i++) expect(band[i].id === band[i - 1].id, `x=${band[i].x}`).toBe(false);
     });
