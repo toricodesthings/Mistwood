@@ -24,6 +24,7 @@ Never holds secrets, queries Postgres, loads third-party assets, or uses state/C
 ## Scene and motion
 
 - `src/wood.ts` (`paint(COMPOSITION)`) is injected into `index.html` at build time by the `wood` plugin in `vite.config.ts`, its path data rewritten as relative commands by `compactPaths` and its shapes' `opacity` moved onto their paint by `flatOpacity` (`src/svg-path.ts`), because Chrome groups every element with an `opacity`.
+- `markBeyond` (`src/crop.ts`) then marks each shape that a portrait phone never shows, worked out from `pose` and the shapes' own geometry, and `.beyond` in `src/app.css` skips it there. Change the home pose, `--dolly` or an arrival's scale in both places; a shape that CSS moves sideways by more than 60 units needs to be left out of it.
 - `src/shapes.ts` draws the wood's pines, tufts, stones, drifts, boughs and leaves at build time. Place packed pines and blooms with `use`; `stamp` anything that stands apart, because Chrome gives each scattered `<use>` its own layer (204 became 366).
 - `src/treeline.ts` places the midwood's trees (`STAND`, three ranks from pale to dark) and the meadow's low growth by hand for `COMPOSITION`; keep neighbours unlike and gaps uneven, which `tests/unit/wood.test.ts` checks.
 - `src/surfaces.ts` paints what things are made of: bark, log grain, stone wear, snow glints and the forest floor's patches, all from the `rt` stream so wear never moves the layout.

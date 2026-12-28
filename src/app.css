@@ -665,6 +665,8 @@ a:hover { color: var(--ink-primary); }
     /* A pane in that form paints the door's light over the grass instead of tinting it, which is too strong by day. */
     :root[data-theme="light"]:not([data-home]) .hearth-spill { fill-opacity: 0.45; }
 }
+/* Shapes a tall phone never shows, at sign-in, on the walk or at home: `markBeyond` (crop.ts) finds them at build time. */
+@media (max-aspect-ratio: 3/5) { .beyond { display: none; } }
 /* The world goes on past the frame; turning toward it shows what was already painted. */
 .layer > svg { overflow: visible; }
 
