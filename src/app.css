@@ -50,6 +50,8 @@
     --grass-lit: light-dark(#d9e290, #a3b897);
     --bloom: light-dark(#fff6d8, #b8e8d6);
     --snow: light-dark(#f0f1d6, #dde3dc);
+    /* Settled snow. A theme rule on .frost never reaches the copies that `use` draws, so the pigment itself clears by day. */
+    --rime: light-dark(transparent, var(--snow));
     --mote: light-dark(#fff3cf, #f7e0a4);
 
     --ink-primary: light-dark(#231c17, #ede7df);

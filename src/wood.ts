@@ -13,6 +13,7 @@ import {
     noise,
     open,
     rng,
+    settled,
     stamp,
     symbols,
     use,
@@ -213,8 +214,9 @@ function trunk(
             len: Math.hypot(ex - bx, ey - by),
             w: bw,
         };
-        const { d, tips } = grow({ ...bough, angle: bough.angle + dir * BOUGH_LIFT * 0.5 }, rs);
-        out += `<path d="${d}" fill="var(--bark)"/>`;
+        const limb = { ...bough, angle: bough.angle + dir * BOUGH_LIFT * 0.5 };
+        const { d, tips } = grow(limb, rs);
+        out += `<path d="${d}" fill="var(--bark)"/><path class="frost" d="${settled(limb)}" fill="url(#snowFace)" fill-opacity=".8"/>`;
         const id = `leaf${side}${bi}`;
         const crown = foliage({ id, at: [ex, ey], r: b.len * 0.55, tips }, rs, lit);
         leaves += leafSway([ex, ey + 40], i * 2 + bi, rand, (hung[bi] ?? "") + crown);
@@ -257,7 +259,8 @@ function cottage({ x, s = 1 }: { x: number; s?: number }, o: boolean, lit: numbe
         <path d="M${P(22, -42)}L${P(28, -43)}L${P(28, -54)}L${P(22, -53)}Z" fill="var(--far)"/>
         <path d="${chimneyCourses}" stroke="var(--shadow-scene)" stroke-opacity=".34" stroke-width="${f(0.5 * s)}"/>
         <path d="M${P(21.2, -52.8)}L${P(28.8, -54)}L${P(28.8, -55.2)}L${P(21.2, -54)}Z" style="fill:color-mix(in oklab, var(--far), var(--near) 35%)"/>
-        <path d="M${P(21, -54)}Q${P(25, -56.4)} ${P(29.4, -55)}L${P(29.8, -53.8)}L${P(21.4, -52.8)}Z" fill="var(--snow)"/>`;
+        <path d="M${P(21, -54)}Q${P(25, -56.4)} ${P(29.4, -55)}L${P(29.8, -53.8)}L${P(21.4, -52.8)}Z" fill="var(--snow)"/>
+        <path d="M${P(22.9, -54.4)}Q${P(25, -56.6)} ${P(27.6, -55.2)}Q${P(25.6, -53.7)} ${P(22.9, -54.4)}Z" fill="var(--near)"/>`;
     if (!o) {
         const sideWin = (u0: number, u1: number) =>
             `<path class="window" d="${quad(u0, u1, 7, 15)}" fill="var(--hearth)"/><path d="M${side((u0 + u1) / 2, 7)}L${side((u0 + u1) / 2, 15)}M${side(u0, 11)}L${side(u1, 11)}" stroke="var(--bark)" stroke-width="${f(0.9 * s)}"/>`;

@@ -82,6 +82,20 @@ export function dealer(r: Rand, count: number): (seam?: boolean) => number {
     };
 }
 
+// Snow along the outer part of a bough that droops from `a` through `b` to its tip: flat where it can rest, with a round lip.
+function laden(a: Point, b: Point, tip: Point, from: number, deep: number): string {
+    const on = (t: number, dy = 0): Point =>
+        [0, 1].map((j) => (1 - t) ** 2 * a[j] + 2 * t * (1 - t) * b[j] + t * t * tip[j] + j * dy) as Point;
+    const end = 0.94;
+    const mid = (from + end) / 2;
+    return `M${at(on(from))}Q${at(on(mid, -deep * 0.4))} ${at(on(end))}Q${at(on(end - 0.02, deep * 0.9))} ${at(on(mid + 0.06, deep))}Q${at(on(from + 0.12, deep * 0.9))} ${at(on(from))}Z`;
+}
+
+const moonside = (d: string, snow: number) => `<path d="${d}" fill="url(#snowFace)" opacity="${snow}"/>`;
+// Only a pine near enough to show them has shade under its tiers, a dimmer far side and snow lying on its boughs.
+const nearPine = (d: Record<"deep" | "bright" | "dim" | "load", string>, snow: number) =>
+    `<g fill="url(#shadowSoft)" fill-opacity=".5">${d.deep}</g>${moonside(d.bright, snow)}${moonside(d.dim, f(snow * 0.3))}<path d="${d.load}" fill="var(--rime)" fill-opacity=".34"/>`;
+
 // A pine standing on 0,0 in a 100×100 box: tiers of drooping boughs with a broken hem, snow on the moon's side.
 function pine(r: Rand, hem: number, snow: number, lit: number): string {
     const n = 4 + Math.floor(r() * 2);
@@ -90,6 +104,7 @@ function pine(r: Rand, hem: number, snow: number, lit: number): string {
     let bright = "";
     let dim = "";
     let deep = "";
+    let load = "";
     for (let k = 0; k < n; k++) {
         const top = -100 + 74 * (k / n);
         const bot = -100 + 90 * ((k + 1) / n);
@@ -114,14 +129,17 @@ function pine(r: Rand, hem: number, snow: number, lit: number): string {
         }
         body += `M${at([tx, top])}Q${at([tx + (l - tx) * 0.42, top + dh * 0.6])} ${at([l, yl])}${fringe}Q${at([tx + (right - tx) * 0.42, top + dh * 0.6])} ${at([tx, top])}Z`;
         if (k) deep += `<ellipse cx="${f(tx)}" cy="${f(top + dh * 0.42)}" rx="${f(hw * 0.46)}" ry="${f(dh * 0.19)}"/>`;
+        const slope = (x: number, y: number, from: number, thick: number) =>
+            laden([tx, top], [tx + (x - tx) * 0.42, top + dh * 0.6], [x, y], from, thick);
+        load +=
+            lit > 0
+                ? slope(l, yl, 0.68, 1.2) + slope(right, yr, 0.5, 2.1)
+                : slope(l, yl, 0.5, 2.1) + slope(right, yr, 0.68, 1.2);
         const [far, yf, dark] = lit > 0 ? [right - tx, yr, l - tx] : [l - tx, yl, right - tx];
         bright += `M${at([tx, top])}Q${at([tx + far * 0.42, top + dh * 0.58])} ${at([tx + far * 0.92, yf - dh * 0.03])}Q${at([tx + far * 0.66, top + dh * 0.86])} ${at([tx + far * 0.5, top + dh * 0.62])}Q${at([tx + far * 0.36, top + dh * 0.66])} ${at([tx + far * 0.05, top + dh * 0.2])}Z`;
         dim += `M${at([tx, top])}Q${at([tx + dark * 0.28, top + dh * 0.4])} ${at([tx + dark * 0.52, top + dh * 0.62])}Q${at([tx + dark * 0.18, top + dh * 0.44])} ${at([tx, top + dh * 0.24])}Z`;
     }
-    return (
-        `<path d="${body}M-3 -8L3 -8L3 2L-3 2Z"/>${snow > 0.3 ? `<g fill="url(#shadowSoft)" fill-opacity=".5">${deep}</g>` : ""}<path d="${bright}" fill="url(#snowFace)" opacity="${snow}"/>` +
-        (snow > 0.3 ? `<path d="${dim}" fill="url(#snowFace)" opacity="${f(snow * 0.3)}"/>` : "")
-    );
+    return `<path d="${body}M-3 -8L3 -8L3 2L-3 2Z"/>${snow > 0.3 ? nearPine({ deep, bright, dim, load }, snow) : moonside(bright, snow)}`;
 }
 
 function tuft(r: Rand): string {
@@ -143,10 +161,14 @@ function stone(r: Rand, lit: number): string {
         return [Math.cos(a) * 13 * k, y > 0 ? y * 0.72 : y];
     };
     const cap = range(6, (i) => rim(-Math.PI / 2 + lit * (i * 0.32 - 0.5)));
+    const heap = [
+        ...cap.map(([x, y]): Point => [x * 0.98, y - 1.1]),
+        ...[...cap].reverse().map(([x, y]): Point => [x * 0.94, y * 0.8 + 0.5]),
+    ];
     const under = [...cap].reverse().map(([x, y], i): Point => [x * 0.9, y * 0.55 + 0.6 * (i % 2)]);
     return (
         `<ellipse cx="${-lit * 4.8}" cy="4.8" rx="16.5" ry="3.6" fill="url(#shadowSoft)"/><ellipse cx="0" cy="4.5" rx="11" ry="2.4" fill="url(#contactAO)"/>` +
-        `<path d="${closed(range(13, (i) => rim((i / 13) * Math.PI * 2)))}" fill="url(#rock)"/><path d="${closed([...cap, ...under])}" fill="url(#snowFace)" opacity=".75"/>`
+        `<path d="${closed(range(13, (i) => rim((i / 13) * Math.PI * 2)))}" fill="url(#rock)"/><path d="${closed([...cap, ...under])}" fill="url(#snowFace)" opacity=".75"/><path class="frost" d="${closed(heap)}" fill="var(--snow)" fill-opacity=".72"/>`
     );
 }
 
@@ -209,13 +231,31 @@ interface Limb {
     w: number;
 }
 
-// Grows a bough: every limb bends gently upward, tapers to a round tip, and bears shorter, thinner limbs on alternate sides.
-export function grow(limb: Limb, r: Rand, level = 1): { d: string; tips: Point[] } {
-    const { from, angle, len, w } = limb;
+const bend = ({ from, angle, len }: Limb) => {
     const dir = Math.cos(angle) < 0 ? -1 : 1;
     const bent = angle - dir * BOUGH_LIFT;
     const elbow: Point = [from[0] + Math.cos(angle) * len * 0.5, from[1] + Math.sin(angle) * len * 0.5];
     const tip: Point = [elbow[0] + Math.cos(bent) * len * 0.5, elbow[1] + Math.sin(bent) * len * 0.5];
+    return { dir, bent, elbow, tip };
+};
+
+/** Snow lying along a bough's upper side, short of the leaves that shelter its end. */
+export function settled(limb: Limb): string {
+    const { from, w } = limb;
+    const { elbow, tip } = bend(limb);
+    const on = (t: number, up: number): Point => [
+        (1 - t) ** 2 * from[0] + 2 * t * (1 - t) * elbow[0] + t * t * tip[0],
+        (1 - t) ** 2 * from[1] + 2 * t * (1 - t) * elbow[1] + t * t * tip[1] - w * (1 - t * 0.62) * up,
+    ];
+    const top = [0.16, 0.3, 0.45, 0.6, 0.74, 0.88].map((t, i) => on(t, i % 5 ? 1.12 + (i % 2) * 0.14 : 0.94));
+    const lip = [0.8, 0.68, 0.56, 0.42, 0.28].map((t, i) => on(t, 0.62 + (i % 2) * 0.24));
+    return `M${open([...top, ...lip, top[0]])}Z`;
+}
+
+// Grows a bough: every limb bends gently upward, tapers to a round tip, and bears shorter, thinner limbs on alternate sides.
+export function grow(limb: Limb, r: Rand, level = 1): { d: string; tips: Point[] } {
+    const { from, angle, len, w } = limb;
+    const { dir, bent, elbow, tip } = bend(limb);
     const off = (p: Point, a: number, k: number): Point => [p[0] - Math.sin(a) * k, p[1] + Math.cos(a) * k];
     const end = Math.max(0.9, w * 0.32);
     let d = `M${at(off(from, angle, -w))}Q${at(off(elbow, angle, -w * 0.62))} ${at(off(tip, bent, -end))}Q${at([tip[0] + Math.cos(bent) * end * 2.4, tip[1] + Math.sin(bent) * end * 2.4])} ${at(off(tip, bent, end))}Q${at(off(elbow, angle, w * 0.62))} ${at(off(from, angle, w))}Z`;
@@ -298,11 +338,11 @@ export function foliage(leaves: Foliage, r: Rand, lit: number): string {
         .filter((c) => !clumps.some((q) => q !== c && inside(q, [c[0] + lit * c[2] * 0.15, c[1] - c[3] * 0.9])))
         .map(([x, y, rx, ry]) => {
             const p = (u: number, k: number): Point => [x + lit * u * rx, y - ry * k];
-            return `M${at(p(-0.5, 0.78))}Q${at(p(0.1, 1.24))} ${at(p(0.74, 0.62))}Q${at(p(0.5, 0.7))} ${at(p(0.36, 0.76))}Q${at(p(0.22, 0.72))} ${at(p(0.08, 0.88))}Q${at(p(-0.2, 0.8))} ${at(p(-0.5, 0.78))}Z`;
+            return `M${at(p(-0.5, 0.78))}Q${at(p(0.1, 1.34))} ${at(p(0.74, 0.62))}Q${at(p(0.5, 0.7))} ${at(p(0.36, 0.76))}Q${at(p(0.22, 0.72))} ${at(p(0.08, 0.88))}Q${at(p(-0.2, 0.8))} ${at(p(-0.5, 0.78))}Z`;
         })
         .join("");
     return (
         `<use href="#${id}" transform="translate(${f(lit * R * 0.024)} ${f(-R * 0.022)})" fill="url(#rim${lit < 0 ? "L" : ""})"/><g fill="var(--leaf)"><path id="${id}" d="${body}"/></g>` +
-        `<path d="${core}" fill="url(#core)" opacity=".72"/><path class="frost" d="${frost}" fill="var(--snow)" opacity=".48"/>`
+        `<path d="${core}" fill="url(#core)" opacity=".72"/><path class="frost" d="${frost}" fill="var(--rime)" opacity=".62"/>`
     );
 }

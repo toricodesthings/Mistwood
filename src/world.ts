@@ -37,13 +37,13 @@ export function woodpile([x, y]: [number, number], s: number, n = 4, lit = 1): s
     const w = n * 3.4 * s;
     return `<g>${shadow(x, y + s, w * 1.05, lit)}<path d="M${f(x - w * 0.8)} ${f(y)}h${f(w * 1.6)}L${f(x + w * 0.4)} ${f(y - 14 * s)}h${f(w * -0.8)}Z" fill="var(--shadow-scene)"/><g style="fill:color-mix(in oklab, var(--bark), var(--bark-rim) 30%)" stroke="var(--bark)" stroke-width="${f(0.6 * s)}">${ends}</g>
         <g fill="none" stroke="var(--shadow-scene)" stroke-width="${f(0.45 * s)}" opacity=".35">${rings}</g><ellipse cx="${f(x + w)}" cy="${f(y - 6 * s)}" rx="${f(w * 1.7)}" ry="${f(12 * s)}" fill="url(#hearthSoft)"/>
-        <path d="M${f(x - w)} ${f(y - 15 * s)}Q${f(x + lit * 2 * s)} ${f(y - 19.5 * s)} ${f(x + w)} ${f(y - 15 * s)}Q${f(x)} ${f(y - 14 * s)} ${f(x - w)} ${f(y - 15 * s)}Z" fill="var(--snow)" class="frost"/></g>`;
+        <path d="M${f(x - w)} ${f(y - 15 * s)}Q${f(x + lit * 2 * s)} ${f(y - 19.5 * s)} ${f(x + w)} ${f(y - 15 * s)}Q${f(x + w)} ${f(y - 12.6 * s)} ${f(x + w * 0.7)} ${f(y - 13.2 * s)}Q${f(x + w * 0.3)} ${f(y - 15 * s)} ${f(x)} ${f(y - 13.4 * s)}Q${f(x - w * 0.4)} ${f(y - 12.4 * s)} ${f(x - w * 0.7)} ${f(y - 13.8 * s)}Q${f(x - w)} ${f(y - 13 * s)} ${f(x - w)} ${f(y - 15 * s)}Z" fill="var(--snow)" class="frost"/></g>`;
 }
 
 export function bench([x, y]: [number, number], s: number, lit = 1): string {
     return `<g>${shadow(x, y + s, 16 * s, lit)}<path d="M${f(x - 13 * s)} ${f(y - 7 * s)}h${f(26 * s)}v${f(2 * s)}h${f(-26 * s)}Z M${f(x - 11 * s)} ${f(y - 5 * s)}h${f(1.8 * s)}v${f(5 * s)}h${f(-1.8 * s)}Z M${f(x + 9.2 * s)} ${f(y - 5 * s)}h${f(1.8 * s)}v${f(5 * s)}h${f(-1.8 * s)}Z" fill="var(--bark)"/>
         <path d="M${f(x - 12.5 * s)} ${f(y - 6.8 * s)}h${f(25 * s)}" stroke="var(--bark-rim)" stroke-width="${f(0.55 * s)}" opacity=".35"/>
-        <ellipse class="frost" cx="${f(x - 3 * s)}" cy="${f(y - 7.3 * s)}" rx="${f(8 * s)}" ry="${f(0.9 * s)}" fill="var(--snow)"/>
+        <path class="frost" d="M${f(x - 12.6 * s)} ${f(y - 6.7 * s)}Q${f(x - 12 * s)} ${f(y - 9.4 * s)} ${f(x - 6 * s)} ${f(y - 9.2 * s)}Q${f(x + 1.6 * s)} ${f(y - 9 * s)} ${f(x + 3 * s)} ${f(y - 6.9 * s)}Q${f(x - 5 * s)} ${f(y - 5.6 * s)} ${f(x - 12.6 * s)} ${f(y - 6.7 * s)}Z" fill="var(--snow)"/>
         ${glow(x + 7 * s, y - 10 * s, 20 * s)}<rect class="lantern" x="${f(x + 5 * s)}" y="${f(y - 12.5 * s)}" width="${f(4 * s)}" height="${f(5.5 * s)}" rx="${f(0.8 * s)}" fill="url(#hearthCore)"/></g>`;
 }
 
