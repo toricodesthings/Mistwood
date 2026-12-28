@@ -132,6 +132,7 @@ const spend = (rand: () => number, n: number) => {
 };
 const PINE_TIERS = 4;
 const SEAM = 200;
+const OZONE = "#3f6fa6";
 // The light shaft as the canopy cuts it: each strand's offset, half-width and strength.
 const STRANDS: [number, number, number][] = [
     [-178, 12, 0.6],
@@ -456,9 +457,10 @@ export function paint(c: Composition): string {
     const air = (at: number, from: string, to: string, k: number) =>
         `<stop offset="${at}" style="stop-color:color-mix(in oklab, var(--sky-${from}), var(--sky-${to}) ${k}%)"/>`;
     const heavens = [
-        air(0, "top", "mid", 0),
-        air(0.1, "top", "mid", 8),
-        air(0.2, "top", "mid", 34),
+        // Ozone takes a little orange out of the light overhead, which leaves the zenith a shade bluer.
+        `<stop offset="0" style="stop-color:color-mix(in oklab, var(--sky-top), ${OZONE} 13%)"/>`,
+        `<stop offset=".09" style="stop-color:color-mix(in oklab, var(--sky-top), ${OZONE} 7%)"/>`,
+        air(0.19, "top", "mid", 30),
         air(0.29, "top", "mid", 72),
         air(0.35, "mid", "low", 6),
         air(0.41, "mid", "low", 30),
