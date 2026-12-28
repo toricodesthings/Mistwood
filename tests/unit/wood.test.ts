@@ -39,6 +39,13 @@ describe("paint", () => {
         expect(html.split('filter="url(').length - 1).toBeLessThanOrEqual(18);
     });
 
+    it("never leaves a shape's opacity to a paint it inherits", () => {
+        const html = paint(COMPOSITION);
+        const groups = [...html.matchAll(/<g [^>]*(?:stroke=|fill="none")[^>]*>([^]*?)<\/g>/g)].map((m) => m[1]);
+        const shapes = groups.flatMap((g) => g.match(/<(?:path|circle|ellipse|rect|polygon)\b[^>]*>/g) ?? []);
+        expect(shapes.filter((s) => / opacity=/.test(s))).toEqual([]);
+    });
+
     it("never stands two copies of the same pine side by side", () => {
         const bands = [...paint(COMPOSITION).matchAll(/(?:<use href="#(?:far|back|mid)\d+"[^>]*>){2,}/g)].map(
             ([band]) =>
