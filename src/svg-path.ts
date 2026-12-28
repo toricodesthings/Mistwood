@@ -89,3 +89,35 @@ export const flatOpacity = (html: string): string =>
         const paint = !/\sstroke=/.test(tag) ? "fill" : /\sfill="none"/.test(tag) ? "stroke" : "";
         return paint ? tag.replace(/\sopacity=/, ` ${paint}-opacity=`) : tag;
     });
+
+// One device pixel, in the wood's units, on a 1440x900 screen at 1x: nothing smaller can be drawn without flickering as
+// the panes move.
+const PIXEL = 1.05;
+const fade = (tag: string, paint: string, by: number): string => {
+    const at = new RegExp(`\\s(${paint}-opacity|opacity)="([\\d.]+)"`);
+    const faded = (v: number) => format(Math.round(v * by * 1000), 3);
+    return at.test(tag)
+        ? tag.replace(at, (_, name, v) => ` ${name}="${faded(Number(v))}"`)
+        : tag.replace(/\/?>$/, (end) => ` ${paint}-opacity="${faded(1)}"${end}`);
+};
+
+const widen = (html: string): string =>
+    html
+        .replace(/<path\b[^>]*\sstroke-width="([\d.]+)"[^>]*>/g, (tag, w) =>
+            Number(w) < PIXEL
+                ? fade(tag.replace(/(\sstroke-width=")[\d.]+/, `$1${PIXEL}`), "stroke", Number(w) / PIXEL)
+                : tag,
+        )
+        .replace(/<circle\b[^>]*\sr="([\d.]+)"[^>]*>/g, (tag, r) =>
+            Number(r) < PIXEL / 2
+                ? fade(tag.replace(/(\sr=")[\d.]+/, `$1${PIXEL / 2}`), "fill", ((2 * Number(r)) / PIXEL) ** 2)
+                : tag,
+        );
+
+// Draws every line and dot thinner than a pixel one pixel wide, and fainter by as much, so it gives the same light.
+// Symbols are left alone: `use` draws them larger than they are written.
+export const wholePixels = (html: string): string =>
+    html
+        .split(/(<symbol\b.*?<\/symbol>)/s)
+        .map((part, i) => (i % 2 ? part : widen(part)))
+        .join("");

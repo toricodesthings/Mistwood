@@ -1,10 +1,10 @@
 import { cloudflare } from "@cloudflare/vite-plugin";
 import preact from "@preact/preset-vite";
 import { defineConfig } from "vite";
-import { compactPaths, flatOpacity } from "./src/svg-path.ts";
+import { compactPaths, flatOpacity, wholePixels } from "./src/svg-path.ts";
 import { COMPOSITION, paint } from "./src/wood.ts";
 
-const woodHtml = flatOpacity(compactPaths(paint(COMPOSITION)));
+const woodHtml = wholePixels(flatOpacity(compactPaths(paint(COMPOSITION))));
 
 export default defineConfig({
     // Keep preact-iso unbundled in dev so it shares Preact's hook instance.
