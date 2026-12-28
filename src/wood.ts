@@ -585,14 +585,10 @@ export function paint(c: Composition): string {
               })
               .join("")
         : "";
-    // Low mist that holds the light it lies in: moonlight under the moon, hearth light by the cottage.
-    const mist = o
-        ? `<ellipse cx="${moon.x}" cy="${HORIZON + 40}" rx="420" ry="52" fill="url(#wrap)"/>${home ? `<ellipse cx="${home.x + 60}" cy="${HORIZON + 58}" rx="400" ry="44" fill="url(#hearthSoft)"/>` : ""}`
-        : "";
     const midL = pane(
         "midwood",
         0.2,
-        `<g fill="url(#pineFar)" opacity=".9">${backPines}</g><rect x="${-WEST}" y="${HORIZON - 40}" width="${W + WEST}" height="180" fill="url(#haze)"/>${wrapMid}${ground}<g fill="url(#pineMid)">${midPines}</g><g fill="var(--mid)">${brush}</g>${hearthWrap}${grown?.mid ?? ""}${home ? cottage(home, o, lit, rt) : ""}<rect x="${-WEST}" y="${HORIZON - 60}" width="${W + WEST}" height="200" fill="url(#haze)"/>${mist}`,
+        `<g fill="url(#pineFar)" opacity=".9">${backPines}</g><rect x="${-WEST}" y="${HORIZON - 40}" width="${W + WEST}" height="180" fill="url(#haze)"/>${wrapMid}${ground}<g fill="url(#pineMid)">${midPines}</g><g fill="var(--mid)">${brush}</g>${hearthWrap}${grown?.mid ?? ""}${home ? cottage(home, o, lit, rt) : ""}<rect x="${-WEST}" y="${HORIZON - 60}" width="${W + WEST}" height="200" fill="url(#haze)"/>`,
         "",
         puffs,
     );
@@ -685,7 +681,7 @@ export function paint(c: Composition): string {
         const box = `filterUnits="userSpaceOnUse" x="${x - rx}" y="${y - ry * 1.1}" width="${rx * 2}" height="${ry * 2.2}"`;
         // The ice thins to nothing at its edge, so the water fades out beneath it.
         pondDefs = `<clipPath id="pondClip"><path d="${blob}"/></clipPath>
-            <linearGradient id="deep" x2="0" y2="1"><stop offset=".3" stop-color="var(--near)" stop-opacity="0"/><stop offset="1" style="stop-color:color-mix(in oklab, var(--sky-top), var(--near) 45%)" stop-opacity=".72"/></linearGradient>
+            <linearGradient id="deep" x2="0" y2="1"><stop offset=".3" stop-color="var(--near)" stop-opacity="0"/><stop offset="1" style="stop-color:color-mix(in oklab, var(--sky-top), var(--near) 72%)" stop-opacity=".74"/></linearGradient>
             <linearGradient id="iceEdge" gradientUnits="userSpaceOnUse" x1="${f(ix - side * rx * 0.12)}" x2="${f(ix + side * rx * 0.5)}" y1="${y}" y2="${y}">${[
                 [0, 0],
                 [0.35, 0.22],
@@ -697,7 +693,7 @@ export function paint(c: Composition): string {
                         `<stop offset="${at}" style="stop-color:color-mix(in oklab, var(--snow), var(--sky-low) 72%)" stop-opacity="${a}"/>`,
                 )
                 .join("")}</linearGradient>
-            <filter id="ripple" ${box}><feTurbulence type="fractalNoise" baseFrequency=".015 .14" numOctaves="2" seed="3" result="w"/><feDisplacementMap in="SourceGraphic" in2="w" scale="7" xChannelSelector="R" yChannelSelector="G" result="d"/><feGaussianBlur stdDeviation=".8 .5" result="crisp"/><feGaussianBlur in="d" stdDeviation="5 1.6" result="soft"/><feFlood x="${x - rx}" y="${y + ry * 0.2}" width="${rx * 2}" height="${ry * 2}"/><feGaussianBlur stdDeviation="0 ${ry * 0.3}" result="near"/><feComposite in="crisp" in2="near" operator="out" result="far"/><feComposite in="soft" in2="near" operator="in"/><feComposite in2="far" operator="arithmetic" k2="1" k3="1"/></filter>`;
+            <filter id="ripple" ${box}><feTurbulence type="fractalNoise" baseFrequency=".015 .14" numOctaves="2" seed="3" result="w"/><feDisplacementMap in="SourceGraphic" in2="w" scale="7" xChannelSelector="R" yChannelSelector="G" result="d"/><feGaussianBlur stdDeviation="1.7 .9" result="crisp"/><feGaussianBlur in="d" stdDeviation="5 1.6" result="soft"/><feFlood x="${x - rx}" y="${y + ry * 0.2}" width="${rx * 2}" height="${ry * 2}"/><feGaussianBlur stdDeviation="0 ${ry * 0.3}" result="near"/><feComposite in="crisp" in2="near" operator="out" result="far"/><feComposite in="soft" in2="near" operator="in"/><feComposite in2="far" operator="arithmetic" k2="1" k3="1"/></filter>`;
         // Far pines once stood here; their draws are spent so everything after stays where it was.
         scan(
             x - rx,
@@ -762,8 +758,7 @@ export function paint(c: Composition): string {
             if (Math.abs(fx0 - x) < halfW(fy) * 0.9 && (fx0 - ix) * side < -10)
                 flecks += `<ellipse cx="${f(fx0)}" cy="${f(fy)}" rx="${f(1.5 + rand() * 2.5)}" ry=".9"/>`;
         }
-        pond = `<path d="${blob}" transform="translate(${x} ${y}) scale(1.12 1.4) translate(${-x} ${-y})" fill="url(#drift)" filter="url(#blur6)"/>
-            ${o ? `<path d="${blob}" transform="translate(${x} ${y}) scale(1.05 1.22) translate(${-x} ${-y})" fill="var(--shadow-scene)" opacity=".5" filter="url(#blur6)"/>` : ""}
+        pond = `${o ? `<path d="${blob}" transform="translate(${x} ${y}) scale(1.05 1.22) translate(${-x} ${-y})" fill="var(--shadow-scene)" opacity=".5" filter="url(#blur6)"/>` : ""}
             <path d="${blob}" fill="url(#${o ? "waterF" : "water"})"/>
             <g clip-path="url(#pondClip)">
                 <g opacity=".8" ${o ? 'filter="url(#ripple)"' : ""}>${bed}${refl}</g>
@@ -775,7 +770,6 @@ export function paint(c: Composition): string {
                 <g fill="var(--snow)" opacity=".45">${flecks}</g>
                 <g class="ice">
                 <path d="${ice}" fill="url(#iceEdge)"/>
-                <ellipse cx="${x}" cy="${f(y + ry * 1.05)}" rx="${f(rx * 1.1)}" ry="${f(ry * 0.32)}" fill="url(#ice)" opacity=".55" filter="url(#blur2)"/>
                 <path d="${floes}" fill="url(#ice)" opacity=".6"/>
                 </g>
                 <path d="${cracks}" fill="none" stroke="var(--moonlight)" stroke-width=".7" opacity=".22"/>
