@@ -38,12 +38,12 @@ export function bark(r: Rand, spine: Spine, lit: number): string {
             const [mid, end] = [y - len * (0.35 + r() * 0.3), y - len];
             grooves += stroke(at(y), at(mid), at(end), step(1.6 + r() * 2.6, 1));
             if (u < 0.7 && r() < 0.4)
-                plates += stroke(at(y - 10, 0.16), at(mid, 0.16), at(end + 10, 0.16), step(8 + r() * 6, 1));
+                plates += `M${pt(at(y - 24, 0.18))}Q${pt(at(mid, 0.18))} ${pt(at(end + 24, 0.18))}`;
             y = end - 26 - r() * 95;
         }
     }
     return (
-        `<path d="${plates}" fill="var(--bark-rim)" fill-opacity=".07"/><path d="${grooves}" fill="var(--bark-rim)" fill-opacity=".13" transform="translate(${-lit * 1.6} 0)"/>` +
+        `<path d="${plates}" fill="none" stroke="var(--bark-rim)" stroke-width="11" stroke-linecap="round" stroke-opacity=".06"/><path d="${grooves}" fill="var(--bark-rim)" fill-opacity=".13" transform="translate(${-lit * 1.6} 0)"/>` +
         `<path d="${grooves}" fill="var(--shadow-scene)" fill-opacity=".46"/>`
     );
 }
