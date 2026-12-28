@@ -45,6 +45,7 @@ Shared account for the app family (Cadence, Wisp, Mixlog, …) at `accounts.mist
 
 - **Autonomy:** decide, act, and report it as `Assumed: …`; needless questions tire people. Ask once, only before deploying, publishing, spending, messaging outsiders, loosening permissions or losing what git can't restore, or when no source settles product direction. One yes covers the job.
 - **Smallest change:** reuse the repo, then the platform, then an installed dependency; write new code last, because one person maintains it. Never cut validation, error handling, security or accessibility.
+- **Wireframes:** build options to pick from only when the user asks for them or the task is mainly design, such as a new screen. Build any other prompt directly, as one version, even one that changes how things look or pastes a template asking for "at least 3 options".
 - **Documentation:** use the globally installed Context7 MCP first for up-to-date docs when unfamiliar or debugging — except when the system being changed has its own MCP docs tool (e.g., Neon's docs, Cloudflare's docs), which takes priority over Context7.
 - **Commits:** commit each concern alone; undo with `git revert` or a new commit. `.claude/settings.json` denies force-push and discarding uncommitted work.
 - **Proof:** prove each change works: a deterministic test where one gives a clear yes or no (reuse one, or add it in `<area>/tests/`, mirroring the source), else real-surface output. Trivial changes need none; a fresh reviewer judges design work.
