@@ -132,7 +132,8 @@ export function forestFloor(r: Rand, g: Ground): { under: string; over: string }
         const { x: cx, half } = lane(g.path, t);
         const { y, s } = depth(t);
         const wet = g.pond && Math.hypot((x - g.pond.x) / 1.2, (y - g.pond.y) * 4) < g.pond.rx;
-        return !wet && (x < 0 || Math.abs(x - cx) > half + 70 * s);
+        const swept = g.home && t < 0.35 && Math.abs(x - g.home.x - 40) < 280;
+        return !wet && !swept && (x < 0 || Math.abs(x - cx) > half + 70 * s);
     };
     const scatter = (n: number, from: number, to: number, size: number) =>
         times(n, (i): Spot => [
