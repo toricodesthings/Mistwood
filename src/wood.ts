@@ -1,5 +1,17 @@
 // The wood: eight depth layers painted in inline SVG, so the site ships it with no image request.
-import { COUNT, dealer, stamp, symbols, use, variants, type Kind } from "./shapes";
+import {
+    BOUGH_LIFT,
+    COUNT,
+    dealer,
+    foliage,
+    grow,
+    stamp,
+    symbols,
+    use,
+    variants,
+    type Kind,
+    type Point,
+} from "./shapes";
 
 const W = 1600;
 const H = 1000;
@@ -109,6 +121,7 @@ const spend = (rand: () => number, n: number) => {
 };
 const PINE_TIERS = 4;
 const SEAM = 200;
+const BOUGH_DRAWS = 203;
 
 // One outline for the frame and the west, so they never overlap; the frame's points draw first and keep their seed.
 function ridge(rand: () => number, rw: () => number, y: number, amp: number, step: number): string {
@@ -128,80 +141,13 @@ function ridge(rand: () => number, rw: () => number, y: number, amp: number, ste
     return `M${-WEST} ${H}${west}${d} L${W} ${H}Z`;
 }
 
-function foliage(cx: number, cy: number, r: number, rand: () => number, lit: number, o: boolean): string {
-    if (o) return boughs(cx, cy, r, rand, lit);
-    let back = "";
-    let body = "";
-    for (let i = 0; i < 14; i++) {
-        const a = rand() * Math.PI * 2;
-        const d = rand() * r * 0.75;
-        const ex = cx + Math.cos(a) * d;
-        const ey = cy + Math.sin(a) * d * 0.55;
-        const rx = r * (0.2 + rand() * 0.2);
-        const ry = rx * (0.72 + rand() * 0.16);
-        back += `<ellipse cx="${f(ex + lit * rx * 0.22)}" cy="${f(ey - ry * 0.26)}" rx="${f(rx)}" ry="${f(ry)}"/>`;
-        body += `<ellipse cx="${f(ex - lit * rx * 0.06)}" cy="${f(ey + ry * 0.06)}" rx="${f(rx)}" ry="${f(ry)}"/>`;
-    }
-    return `<g fill="var(--leaf-lit)" opacity=".42">${back}</g><g fill="var(--leaf)">${body}</g>`;
-}
-
-// Asymmetric big–medium–small bough massing with natural sky-hole breathing room and crisp moonlit rims.
-function boughs(cx: number, cy: number, r: number, rand: () => number, lit: number): string {
-    let rim = "";
-    let body = "";
-    let core = "";
-    let frost = "";
-    // Big primary masses, medium extensions, and small outer sprigs keep silhouettes organic instead of solid blobs.
-    const tiers: [count: number, dist: [number, number], rad: [number, number], lobes: number][] = [
-        [2, [0.06, 0.28], [0.34, 0.46], 4],
-        [4, [0.36, 0.68], [0.2, 0.3], 4],
-        [5, [0.58, 0.92], [0.1, 0.17], 2],
-    ];
-    const addCluster = (ccx: number, ccy: number, cr: number, lobes: number) => {
-        for (let j = 0; j < lobes; j++) {
-            const b = rand() * Math.PI * 2;
-            const ex = ccx + Math.cos(b) * cr * 0.58 * rand();
-            const ey = ccy + Math.sin(b) * cr * 0.38 * rand();
-            const rx = cr * (0.44 + rand() * 0.32);
-            const ry = rx * (0.6 + rand() * 0.22);
-            if ((ex - cx) * lit > -r * 0.12 && ey < cy + r * 0.18)
-                rim += `<ellipse cx="${f(ex + lit * rx * 0.16)}" cy="${f(ey - ry * 0.18)}" rx="${f(rx)}" ry="${f(ry)}"/>`;
-            body += `<ellipse cx="${f(ex)}" cy="${f(ey)}" rx="${f(rx)}" ry="${f(ry)}"/>`;
-            if (ey < ccy + cr * 0.05 && (ex - ccx) * lit > -cr * 0.18)
-                frost += `<path d="M${f(ex - rx * 0.55)} ${f(ey - ry * 0.62)}Q${f(ex + lit * rx * 0.18)} ${f(ey - ry * 1.02)} ${f(ex + rx * 0.58)} ${f(ey - ry * 0.58)}Q${f(ex + lit * rx * 0.12)} ${f(ey - ry * 0.78)} ${f(ex - rx * 0.55)} ${f(ey - ry * 0.62)}Z"/>`;
-            core += `<ellipse cx="${f(ex - lit * rx * 0.16)}" cy="${f(ey + ry * 0.22)}" rx="${f(rx * 0.68)}" ry="${f(ry * 0.56)}"/>`;
-        }
-    };
-    for (const [count, [d0, d1], [r0, r1], lobes] of tiers) {
-        for (let c = 0; c < count; c++) {
-            const a = ((c + rand() * 0.65) / count) * Math.PI * 2;
-            const d = r * (d0 + rand() * (d1 - d0));
-            addCluster(cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.56, r * (r0 + rand() * (r1 - r0)), lobes);
-        }
-    }
-    return `<g fill="var(--leaf-lit)" opacity=".46">${rim}</g><g fill="var(--leaf)">${body}</g><g style="fill:color-mix(in oklab, var(--leaf), var(--near) 55%)" opacity=".72">${core}</g><g class="frost" fill="var(--snow)" opacity=".48">${frost}</g>`;
-}
-
 // Prime-ratio durations prevent sibling boughs from locking into a metronomic phase.
 const SWAY_PRIMES = [11.3, 13.7, 17.3, 19.1, 23.3, 15.7, 21.1, 12.7];
-const leafSway = (
-    ox: number,
-    oy: number,
-    cx: number,
-    cy: number,
-    r: number,
-    rand: () => number,
-    lit: number,
-    o: boolean,
-    idx = 0,
-) =>
-    sway(
-        ox,
-        oy,
-        "leaf",
-        `--sway:${SWAY_PRIMES[idx % SWAY_PRIMES.length]}s;--delay:-${f(rand() * 11)}s`,
-        foliage(cx, cy, r, rand, lit, o),
-    );
+function leafSway([ox, oy]: Point, idx: number, rand: () => number, leaves: string): string {
+    const delay = f(rand() * 11);
+    spend(rand, BOUGH_DRAWS);
+    return sway(ox, oy, "leaf", `--sway:${SWAY_PRIMES[idx % SWAY_PRIMES.length]}s;--delay:-${delay}s`, leaves);
+}
 
 function trunk(
     { x, w, lean = 0, side = "l", branches = [] }: Trunk,
@@ -209,6 +155,7 @@ function trunk(
     i: number,
     lit: number,
     o: boolean,
+    rs: () => number,
 ): { body: string; leaves: string } {
     const pts = 22;
     const L: string[] = [];
@@ -236,12 +183,17 @@ function trunk(
         const ex = bx + dir * b.len;
         const ey = by - b.len * (b.rise ?? 0.35);
         const bw = b.w ?? w * 0.12;
-        const mx0 = (bx + ex) / 2;
-        const my0 = (by + ey) / 2 + b.len * 0.08;
-        out += `<path d="M${f(bx)} ${f(by - bw)} Q${f(mx0)} ${f(my0 - bw * 0.8)} ${f(ex)} ${f(ey)} Q${f(mx0)} ${f(my0 + bw * 0.5)} ${f(bx)} ${f(by + bw)}Z" fill="var(--bark)"/>`;
-        if (o)
-            out += `<path d="M${f(mx0)} ${f(my0 - bw * 0.3)}q${f(dir * b.len * 0.12)} ${f(-b.len * 0.18)} ${f(dir * b.len * 0.3)} ${f(-b.len * 0.32)}m${f(-dir * b.len * 0.14)} ${f(b.len * 0.12)}l${f(-dir * b.len * 0.04)} ${f(-b.len * 0.16)}" stroke="var(--bark)" stroke-width="${f(Math.max(2, bw * 0.3))}" stroke-linecap="round" fill="none"/>`;
-        leaves += leafSway(ex, ey + 40, ex, ey, b.len * 0.55, rand, lit, o, i * 2 + bi);
+        const bough = {
+            from: [bx, by] as Point,
+            angle: Math.atan2(ey - by, ex - bx),
+            len: Math.hypot(ex - bx, ey - by),
+            w: bw,
+        };
+        const { d, tips } = grow({ ...bough, angle: bough.angle + dir * BOUGH_LIFT * 0.5 }, rs);
+        out += `<path d="${d}" fill="var(--bark)"/>`;
+        const id = `leaf${side}${bi}`;
+        const crown = foliage({ id, at: [ex, ey], r: b.len * 0.55, tips }, rs, lit);
+        leaves += leafSway([ex, ey + 40], i * 2 + bi, rand, crown);
     }
     out = `<ellipse cx="${f(x - lit * 56)}" cy="${H - 6}" rx="${f(w * 2.1)}" ry="24" fill="url(#shadowSoft)"/>${out}`;
     if (o) out += `<ellipse cx="${f(x)}" cy="${H - 3}" rx="${f(w * 1.15)}" ry="16" fill="url(#contactAO)"/>`;
@@ -797,7 +749,7 @@ export function paint(c: Composition): string {
     const nearL =
         (c.trunks ?? [])
             .map((t, i) => {
-                const { body, leaves } = trunk(t, rand, i, lit, o);
+                const { body, leaves } = trunk(t, rand, i, lit, o, rs);
                 return pane(`near trunk-${t.side ?? "l"}`, 0.6, body, "", leaves);
             })
             .join("") +
@@ -806,7 +758,12 @@ export function paint(c: Composition): string {
             0.6,
             "",
             "",
-            (c.canopy ?? []).map(([cx, cy, r], ci) => leafSway(cx, cy - r, cx, cy, r, rand, lit, o, 4 + ci)).join(""),
+            (c.canopy ?? [])
+                .map(([cx, cy, r], ci) => {
+                    const crown = foliage({ id: `leafc${ci}`, at: [cx, cy], r }, rs, lit);
+                    return leafSway([cx, cy - r], 4 + ci, rand, crown);
+                })
+                .join(""),
         );
 
     const n = c.motes ?? 12;

@@ -4,10 +4,29 @@ type Rand = () => number;
 export type Point = [x: number, y: number];
 
 const PINE = { slim: 0.86, hem: 6, droop: 0.06, lift: 0.24 };
+const BOUGH = { spread: 0.72, levels: 3 };
+export const BOUGH_LIFT = 0.42;
+const LEAF = { size: 0.82, flat: 0.62, tooth: 8.5, point: 0.7, holes: 5 };
 const f = (n: number): number => Math.round(n * 10) / 10;
 const at = ([x, y]: Point): string => `${f(x)} ${f(y)}`;
 const range = <T>(n: number, fn: (i: number) => T): T[] => Array.from({ length: n }, (_, i) => fn(i));
 
+// Smooth value noise in -1..1 with one bump per unit of t; `period` makes it close on itself.
+export function noise(r: Rand, period = 64): (t: number) => number {
+    const v = range(period, () => r() * 2 - 1);
+    return (t) => {
+        const i = Math.floor(t);
+        const u = t - i;
+        const at0 = (k: number) => v[((k % period) + period) % period];
+        return at0(i) + (at0(i + 1) - at0(i)) * u * u * (3 - 2 * u);
+    };
+}
+
+const mid = (a: Point, b: Point): Point => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+
+// A soft curve through the middle of each side, so noisy points never read as corners.
+export const closed = (p: Point[]): string =>
+    `M${at(mid(p[p.length - 1], p[0]))}${p.map((q, k) => `Q${at(q)} ${at(mid(q, p[(k + 1) % p.length]))}`).join("")}Z`;
 const short = (n: number) => String(Math.round(n * 1000) / 1000).replace(/^(-?)0\./, "$1.");
 export const use = (id: string, x: number, y: number, sx: number, sy: number, attrs = ""): string =>
     `<use href="#${id}" transform="matrix(${short(sx)} 0 0 ${short(sy)} ${f(x)} ${f(y)})"${attrs}/>`;
@@ -124,4 +143,131 @@ export function stamp(body: string, x: number, y: number, sx: number, sy: number
     return body
         .replace(/ d="[^"]*"/g, (d) => d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, a, b) => at([x + a * sx, y + b * sy])))
         .replace(/ (cx|cy|rx|ry)="([^"]*)"/g, (_, name: string, n) => ` ${name}="${f(by[name](Number(n)))}"`);
+}
+
+export interface Limb {
+    from: Point;
+    angle: number;
+    len: number;
+    w: number;
+}
+
+// Grows a bough: every limb bends gently upward, tapers to a round tip, and bears shorter, thinner limbs on alternate sides.
+export function grow(limb: Limb, r: Rand, level = 1): { d: string; tips: Point[] } {
+    const { from, angle, len, w } = limb;
+    const dir = Math.cos(angle) < 0 ? -1 : 1;
+    const bent = angle - dir * BOUGH_LIFT;
+    const elbow: Point = [from[0] + Math.cos(angle) * len * 0.5, from[1] + Math.sin(angle) * len * 0.5];
+    const tip: Point = [elbow[0] + Math.cos(bent) * len * 0.5, elbow[1] + Math.sin(bent) * len * 0.5];
+    const off = (p: Point, a: number, k: number): Point => [p[0] - Math.sin(a) * k, p[1] + Math.cos(a) * k];
+    const end = Math.max(0.9, w * 0.32);
+    let d = `M${at(off(from, angle, -w))}Q${at(off(elbow, angle, -w * 0.62))} ${at(off(tip, bent, -end))}Q${at([tip[0] + Math.cos(bent) * end * 2.4, tip[1] + Math.sin(bent) * end * 2.4])} ${at(off(tip, bent, end))}Q${at(off(elbow, angle, w * 0.62))} ${at(off(from, angle, w))}Z`;
+    const tips = [tip];
+    if (level >= BOUGH.levels) return { d, tips };
+    for (const [i, t] of [0.42, 0.62, 0.82].entries()) {
+        const u = 1 - t;
+        const on = (j: 0 | 1) => u * u * from[j] + 2 * u * t * elbow[j] + t * t * tip[j];
+        const side = i % 2 ? 1 : -1;
+        const child = grow(
+            {
+                from: [on(0), on(1)],
+                angle: angle + dir * (side > 0 ? BOUGH.spread * 0.45 : -BOUGH.spread) * (0.8 + r() * 0.4),
+                len: len * (0.56 - i * 0.08) * (0.85 + r() * 0.3),
+                w: w * (1 - t * 0.6) * 0.55,
+            },
+            r,
+            level + 1,
+        );
+        d += child.d;
+        tips.push(...child.tips);
+    }
+    return { d, tips };
+}
+
+type Clump = [x: number, y: number, rx: number, ry: number];
+const inside = ([x, y, rx, ry]: Clump, [px, py]: Point, k = 1) =>
+    ((px - x) / (rx * k)) ** 2 + ((py - y) / (ry * k)) ** 2 < 1;
+
+// One clump's edge as overlapping leaves: each is a scallop swept to one side, its tip drawn out by `point`.
+function leafy([x, y, rx, ry]: Clump, r: Rand, tooth = LEAF.tooth): string {
+    const n = Math.max(6, Math.round((Math.PI * (rx + ry)) / tooth));
+    const wave = noise(r, 5);
+    const on = (a: number, k: number): Point => [x + Math.cos(a) * rx * k, y + Math.sin(a) * ry * k];
+    const body = (a: number) => 0.92 + wave((a / (Math.PI * 2)) * 5) * 0.12;
+    const step = (Math.PI * 2) / n;
+    let d = `M${at(on(0, body(0)))}`;
+    for (let i = 0; i < n; i++) {
+        const a = i * step;
+        const out = body(a) + (tooth / (rx + ry)) * (0.7 + r() * 0.8) * (1 + LEAF.point);
+        d += `Q${at(on(a + step * (0.5 + LEAF.point * (r() - 0.2)), out))} ${at(on(a + step, body(a + step)))}`;
+    }
+    return `${d}Z`;
+}
+
+// Sky gaps are cut by winding: a hole wound the other way, once for each clump over it, brings the fill back to zero.
+function gap([x, y]: Point, size: number, times: number, r: Rand): string {
+    const pts = range(6, (i): Point => {
+        const a = -(i / 6) * Math.PI * 2;
+        const k = size * (0.6 + r() * 0.7);
+        return [x + Math.cos(a) * k, y + Math.sin(a) * k * 0.72];
+    });
+    return closed(pts).repeat(times);
+}
+
+export interface Foliage {
+    id: string;
+    at: Point;
+    r: number;
+    tips?: Point[];
+}
+
+// Leaves gather at the twigs' tips, or fan out in shelves where a canopy bough has none to show.
+function gather({ at: [cx, cy], r: R, tips }: Foliage, r: Rand): Clump[] {
+    const seats: Point[] =
+        tips ??
+        range(11, (i) => {
+            const a = i * 2.4 + r() * 0.5;
+            const d = R * Math.sqrt((i + 0.4) / 11) * 0.86;
+            return [cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.62];
+        });
+    return seats.map(([x, y], i) => {
+        const near = 1 - 0.45 * Math.min(1, Math.hypot(x - cx, y - cy) / R);
+        const rx = R * 0.36 * LEAF.size * near * (i % 3 ? 0.78 : 1.1) * (0.85 + r() * 0.3);
+        return [x, y - rx * 0.12, rx, rx * LEAF.flat * (0.9 + r() * 0.2)];
+    });
+}
+
+export function foliage(leaves: Foliage, r: Rand, lit: number): string {
+    const clumps = gather(leaves, r);
+    const { id, r: R } = leaves;
+    let body = clumps.map((c) => leafy(c, r)).join("");
+    const holes: Point[] = [];
+    for (let i = 0; i < 60 && holes.length < LEAF.holes; i++) {
+        const [x, y, rx, ry] = clumps[Math.floor(r() * clumps.length)];
+        const a = r() * Math.PI * 2;
+        const p: Point = [x + Math.cos(a) * rx * 0.62, y + Math.sin(a) * ry * 0.62];
+        const over = clumps.filter((c) => inside(c, p, 1.05)).length;
+        const whole = clumps.filter((c) => inside(c, p, 0.8)).length;
+        if (over !== whole || over > 2 || holes.some((h) => Math.hypot(h[0] - p[0], h[1] - p[1]) < R * 0.3)) continue;
+        holes.push(p);
+        body += gap(p, R * 0.075, over, r);
+    }
+    const open = (c: Clump) => !holes.some((h) => inside(c, h, 1.3));
+    const core = clumps
+        .map(([x, y, rx, ry]): Clump => [x - lit * rx * 0.2, y + ry * 0.3, rx * 0.62, ry * 0.5])
+        .filter(open)
+        .map((c) => leafy(c, r, LEAF.tooth * 1.5))
+        .join("");
+    // Snow settles only on tops open to the sky, thickest toward the moon.
+    const frost = clumps
+        .filter((c) => !clumps.some((q) => q !== c && inside(q, [c[0] + lit * c[2] * 0.15, c[1] - c[3] * 0.9])))
+        .map(([x, y, rx, ry]) => {
+            const p = (u: number, k: number): Point => [x + lit * u * rx, y - ry * k];
+            return `M${at(p(-0.5, 0.78))}Q${at(p(0.1, 1.24))} ${at(p(0.74, 0.62))}Q${at(p(0.5, 0.7))} ${at(p(0.36, 0.76))}Q${at(p(0.22, 0.72))} ${at(p(0.08, 0.88))}Q${at(p(-0.2, 0.8))} ${at(p(-0.5, 0.78))}Z`;
+        })
+        .join("");
+    return (
+        `<use href="#${id}" transform="translate(${f(lit * R * 0.035)} ${f(-R * 0.03)})" fill="var(--leaf-lit)" opacity=".46"/><path id="${id}" d="${body}" fill="var(--leaf)"/>` +
+        `<path d="${core}" style="fill:color-mix(in oklab, var(--leaf), var(--near) 55%)" opacity=".72"/><path class="frost" d="${frost}" fill="var(--snow)" opacity=".48"/>`
+    );
 }
