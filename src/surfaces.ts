@@ -171,9 +171,10 @@ export function forestFloor(r: Rand, g: Ground): { under: string; over: string }
     // Earth spills past both edges of the path, and moss creeps back in over it.
     const edge = (n: number, reach: number, size: number) =>
         times(n, (i): Spot => {
-            const t = 0.06 + ((i + r() * 0.8) / n) * 0.92;
+            const t = 0.06 + Math.min(1, (i + r() * 1.8) / n) * 0.92;
             const { x, half } = lane(g.path, t);
-            return [x + (i % 2 ? 1 : -1) * half * (reach + r() * 0.2), t, size * (0.8 + r() * 0.5)];
+            const side = r() < 0.5 ? 1 : -1;
+            return [x + side * half * (reach - 0.1 + r() * 0.35), t, size * (0.6 + r() * 1.1)];
         });
     const yard = g.home ? times(4, (i): Spot => [g.home!.x - 70 + i * 62, 0.05 + r() * 0.05, 1.4]) : [];
     return {
