@@ -907,7 +907,7 @@ export function paint(c: Composition): string {
     let cast = "";
     let dapple = "";
     if (o) {
-        seam = `<g fill="var(--fog)" opacity=".14" filter="url(#soft)">${Array.from({ length: 6 }, () => `<ellipse cx="${f(ro() * W)}" cy="${f(HORIZON + 66 + ro() * 30)}" rx="${f(180 + ro() * 220)}" ry="${f(10 + ro() * 8)}"/>`).join("")}</g>`;
+        seam = `<g fill="url(#smokeGrad)" fill-opacity=".34">${Array.from({ length: 6 }, () => `<ellipse cx="${f(ro() * W)}" cy="${f(HORIZON + 66 + ro() * 30)}" rx="${f(210 + ro() * 220)}" ry="${f(34 + ro() * 8)}"/>`).join("")}</g>`;
         // A tree's shadow leaves its foot crisp, leans away from the moon, then spreads: three widths of one shape, laid
         // together at the foot and parting with distance.
         const shadow = (sx: number, sy: number, half: number, len: number, spread: number): string => {
