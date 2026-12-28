@@ -22,6 +22,7 @@ import {
     type Path,
     type Point,
 } from "./shapes";
+import { lampLit, pools, warmed, type Light, type Piece } from "./lamplight";
 import { backed, bark, clods, glints, grain, forestFloor, groundDefs, relief, type Spine, weathered } from "./surfaces";
 import { ELDERS, undergrowth } from "./undergrowth";
 
@@ -173,7 +174,7 @@ function trunk(
     lit: number,
     o: boolean,
     rs: () => number,
-    { hung = [], wear: rb }: { hung?: string[]; wear: () => number },
+    { hung = [], lights = [], wear: rb }: { hung?: string[]; lights?: Light[]; wear: () => number },
 ): { body: string; leaves: string } {
     const pts = 22;
     const fine = 3;
@@ -201,6 +202,7 @@ function trunk(
     let out = `<polygon fill="url(#${grad})" points="${L.join(" ")} ${R.join(" ")}"/>`;
     spend(rand, 6);
     let leaves = "";
+    const warm: string[] = [];
     for (const [bi, b] of branches.entries()) {
         const by = H * b.y;
         const bx = x + lean * (1 - b.y) ** 2 * 160;
@@ -216,13 +218,29 @@ function trunk(
         };
         const limb = { ...bough, angle: bough.angle + dir * BOUGH_LIFT * 0.5 };
         const { d, tips } = grow(limb, rs);
-        out += `<path d="${d}" fill="var(--bark)"/><path class="frost" d="${settled(limb)}" fill="url(#snowFace)" fill-opacity=".8"/>`;
+        out += `<path d="${d}" fill="var(--bark)"/><path class="frost" d="${settled(limb, (w * 0.46) / b.len + 0.06)}" fill="url(#snowFace)" fill-opacity=".8"/>`;
+        const light = lights[bi] ? `url(#${lights[bi].id})` : "";
+        warm[bi] = d;
         const id = `leaf${side}${bi}`;
         const crown = foliage({ id, at: [ex, ey], r: b.len * 0.55, tips }, rs, lit);
-        leaves += leafSway([ex, ey + 40], i * 2 + bi, rand, (hung[bi] ?? "") + crown);
+        leaves += leafSway(
+            [ex, ey + 40],
+            i * 2 + bi,
+            rand,
+            (hung[bi] ?? "") + crown + (light && `<use href="#${id}" fill="${light}" fill-opacity=".34"/>`),
+        );
     }
     // Bark runs over the boughs' roots, so they grow out of the trunk instead of ending on it.
     out += bark(rb, spine, side === "l" ? 1 : -1);
+    // Each lantern warms the bough it hangs from; the lower hangs close enough to warm the bark that faces it as well.
+    // One outline for both, so their light never doubles where the bough joins.
+    for (const [i, { id, y, reach }] of lights.entries()) {
+        const edge = (side === "l" ? R : L).filter((p) => i && Math.abs(Number(p.split(",")[1]) - y) < reach);
+        const facing = edge.map((p) => p.replace(",", " "));
+        const [from, to] = [edge[0], edge[edge.length - 1]].map((p) => p?.split(",")[1]);
+        const bank = i ? `M${facing.join("L")}L${x} ${to}L${x} ${from}Z` : "";
+        out += `<path d="${warm[i]}${bank}" fill="url(#${id})" fill-opacity=".6"/>`;
+    }
     out = `<ellipse cx="${f(x - lit * 56)}" cy="${H - 6}" rx="${f(w * 2.1)}" ry="24" fill="url(#shadowSoft)"/>${out}`;
     if (o) out += `<ellipse cx="${f(x)}" cy="${H - 3}" rx="${f(w * 1.15)}" ry="16" fill="url(#contactAO)"/>`;
     return { body: out, leaves };
@@ -247,12 +265,13 @@ function cottage({ x, s = 1 }: { x: number; s?: number }, o: boolean, lit: numbe
         frontLogs += `M${P(-24, -v)}H${f(x + 2 * s)}`;
     }
     const chimneyCourses = [45, 48, 51].map((v) => `M${P(22, -v)}L${P(28, -(v + 1))}`).join("");
+    const fringe = `M${P(4, -21)}L${P(37, -26)}L${P(37, -24)}Q${P(30, -20.8)} ${P(28, -23.4)}Q${P(22, -19.8)} ${P(18, -21.8)}Q${P(11, -17.8)} ${P(8, -20.4)}Q${P(5, -18.4)} ${P(4, -19)}Z`;
     const roof = `
         <path d="M${P(-25, 0.5)}H${f(x + 2 * s)}L${P(34, -4.5)}L${P(34, -2)}L${P(2, 3)}H${f(x - 25 * s)}Z" fill="var(--far)"/>
         <path d="M${P(-18, 0.8)}v${f(1.8 * s)}M${P(-9, 0.8)}v${f(1.8 * s)}M${P(12, -0.8)}v${f(1.8 * s)}M${P(23, -2.5)}v${f(1.8 * s)}" stroke="var(--shadow-scene)" stroke-opacity=".35" stroke-width="${f(0.55 * s)}"/>
         <path d="M${P(-26.8, -19.2)}L${P(-11, -39.2)}L${P(4.2, -19.8)}" stroke="var(--bark)" stroke-width="${f(1.6 * s)}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
         <path d="M${P(-12, -39)}L${P(21, -44)}L${P(37, -26)}L${P(4, -21)}Z" fill="url(#snowRoof)"/>
-        <path d="M${P(4, -21)}L${P(37, -26)}L${P(37, -24)}Q${P(30, -20.8)} ${P(28, -23.4)}Q${P(22, -19.8)} ${P(18, -21.8)}Q${P(11, -17.8)} ${P(8, -20.4)}Q${P(5, -18.4)} ${P(4, -19)}Z" fill="var(--snow)" opacity=".96"/>
+        <path d="${fringe}" fill="var(--snow)" opacity=".96"/>
         <path d="M${P(-12, -39)}L${P(21, -44)}" stroke="var(--snow)" stroke-width="${f(1.8 * s)}" stroke-linecap="round"/>
         <path d="M${P(-27, -20)}L${P(-11, -40.5)}L${P(4.5, -20.5)}" stroke="var(--snow)" stroke-width="${f(2.4 * s)}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
         <path d="M${P(-11, -39.8)}L${P(21, -44.8)}M${P(21.2, -44)}L${P(36.9, -26.2)}" stroke="var(--rim)" stroke-width="${f(0.6 * s)}" stroke-linejoin="round" fill="none"/>
@@ -309,7 +328,7 @@ function cottage({ x, s = 1 }: { x: number; s?: number }, o: boolean, lit: numbe
     const front = `M${P(-14, -6)}h${f(7 * s)}v${f(-7 * s)}h${f(-7 * s)}Z`;
     const lx = x + (2 + 0.68 * 32) * s;
     const ly = y - (15.5 + 0.68 * 5) * s;
-    return `<g class="cottage">
+    return `<radialGradient id="litdoor" href="#lamp" gradientUnits="userSpaceOnUse" cx="${f(lx)}" cy="${f(ly)}" r="${f(13 * s)}"/><g class="cottage">
         <ellipse class="hearth-glow" cx="${f(x + 14 * s)}" cy="${f(y - 12 * s)}" rx="${f(210 * s)}" ry="${f(125 * s)}" fill="url(#hearthSoft)"/>
         <ellipse cx="${f(x - lit * 14 * s)}" cy="${f(y + 1.5 * s)}" rx="${f(54 * s)}" ry="${f(7.5 * s)}" fill="url(#shadowSoft)"/>
         <ellipse cx="${f(x + 4 * s)}" cy="${f(y + 0.8 * s)}" rx="${f(36 * s)}" ry="${f(3.6 * s)}" fill="url(#contactAO)"/>
@@ -345,6 +364,7 @@ function cottage({ x, s = 1 }: { x: number; s?: number }, o: boolean, lit: numbe
         </g>
         <path d="M${side(0.68, -1)}v${f(-15 * s)}" stroke="var(--bark)" stroke-width="${f(1.3 * s)}"/>
         <path d="M${f(lx - 2.6 * s)} ${f(ly - 1.6 * s)}L${f(lx)} ${f(ly - 3.6 * s)}L${f(lx + 2.6 * s)} ${f(ly - 1.6 * s)}Z" fill="var(--bark)"/>
+        <path d="${quad(0.3, 1, 3, 22)}${fringe}" fill="url(#litdoor)" fill-opacity=".6"/>
         <circle class="hearth-glow" cx="${f(lx)}" cy="${f(ly)}" r="${f(10 * s)}" fill="url(#hearthGlow)" opacity=".65"/>
         <circle class="lantern" cx="${f(lx)}" cy="${f(ly)}" r="${f(2 * s)}" fill="url(#hearthCore)"/>
     </g>`;
@@ -617,9 +637,17 @@ export function paint(c: Composition): string {
         const [cx, hw] = pathAt(y);
         return Math.abs(x - cx) > hw + pad;
     };
+    // Everything on the floor that a lantern can light; a shape's first path is its outline.
+    const lights = grown?.lights ?? [];
+    const catches: Piece[] = [...(grown?.lit ?? [])];
+    const outlineOf = (body: string) => body.match(/ d="([^"]*)"/)?.[1] ?? "";
     const tuft = (x: number, y: number, s: number, r = rand): string => {
         spend(r, 2 * (5 + Math.floor(r() * 4)));
-        return stamp(shapes.tuft[deal.tuft()], x, y, rs() < 0.5 ? -s : s, s);
+        const body = stamp(shapes.tuft[deal.tuft()], x, y, rs() < 0.5 ? -s : s, s);
+        if (!lampLit(lights, [x, y])) return body;
+        const id = `lt${catches.length}`;
+        catches.push({ at: [x, y], half: 9 * s, d: `#${id}` });
+        return body.replace("<path", `<path id="${id}"`);
     };
     const bloom = (x: number, y: number, s: number): string =>
         use("bloom", x, y, rs() < 0.5 ? -s : s, s, ` class="bloom" style="--delay:-${f(rand() * 9)}s"`);
@@ -630,7 +658,9 @@ export function paint(c: Composition): string {
     const stone = (x: number, y: number, r: number): string => {
         const sx = (face(x) * r) / 10;
         wear += use("wear", x, y, sx, r / 10);
-        return stamp(shapes.stone[deal.stone()], x, y, sx, r / 10);
+        const body = stamp(shapes.stone[deal.stone()], x, y, sx, r / 10);
+        catches.push({ at: [x, y], half: r * 1.2, d: outlineOf(body), solid: true });
+        return body;
     };
     let grass = "";
     let blooms = "";
@@ -905,7 +935,7 @@ export function paint(c: Composition): string {
         0.35,
         `<path d="${edge} V${H} H${-WEST}Z" fill="url(#floorGrad)"/>
          ${seam}${laid.under}${trodden}${laid.over}${worn}
-         ${dapple}${beams.join("")}<g>${drifts}</g>${pond}${stones}${backed(wear)}${saplings}${grown?.floorBack ?? ""}<g fill="url(#blade)">${grass}</g>${grown?.floor ?? ""}`,
+         ${dapple}${beams.join("")}<g>${drifts}</g>${pond}${stones}${backed(wear)}${saplings}${grown?.floorBack ?? ""}${pools(lights, [...catches, ...(grown?.rooted ?? [])])}<g fill="url(#blade)">${grass}</g>${backed(warmed(lights, catches))}${grown?.floor ?? ""}`,
         pondDefs,
     );
     // At the trees' own depth, so each shadow keeps to its tree's foot wherever the camera stands.
@@ -919,9 +949,11 @@ export function paint(c: Composition): string {
     const nearL =
         (c.trunks ?? [])
             .map((t, i) => {
-                const [climbers, hung] =
-                    t.side === "r" ? [grown?.right, grown?.hangRight] : [grown?.left, grown?.hangLeft];
-                const { body, leaves } = trunk(t, rand, i, toMoon(t.x), o, rs, { hung, wear: rt });
+                const [climbers, hung, hungLights] =
+                    t.side === "r"
+                        ? [grown?.right, grown?.hangRight, grown?.lightRight]
+                        : [grown?.left, grown?.hangLeft, grown?.lightLeft];
+                const { body, leaves } = trunk(t, rand, i, toMoon(t.x), o, rs, { hung, lights: hungLights, wear: rt });
                 return pane(`near trunk-${t.side ?? "l"}`, 0.6, body + (climbers ?? ""), "", leaves);
             })
             .join("") +

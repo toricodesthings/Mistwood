@@ -1,5 +1,6 @@
 // The wood's undergrowth, painted at build time over the base wood: more trees, moss, flowers, lamps, and the pond's keepers.
 import { backed, farBark } from "./surfaces";
+import { lightDefs, warmed, type Light, type Piece } from "./lamplight";
 import { f, foliage, grow, lane, rng, stamp, use, type Path, type Point, type Rand } from "./shapes";
 
 const times = <T>(n: number, fn: (i: number) => T) => Array.from({ length: n }, (_, i) => fn(i));
@@ -122,8 +123,9 @@ const frond = (a: number, l: number): string => {
             .join("");
     return `M0 0${side(-1, teeth)}L${on(1, 0)}${side(1, [...teeth].reverse())}Z`;
 };
+const FRONDS = [-2.75, -2.25, -1.8, -1.35, -0.9, -0.4].map((a, i) => frond(a, 30 + (i % 2) * 7));
 const ferns = () => {
-    const back = [-2.75, -2.25, -1.8, -1.35, -0.9, -0.4].map((a, i) => frond(a, 30 + (i % 2) * 7)).join("");
+    const back = FRONDS.join("");
     const lit = [-2.05, -1.1].map((a) => frond(a, 25)).join("");
     return `${contact(20)}<path d="${back}" ${mix("moss", "near", 26)}/><path d="${lit}" ${mix("moss", "grass-lit", 22)} opacity=".8"/>`;
 };
@@ -150,14 +152,23 @@ const blades = () =>
     }).join("");
 
 type Plant = [id: string, x: number, y: number, s: number];
-const plant = (list: Plant[], r: Rand) =>
+// The plants a lantern can light, as the outline their symbol draws.
+const OUTLINE: Record<string, () => string> = { sprig: () => blades(), fern: () => FRONDS.join("") };
+const outline = (d: string, x: number, y: number, sx: number, sy: number) =>
+    stamp(`<path d="${d}"/>`, x, y, sx, sy).slice(9, -3);
+const plant = (list: Plant[], r: Rand, lit: Piece[]) =>
     [...list]
         .sort((a, b) => a[2] - b[2])
-        .map(([id, x, y, s]) => use(id, x, y, r() < 0.5 ? -s : s, s))
+        .map(([id, x, y, s]) => {
+            const sx = r() < 0.5 ? -s : s;
+            if (id in OUTLINE)
+                lit.push({ at: [x, y], half: 14 * s, d: outline(OUTLINE[id](), x, y, sx, s), solid: id === "fern" });
+            return use(id, x, y, sx, s);
+        })
         .join("");
 
 // Grass and moss that have crept onto the trodden path; every patch leaves a way through.
-function overgrown(path: Path, r: Rand, spots: [t: number, u: number][]): string {
+function overgrown(path: Path, r: Rand, spots: [t: number, u: number][], lit: Piece[]): string {
     let mats = "";
     const tufts: Plant[] = [];
     for (const [t, u] of spots) {
@@ -167,7 +178,7 @@ function overgrown(path: Path, r: Rand, spots: [t: number, u: number][]): string
         for (let i = 0; i < 4; i++)
             tufts.push(["sprig", cx + (r() - 0.5) * 24 * s, y + (r() - 0.4) * 4 * s, s * (0.3 + r() * 0.28)]);
     }
-    return `<path d="${mats}" fill="var(--moss)" opacity=".5"/>${plant(tufts, r)}`;
+    return `<path d="${mats}" fill="var(--moss)" opacity=".5"/>${plant(tufts, r, lit)}`;
 }
 function steps(path: Path, r: Rand, ts: number[]): string {
     const slabs = ts.map((t, i) => {
@@ -182,7 +193,7 @@ function steps(path: Path, r: Rand, ts: number[]): string {
 
 // `glow` and `glass` are the light's own attributes, so a hanging lantern can burn lower than a path lamp.
 const lantern = (x: number, y: number, glow = `r="42" fill="url(#hearthGlow)"`, glass = "") =>
-    `<circle cx="${x}" cy="${y + 7}" ${glow}/><path d="M${x - 6} ${y + 1}L${x + 6} ${y + 1}L${x + 4.6} ${y + 14}L${x - 4.6} ${y + 14}Z" fill="url(#hearthCore)"${glass}/><path d="M${x} ${y + 1}L${x} ${y + 14}M${x - 5.4} ${y + 7}L${x + 5.4} ${y + 7}" stroke="var(--bark)" stroke-width="0.9"/><path d="M${x - 9.5} ${y + 1.4}Q${x - 3} ${y - 2} ${x} ${y - 7}Q${x + 3} ${y - 2} ${x + 9.5} ${y + 1.4}Q${x} ${y + 3.4} ${x - 9.5} ${y + 1.4}ZM${x - 5.2} ${y + 13.6}L${x + 5.2} ${y + 13.6}L${x + 3.6} ${y + 16.4}L${x - 3.6} ${y + 16.4}Z" fill="var(--bark)"/><path d="M${x - 8.6} ${y + 0.8}Q${x - 3} ${y - 2.6} ${x} ${y - 7}Q${x + 2.4} ${y - 3} ${x + 5.4} ${y - 0.8}Q${x - 1} ${y - 0.6} ${x - 8.6} ${y + 0.8}Z" fill="var(--moss)"/>`;
+    `<circle cx="${x}" cy="${y + 7}" ${glow}/><path d="M${x - 6} ${y + 1}L${x + 6} ${y + 1}L${x + 4.6} ${y + 14}L${x - 4.6} ${y + 14}Z" fill="url(#hearthCore)"${glass}/><path d="M${x} ${y + 1}L${x} ${y + 14}M${x - 5.4} ${y + 7}L${x + 5.4} ${y + 7}" stroke="var(--bark)" stroke-width="0.9"/><path d="M${x - 9.5} ${y + 1.4}Q${x - 3} ${y - 2} ${x} ${y - 7}Q${x + 3} ${y - 2} ${x + 9.5} ${y + 1.4}Q${x} ${y + 3.4} ${x - 9.5} ${y + 1.4}ZM${x - 5.2} ${y + 13.6}L${x + 5.2} ${y + 13.6}L${x + 3.6} ${y + 16.4}L${x - 3.6} ${y + 16.4}Z" fill="var(--bark)"/><path d="M${x - 8.6} ${y + 0.8}Q${x - 3} ${y - 2.6} ${x} ${y - 7}Q${x + 2.4} ${y - 3} ${x + 5.4} ${y - 0.8}Q${x - 1} ${y - 0.6} ${x - 8.6} ${y + 0.8}Z" fill="var(--moss)"/><path d="M${x - 7.4} ${y + 1.8}Q${x} ${y + 3.2} ${x + 7.4} ${y + 1.8}" stroke="var(--hearth)" stroke-width="0.9" stroke-opacity=".6" fill="none"/>`;
 // Wooden post with a crook: its lantern leans over the path.
 const post = () =>
     `<ellipse cx="12" cy="1" rx="52" ry="10" fill="url(#hearthGlow)"/><ellipse cx="0" cy="1" rx="8" ry="2" fill="url(#contactAO)"/><path d="M-3 1Q-1.4 -30 -2.2 -66L1.4 -66Q1.6 -30 3 1Z" fill="var(--bark)"/><path d="M-0.5 -60Q2 -73 10 -72Q15 -71 14 -63M0 -48Q6 -56 7 -70" stroke="var(--bark)" stroke-width="2.2" fill="none"/><path d="M1.4 -68.6Q4.6 -76.4 10 -75Q13.8 -74.2 14.8 -70.4Q11.4 -73.2 8 -72.6Q4 -72 1.4 -68.6Z" fill="var(--rime)" fill-opacity=".85"/><path d="M1.4 -2Q0.8 -30 0.6 -64" stroke="var(--hearth)" stroke-width="0.8" fill="none" opacity=".5"/><path d="M-7 1Q-6 -4.6 -1 -5Q4.6 -4.6 6 1Z" fill="var(--moss)"/>${lantern(14, -57)}`;
@@ -194,10 +205,43 @@ const hung = (len: number) =>
     `<path d="M0 0L0 ${len - 6}" stroke="var(--bark)" stroke-width="1.2"/>${lantern(0, len, `r="58" fill="url(#hearthSoft)" opacity=".8"`, ` opacity=".72"`)}`;
 
 // A lamp beside the path, its arm toward it: `gap` is how far it stands off the edge.
-function lamp(path: Path, id: "post" | "perch", t: number, side: 1 | -1, gap: number, k: number): string {
-    const { x, y, half, s } = spot(path, t);
-    return use(id, x + side * (half + gap * s), y, -side * s * k, s * k);
+type Lamp = [id: "post" | "perch", t: number, side: 1 | -1, gap: number, k: number];
+function lamp(path: Path, [id, t, side, gap, k]: Lamp): { body: string; light: Light } {
+    const { x: cx, y, half, s } = spot(path, t);
+    const x = cx + side * (half + gap * s);
+    const size = s * k;
+    const [arm, flame] = id === "post" ? [-side * 14 * size, 50] : [0, 20];
+    return {
+        body: use(id, x, y, -side * size, size),
+        light: { id: `lit${id}${t * 100}`, x: x + arm, y: y - flame * size, foot: y, reach: 88 * size },
+    };
 }
+const LAMPS: Lamp[] = [
+    ["post", 0.16, 1, 14, 0.9],
+    ["perch", 0.4, -1, 14, 1.1],
+    ["perch", 0.74, 1, 8, 0.95],
+];
+const BOATS = [
+    [1172, 806, 1],
+    [1272, 826, 1.25],
+    [1236, 790, 0.7],
+];
+/** The lanterns hung from each near trunk's boughs, upper then lower: where each cord is tied, its length and scale. */
+const CORDS: Record<"left" | "right", [x: number, y: number, len: number, s: number][]> = {
+    left: [
+        [322, 196, 74, 1.5],
+        [226, 494, 50, 1.3],
+    ],
+    right: [
+        [1338, 262, 66, 1.5],
+        [1392, 498, 46, 1.3],
+    ],
+};
+const hangingLight = (side: "left" | "right") =>
+    CORDS[side].map(([x, y, len, s], i): Light => {
+        const flame = y + (len + 7) * s;
+        return { id: `hung${side}${i}`, x, y: flame, foot: flame, reach: 100 * s };
+    });
 
 // Pin-point lights resting in the leaves and grass: painted, so they cost no animation.
 const glints = (list: [number, number, number?][]) =>
@@ -293,6 +337,13 @@ export interface Undergrowth {
     /** On the near trunks. */
     left: string;
     right: string;
+    /** Every light that stands on the floor or the water, and what stands near enough to catch it. */
+    lights: Light[];
+    lit: Piece[];
+    /** The ferns and hares, which this module lights itself because they stand in front of the grass. */
+    rooted: Piece[];
+    lightLeft: Light[];
+    lightRight: Light[];
     /** Hung from a near trunk's two boughs, upper then lower, behind their leaves so they sway with them. */
     hangLeft: string[];
     hangRight: string[];
@@ -301,8 +352,30 @@ export interface Undergrowth {
 export function undergrowth(path: Path): Undergrowth {
     const r = rng(127);
     const trees = [0.05, -0.1].map((lean, n) => elder(n, r, lean));
+    const lit: Piece[] = [];
+    const rooted: Piece[] = [
+        { at: [1262, 768], half: 17, d: outline(HARE, 1262, 768, -0.95, 0.95) },
+        { at: [1316, 772], half: 12, d: outline(HARE, 1316, 772, -0.7, 0.7) },
+        { at: [1392, 872], half: 21, d: outline(HARE, 1392, 872, -1.25, 1.25) },
+    ];
+    const lamps = LAMPS.map((l) => lamp(path, l));
+    const lights: Light[] = [
+        ...lamps.map((l) => l.light),
+        { id: "litbank", x: 1130, y: 744, foot: 764, reach: 88 },
+        ...BOATS.map(([x, y, s], i): Light => ({ id: `litboat${i}`, x, y: y - 6 * s, foot: y, reach: 58 * s })),
+    ];
+    const [lightLeft, lightRight] = [hangingLight("left"), hangingLight("right")];
+    const hang = (side: "left" | "right") => CORDS[side].map(([x, y, len, s]) => put(hung(len), x, y, s));
     return {
-        defs: symbolsFor(trees),
+        lights,
+        lit,
+        rooted,
+        lightLeft,
+        lightRight,
+        defs:
+            symbolsFor(trees) +
+            lightDefs([...lights, ...lightLeft, ...lightRight]) +
+            `<linearGradient id="bounce" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="var(--lamplight)" stop-opacity=".17"/><stop offset=".6" stop-color="var(--lamplight)" stop-opacity="0"/></linearGradient>`,
         mid: backed(
             use("elder0", ELDERS[0], 672, 1.8, 1.8) +
                 use("elder1", ELDERS[1], 676, 1.6, 1.6) +
@@ -321,37 +394,44 @@ export function undergrowth(path: Path): Undergrowth {
                 [1330, 846, 1.4],
                 [1180, 842, 1.2],
             ]) +
-                use("boat", 1172, 806, 1, 1) +
-                use("boat", 1272, 826, 1.25, 1.25) +
-                use("boat", 1236, 790, 0.7, 0.7) +
+                BOATS.map(([x, y, s]) => use("boat", x, y, s, s)).join("") +
                 steps(path, r, [0.12, 0.2, 0.3, 0.42, 0.56, 0.72, 0.88]) +
-                overgrown(path, r, [
-                    [0.18, 0.7],
-                    [0.28, -0.7],
-                    [0.4, 0.66],
-                    [0.5, -0.66],
-                    [0.64, 0.6],
-                    [0.72, -0.72],
-                    [0.86, 0.6],
-                    [0.92, -0.4],
-                ]),
+                overgrown(
+                    path,
+                    r,
+                    [
+                        [0.18, 0.7],
+                        [0.28, -0.7],
+                        [0.4, 0.66],
+                        [0.5, -0.66],
+                        [0.64, 0.6],
+                        [0.72, -0.72],
+                        [0.86, 0.6],
+                        [0.92, -0.4],
+                    ],
+                    lit,
+                ),
         ),
         floor: backed(
             use("hare", 1262, 768, -0.95, 0.95) +
                 use("hare", 1316, 772, -0.7, 0.7) +
-                lamp(path, "post", 0.16, 1, 14, 0.9) +
+                lamps[0].body +
                 use("perch", 1130, 764, 1, 1) +
-                plant(bank, r) +
-                lamp(path, "perch", 0.4, -1, 14, 1.1) +
+                plant(bank, r, rooted) +
+                // The lit path gives a little back to the undersides of the two bushes beside it.
+                use("cr0", 200, 694, 0.64, 0.48, ` fill="url(#bounce)"`) +
+                use("cr0", 470, 688, 0.46, 0.35, ` fill="url(#bounce)"`) +
+                lamps[1].body +
                 use("hare", 1392, 872, -1.25, 1.25) +
-                lamp(path, "perch", 0.74, 1, 8, 0.95) +
+                lamps[2].body +
                 glints([
                     [1210, 880],
                     [300, 770, 0.8],
                     [1360, 748, 0.8],
                     [905, 900],
                     [430, 720, 0.8],
-                ]),
+                ]) +
+                warmed(lights, rooted),
         ),
         mirror:
             `<path d="${[1180, 1206, 1236, 1258, 1300, 1322, 1348].map((x, i) => leaf(x, 838 + (i % 3) * 5, i * 1.3, 12)).join("")}" fill="var(--path)"/>` +
@@ -370,7 +450,7 @@ export function undergrowth(path: Path): Undergrowth {
                 .join(""),
         left: backed(cushions(r, 152, 620, 320, 14) + ivy(r, 106, 120, 500, 90), [30, 440, 170, 560]),
         right: backed(cushions(r, 1470, 580, 260, 11) + ivy(r, 1506, 120, 500, 90), [1430, 430, 160, 570]),
-        hangLeft: [put(hung(74), 322, 196, 1.5), put(hung(50), 226, 494, 1.3)],
-        hangRight: [put(hung(66), 1338, 262, 1.5), put(hung(46), 1392, 498, 1.3)],
+        hangLeft: hang("left"),
+        hangRight: hang("right"),
     };
 }

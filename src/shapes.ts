@@ -239,16 +239,17 @@ const bend = ({ from, angle, len }: Limb) => {
     return { dir, bent, elbow, tip };
 };
 
-/** Snow lying along a bough's upper side, short of the leaves that shelter its end. */
-export function settled(limb: Limb): string {
+/** Snow lying from `start` along a bough's upper side, short of the leaves that shelter its end. */
+export function settled(limb: Limb, start: number): string {
     const { from, w } = limb;
     const { elbow, tip } = bend(limb);
     const on = (t: number, up: number): Point => [
         (1 - t) ** 2 * from[0] + 2 * t * (1 - t) * elbow[0] + t * t * tip[0],
         (1 - t) ** 2 * from[1] + 2 * t * (1 - t) * elbow[1] + t * t * tip[1] - w * (1 - t * 0.62) * up,
     ];
-    const top = [0.16, 0.3, 0.45, 0.6, 0.74, 0.88].map((t, i) => on(t, i % 5 ? 1.12 + (i % 2) * 0.14 : 0.94));
-    const lip = [0.8, 0.68, 0.56, 0.42, 0.28].map((t, i) => on(t, 0.62 + (i % 2) * 0.24));
+    const along = (u: number) => start + (0.88 - start) * u;
+    const top = [0, 0.2, 0.4, 0.6, 0.8, 1].map((u, i) => on(along(u), i % 5 ? 1.12 + (i % 2) * 0.14 : 0.94));
+    const lip = [0.88, 0.72, 0.55, 0.36, 0.17].map((u, i) => on(along(u), 0.62 + (i % 2) * 0.24));
     return `M${open([...top, ...lip, top[0]])}Z`;
 }
 

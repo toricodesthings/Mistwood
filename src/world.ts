@@ -44,7 +44,7 @@ export function bench([x, y]: [number, number], s: number, lit = 1): string {
     return `<g>${shadow(x, y + s, 16 * s, lit)}<path d="M${f(x - 13 * s)} ${f(y - 7 * s)}h${f(26 * s)}v${f(2 * s)}h${f(-26 * s)}Z M${f(x - 11 * s)} ${f(y - 5 * s)}h${f(1.8 * s)}v${f(5 * s)}h${f(-1.8 * s)}Z M${f(x + 9.2 * s)} ${f(y - 5 * s)}h${f(1.8 * s)}v${f(5 * s)}h${f(-1.8 * s)}Z" fill="var(--bark)"/>
         <path d="M${f(x - 12.5 * s)} ${f(y - 6.8 * s)}h${f(25 * s)}" stroke="var(--bark-rim)" stroke-width="${f(0.55 * s)}" opacity=".35"/>
         <path class="frost" d="M${f(x - 12.6 * s)} ${f(y - 6.7 * s)}Q${f(x - 12 * s)} ${f(y - 9.4 * s)} ${f(x - 6 * s)} ${f(y - 9.2 * s)}Q${f(x + 1.6 * s)} ${f(y - 9 * s)} ${f(x + 3 * s)} ${f(y - 6.9 * s)}Q${f(x - 5 * s)} ${f(y - 5.6 * s)} ${f(x - 12.6 * s)} ${f(y - 6.7 * s)}Z" fill="var(--snow)"/>
-        ${glow(x + 7 * s, y - 10 * s, 20 * s)}<rect class="lantern" x="${f(x + 5 * s)}" y="${f(y - 12.5 * s)}" width="${f(4 * s)}" height="${f(5.5 * s)}" rx="${f(0.8 * s)}" fill="url(#hearthCore)"/></g>`;
+        <ellipse cx="${f(x + 7 * s)}" cy="${f(y)}" rx="${f(26 * s)}" ry="${f(6 * s)}" fill="url(#lamp)" fill-opacity=".6"/><ellipse cx="${f(x)}" cy="${f(y - 7.6 * s)}" rx="${f(12 * s)}" ry="${f(1.6 * s)}" fill="url(#lamp)"/>${glow(x + 7 * s, y - 10 * s, 20 * s)}<rect class="lantern" x="${f(x + 5 * s)}" y="${f(y - 12.5 * s)}" width="${f(4 * s)}" height="${f(5.5 * s)}" rx="${f(0.8 * s)}" fill="url(#hearthCore)"/></g>`;
 }
 
 // Puts props in a pane at the depth of the cottage they stand by, so parallax and the walk move them together.

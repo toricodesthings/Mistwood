@@ -96,7 +96,15 @@ describe("paint", () => {
         expect([hanging("near trunk-l"), hanging("near trunk-r"), hanging("near canopy")]).toEqual([2, 2, 0]);
         const ids = new Set([...out.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]));
         expect([...out.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]).filter((id) => !ids.has(id))).toEqual([]);
+        expect([...out.matchAll(/url\(#([^)]+)\)/g)].map((m) => m[1]).filter((id) => !ids.has(id))).toEqual([]);
         expect(out).not.toMatch(/NaN|undefined/);
+    });
+
+    it("lets every lantern light something that stands near it", () => {
+        const out = paint(COMPOSITION);
+        const lanterns = [...out.matchAll(/<radialGradient id="((?:lit(?!ter)|hung)[^"]+)"/g)].map((m) => m[1]);
+        expect(lanterns.length).toBe(12);
+        expect(lanterns.filter((id) => !id.startsWith("litboat") && !out.includes(`url(#${id})`))).toEqual([]);
     });
 
     it("animates transforms only on HTML elements", () => {
