@@ -205,8 +205,10 @@ const glints = (list: [number, number, number?][]) =>
 
 // The wood's keepers: stone hares so old that moss has made them hoods. They only watch the water.
 const STONE = `style="fill:color-mix(in oklab, var(--floor), var(--bark-rim) 26%)"`;
+const HARE_BODY = "M-17 1Q-22 -20 -10 -29Q-14 -44 1 -46Q15 -44 12 -29Q21 -18 17 1Q0 5 -17 1Z";
+const HARE = `M-7 -40Q-15 -62 -9 -72Q-2 -66 -1 -44ZM3 -43Q3 -66 12 -71Q16 -60 8 -39Z${HARE_BODY}`;
 const hare = () =>
-    `<ellipse cx="-5" cy="1" rx="24" ry="4.5" fill="url(#shadowSoft)"/><ellipse cx="0" cy="1" rx="18" ry="3.4" fill="url(#contactAO)"/><path d="M-7 -40Q-15 -62 -9 -72Q-2 -66 -1 -44ZM3 -43Q3 -66 12 -71Q16 -60 8 -39Z" ${STONE}/><path d="M-17 1Q-22 -20 -10 -29Q-14 -44 1 -46Q15 -44 12 -29Q21 -18 17 1Q0 5 -17 1Z" ${STONE}/><path d="M-17 1Q-22 -20 -10 -29Q-14 -44 1 -46Q15 -44 12 -29Q21 -18 17 1Q0 5 -17 1Z" fill="url(#rock)" opacity=".5"/><path d="M3 -45.5Q14 -43 11.4 -29Q20 -18 16.4 -1Q15 -17 7.6 -27Q11 -38 3 -45.5Z" fill="var(--bark-rim)" opacity=".3"/><path d="M-12 -35Q-12 -46 1 -47.4Q14 -46 12.6 -36Q9 -41 5 -37.6Q1 -42 -4 -38Q-8 -41 -12 -35ZM-9.6 -71Q-3 -66 -2.4 -54Q-6 -58 -9 -56Q-12 -64 -9.6 -71ZM-18.6 -12Q-18 -24 -10 -28Q-10 -20 -13 -18Q-14 -12 -18.6 -12Z" fill="var(--moss)"/><path d="M-7.4 -31Q-4.8 -27.6 -2.2 -31M3.6 -31Q6.2 -27.6 8.8 -31M-0.4 -26.4L1.8 -26.4" stroke="var(--shadow-scene)" stroke-width="1.7" fill="none"/><path d="M-6 -4Q-7 -13 0 -14Q7 -13 6 -4" stroke="var(--shadow-scene)" stroke-width="1" fill="none" opacity=".45"/>`;
+    `<ellipse cx="-5" cy="1" rx="24" ry="4.5" fill="url(#shadowSoft)"/><ellipse cx="0" cy="1" rx="18" ry="3.4" fill="url(#contactAO)"/><path d="${HARE}" ${STONE}/><path d="${HARE_BODY}" fill="url(#rock)" opacity=".5"/><path d="M3 -45.5Q14 -43 11.4 -29Q20 -18 16.4 -1Q15 -17 7.6 -27Q11 -38 3 -45.5Z" fill="var(--bark-rim)" opacity=".3"/><path d="M-12 -35Q-12 -46 1 -47.4Q14 -46 12.6 -36Q9 -41 5 -37.6Q1 -42 -4 -38Q-8 -41 -12 -35ZM-9.6 -71Q-3 -66 -2.4 -54Q-6 -58 -9 -56Q-12 -64 -9.6 -71ZM-18.6 -12Q-18 -24 -10 -28Q-10 -20 -13 -18Q-14 -12 -18.6 -12Z" fill="var(--moss)"/><path d="M-7.4 -31Q-4.8 -27.6 -2.2 -31M3.6 -31Q6.2 -27.6 8.8 -31M-0.4 -26.4L1.8 -26.4" stroke="var(--shadow-scene)" stroke-width="1.7" fill="none"/><path d="M-6 -4Q-7 -13 0 -14Q7 -13 6 -4" stroke="var(--shadow-scene)" stroke-width="1" fill="none" opacity=".45"/>`;
 // Leaf boats, each with a small flame, and what the water gives back.
 const boat = `<ellipse cx="0" cy="4" rx="32" ry="8" fill="url(#hearthGlow)"/><ellipse cx="0" cy="13" rx="3" ry="8" fill="var(--hearth)" opacity=".3"/><circle cx="0" cy="-6" r="24" fill="url(#hearthGlow)"/><path d="M-12 0Q0 8 13 -2Q5 1 0 1Q-6 1 -12 0Z" fill="var(--moss)"/><path d="M-4.6 1L-4 -10Q0 -12 4 -10L4.6 1Q0 2.6 -4.6 1Z" fill="url(#hearthCore)"/>`;
 const pads = (list: [number, number, number][]) =>
@@ -282,7 +284,7 @@ export interface Undergrowth {
     floorBack: string;
     /** On the floor, over the path and grass. */
     floor: string;
-    /** What the pond gives back of the things on its bank. */
+    /** In the pond: what it gives back of its bank, and the leaves on its bed. */
     mirror: string;
     /** On the near trunks. */
     left: string;
@@ -346,9 +348,10 @@ export function undergrowth(path: Path): Undergrowth {
                 ]),
         ),
         mirror:
-            use("perch", 1130, 776, 1, -0.7) +
-            use("hare", 1262, 768, 0.95, -0.62) +
-            use("hare", 1316, 770, -0.7, -0.46),
+            `<path d="${[1180, 1206, 1236, 1258, 1300, 1322, 1348].map((x, i) => leaf(x, 838 + (i % 3) * 5, i * 1.3, 12)).join("")}" fill="var(--path)"/>` +
+            stamp(`<path d="${HARE}" ${STONE}/>`, 1262, 768, 0.95, -0.62) +
+            stamp(`<path d="${HARE}" ${STONE}/>`, 1316, 770, -0.7, -0.46) +
+            `<ellipse cx="1130" cy="796" rx="11" ry="15" fill="url(#hearthGlow)"/>`,
         left: backed(cushions(r, 152, 620, 320, 14) + ivy(r, 106, 120, 500, 90), [30, 440, 170, 560]),
         right: backed(cushions(r, 1470, 580, 260, 11) + ivy(r, 1506, 120, 500, 90), [1430, 430, 160, 570]),
         hangLeft: [put(hung(74), 322, 196, 1.5), put(hung(50), 226, 494, 1.3)],

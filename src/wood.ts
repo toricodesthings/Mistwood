@@ -370,7 +370,7 @@ export function paint(c: Composition): string {
             "mid",
             shapes.mid.map((body) => foot + body),
         );
-    const grove: { id: string; x: number; w: number; h: number }[] = [];
+    const grove: { body: string; x: number; w: number; h: number }[] = [];
     const deal = Object.fromEntries(Object.entries(COUNT).map(([kind, count]) => [kind, dealer(rs, count)])) as Record<
         Kind,
         (seam?: boolean) => number
@@ -380,9 +380,9 @@ export function paint(c: Composition): string {
         return deal[kind](seam);
     };
     const pine = (kind: Kind, x: number, base: number, h: number, w: number, r: () => number, fill = "") => {
-        const id = kind + pick(kind, r, x < 0 && x > -SEAM);
-        if (kind === "mid") grove.push({ id, x, w, h });
-        return use(id, x, base, (face(x) * w) / 100, h / 100, fill);
+        const n = pick(kind, r, x < 0 && x > -SEAM);
+        if (kind === "mid") grove.push({ body: shapes.mid[n], x, w, h });
+        return use(kind + n, x, base, (face(x) * w) / 100, h / 100, fill);
     };
     const p = c.path ?? { to: 0.5, from: 0.5 };
     const grown = c.undergrowth ? undergrowth(p) : undefined;
@@ -683,6 +683,8 @@ export function paint(c: Composition): string {
         });
         const blob = closed(bank);
         pondDefs = `<clipPath id="pondClip"><path d="${blob}"/></clipPath>`;
+        // A reflection shows the tree without its snow, which is always after the first path.
+        const bare = (body: string) => body.slice(0, body.indexOf("/>") + 2);
         let refl = scan(
             x - rx,
             x + rx,
@@ -690,18 +692,17 @@ export function paint(c: Composition): string {
             (px) => {
                 const by = y - halfH(px);
                 const h = 16 + rand() * 34;
-                return use(`far${pick("far", rand)}`, px, by, (h * 0.4) / 100, h * -0.008);
+                return stamp(bare(shapes.far[pick("far", rand)]), px, by, (h * 0.4) / 100, h * -0.008);
             },
         );
         // The very pines that stand behind the pond, each hung from the bank below it.
-        refl += `<g opacity=".6">${grove
-            .filter((t) => Math.abs(t.x - x) < rx)
-            .map((t) => use(t.id, t.x, y - halfH(t.x) - 6, (face(t.x) * t.w) / 100, t.h * -0.0034))
-            .join("")}</g>`;
+        for (const t of grove)
+            if (Math.abs(t.x - x) < rx)
+                refl += stamp(bare(t.body), t.x, y - halfH(t.x) - 6, (face(t.x) * t.w) / 100, t.h * -0.0034);
         for (const s of saps) if (Math.abs(s.x - x) < rx && s.y < y) refl += s.tree(-0.8);
         refl += grown?.mirror ?? "";
-        // In the shallows the water shows its bed: earth and sunken leaves, bent by the same ripples.
-        const bed = `<g fill="url(#earthDab)">${use("dab1", x - 95, y + 27, 1.3, 0.8)}${use("dab2", x + 35, y + 31, 1.2, 0.8)}</g><g fill="var(--path)" opacity=".7">${use("litter", x - 95, y + 25, 0.9, 0.5)}${use("litter", x + 25, y + 30, -0.8, 0.5)}</g>`;
+        // In the shallows the water shows its bed, bent by the same ripples.
+        const bed = `<g fill="url(#earthDab)"><ellipse cx="${x - 85}" cy="${y + 30}" rx="100" ry="15"/><ellipse cx="${x + 40}" cy="${y + 34}" rx="90" ry="14"/></g>`;
         const side = moon.x < x ? 1 : -1;
         const ix = x + side * rx * 0.3;
         let edge = "";
