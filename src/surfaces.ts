@@ -58,13 +58,13 @@ export const farBark = (lean: number, w: number): string =>
         .join("")}" fill="var(--shadow-scene)" fill-opacity=".28"/>`;
 
 /** Grain along a wall of logs: `at` maps along (0..1) and up (0..22) the wall to the frame. */
-export function grain(r: Rand, at: (u: number, v: number) => Point, n: number, w: number): string {
+export function grain(r: Rand, at: (u: number, v: number) => Point, n: number, w: number, glow: number): string {
     const lines = times(n, (i) => {
         const u = 0.03 + r() * 0.75;
         const v = 2.2 + (i % 6) * 3.6 + (r() - 0.5) * 1.4;
         return `M${pt(at(u, v))}L${pt(at(u + 0.08 + r() * 0.12, v))}`;
     }).join("");
-    return `<path d="${lines}" stroke="var(--bark-rim)" stroke-width="${f(w)}" stroke-linecap="round" stroke-opacity=".2"/>`;
+    return `<path d="${lines}" stroke="var(--bark-rim)" stroke-width="${f(w)}" stroke-linecap="round" stroke-opacity="${glow}"/>`;
 }
 
 /** Soft mottling on a stone's face, and moss in its lee, in the same ten units to the radius as the stone itself. */

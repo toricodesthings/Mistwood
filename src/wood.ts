@@ -266,8 +266,8 @@ function cottage({ x, s = 1 }: { x: number; s?: number }, o: boolean, lit: numbe
         <circle class="lantern" cx="${f(x - 30 * s)}" cy="${f(y - 13.5 * s)}" r="${f(2.4 * s)}" fill="var(--hearth)"/>
     </g>`;
     }
-    const sideGrain = grain(rt, (u, v) => [x + (2 + u * 32) * s, y - (v + u * 5) * s], 16, 0.4 * s);
-    const frontGrain = grain(rt, (u, v) => [x + (u * 26 - 24) * s, y - v * s], 14, 0.4 * s);
+    const sideGrain = grain(rt, (u, v) => [x + (2 + u * 32) * s, y - (v + u * 5) * s], 16, 0.4 * s, 0.2);
+    const frontGrain = grain(rt, (u, v) => [x + (u * 26 - 24) * s, y - v * s], 14, 0.4 * s, 0.1);
     // The roof's slope, from its ridge (v 0) to its eave (1).
     const slope = Array.from({ length: 8 }, (): Point => {
         const [u, v] = [0.05 + rt() * 0.9, 0.08 + rt() ** 1.6 * 0.8];
