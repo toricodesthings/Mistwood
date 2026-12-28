@@ -1,5 +1,3 @@
-import { createAuthClient } from "@neon/auth";
-
 type Result<T> = Promise<{ data: T | null; error: { status: number } | null }>;
 
 export interface SessionUser {
@@ -19,49 +17,83 @@ export interface Consent {
     clientId: string;
 }
 
-// @neon/auth 0.8's types omit the emailOtp and oauth2 plugins that its runtime client has, so the surface used here is declared.
-interface Auth {
-    getSession(): Result<{ session: { id: string }; user: SessionUser }>;
+const VERIFIER = "neon_auth_session_verifier";
+
+// The part of the app's signed request that `sig` covers. Better Auth reads it from the body of every call that changes
+// something, and refuses a request with parameters its signature doesn't name.
+function signedQuery(search: string): string | undefined {
+    const params = new URLSearchParams(search);
+    const names = new Set(params.getAll("ba_param"));
+    if (!params.has("sig") || names.size === 0) return undefined;
+    return new URLSearchParams(
+        [...params].filter(([key]) => key === "sig" || key === "ba_param" || names.has(key)),
+    ).toString();
+}
+
+// Better Auth answers some calls with the next page to open.
+function follow(data: unknown) {
+    const { url, redirect } = (data ?? {}) as { url?: unknown; redirect?: unknown };
+    if (!redirect || typeof url !== "string") return;
+    if (!["javascript:", "data:", "vbscript:"].includes(new URL(url, location.href).protocol)) location.href = url;
+}
+
+async function call<T>(path: string, init?: RequestInit): Result<T> {
+    try {
+        const response = await fetch(`${location.origin}/api/auth/${path}`, init);
+        if (!response.ok) return { data: null, error: { status: response.status } };
+        const data = (await response.json().catch(() => null)) as T | null;
+        follow(data);
+        return { data, error: null };
+    } catch {
+        return { data: null, error: { status: 0 } };
+    }
+}
+
+const post =
+    <A extends object, T = unknown>(path: string) =>
+    (body?: A) =>
+        call<T>(path, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ ...body, oauth_query: signedQuery(location.search) }),
+        });
+
+// Back from a provider, the page's address carries a one-time code that turns into the session.
+async function getSession() {
+    const page = new URL(location.href);
+    const verifier = page.searchParams.get(VERIFIER);
+    const result = await call<{ session: { id: string }; user: SessionUser }>(
+        `get-session${verifier ? `?${new URLSearchParams({ [VERIFIER]: verifier })}` : ""}`,
+    );
+    if (verifier && result.data?.session) {
+        page.searchParams.delete(VERIFIER);
+        history.replaceState(history.state, "", page.href);
+    }
+    return result;
+}
+
+// Written by hand rather than with @neon/auth's client, which is over half the sign-in page's script.
+export const auth = {
+    getSession,
     signIn: {
-        social(a: { provider: string; callbackURL: string }): Result<unknown>;
-        emailOtp(a: { email: string; otp: string }): Result<{ redirect?: boolean }>;
-    };
-    emailOtp: { sendVerificationOtp(a: { email: string; type: "sign-in" }): Result<unknown> };
+        social: post<{ provider: string; callbackURL: string }>("sign-in/social"),
+        emailOtp: post<{ email: string; otp: string }, { redirect?: boolean }>("sign-in/email-otp"),
+    },
+    emailOtp: { sendVerificationOtp: post<{ email: string; type: "sign-in" }>("email-otp/send-verification-otp") },
     oauth2: {
-        continue(a: { selected: boolean }): Result<unknown>;
-        consent(a: { accept: boolean }): Result<unknown>;
-        getConsents(): Result<Consent[]>;
-        deleteConsent(a: { id: string }): Result<unknown>;
-    };
-    listSessions(): Result<DeviceSession[]>;
-    revokeSession(a: { token: string }): Result<unknown>;
-    signOut(): Result<unknown>;
-    listAccounts(): Result<{ providerId: string }[]>;
-    linkSocial(a: { provider: string; callbackURL: string }): Result<unknown>;
-    unlinkAccount(a: { providerId: string }): Result<unknown>;
-    updateUser(a: { name?: string; image?: string }): Result<unknown>;
-}
-
-// @neon/auth's customFetchImpl throws AuthApiError on non-2xx responses instead of resolving { data, error }.
-function settle<T extends object>(target: T): T {
-    return new Proxy(target, {
-        get(obj, prop, receiver) {
-            const value = Reflect.get(obj, prop, receiver);
-            return value !== null && (typeof value === "object" || typeof value === "function") ? settle(value) : value;
-        },
-        apply(fn, thisArg, args) {
-            const out = Reflect.apply(fn as (...a: unknown[]) => unknown, thisArg, args);
-            return out !== null && typeof out === "object" && "then" in out && typeof out.then === "function"
-                ? (out as Promise<unknown>).catch((err: { status?: number; error?: { status?: number } }) => ({
-                      data: null,
-                      error: { status: err?.error?.status ?? err?.status ?? 0 },
-                  }))
-                : out;
-        },
-    });
-}
-
-export const auth = settle(createAuthClient(`${location.origin}/api/auth`)) as unknown as Auth;
+        continue: post<{ selected: boolean }>("oauth2/continue"),
+        consent: post<{ accept: boolean }>("oauth2/consent"),
+        getConsents: () => call<Consent[]>("oauth2/get-consents"),
+        deleteConsent: post<{ id: string }>("oauth2/delete-consent"),
+    },
+    listSessions: () => call<DeviceSession[]>("list-sessions"),
+    revokeSession: post<{ token: string }>("revoke-session"),
+    signOut: post<Record<string, never>>("sign-out"),
+    listAccounts: () => call<{ providerId: string }[]>("list-accounts"),
+    linkSocial: post<{ provider: string; callbackURL: string }>("link-social"),
+    unlinkAccount: post<{ providerId: string }>("unlink-account"),
+    updateUser: post<{ name?: string; image?: string }>("update-user"),
+};
 
 export const TOO_MANY = "Too many tries. Wait a minute and try again.";
 

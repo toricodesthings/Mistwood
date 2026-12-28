@@ -8,7 +8,8 @@ Never holds secrets, queries Postgres, loads third-party assets, or uses state/C
 
 - `/sign-in` (`src/views/SignIn.tsx`) and `/allow` (`src/views/Allow.tsx`) mount outside `preact-iso` in `src/main.tsx` (zero-latency sign-in, manifesto §4). Account views live in `VIEWS` (`src/views/Account.tsx`) and must stay in sync with `ACCOUNT_PATHS` (`worker/index.ts`) and `run_worker_first` (`wrangler.jsonc`).
 - `onNavClick` in `src/views/Account.tsx` calls both `preventDefault()` and `stopPropagation()` because `preact-iso`'s window click listener ignores `defaultPrevented` and would skip `data-leaving` exit transitions.
-- `src/auth.ts` wraps `createAuthClient` in `settle` because `@neon/auth` throws `AuthApiError` instead of resolving `{ data, error }` and omits `emailOtp` / `oauth2` types.
+- `src/auth.ts` calls Better Auth's endpoints by hand instead of through `@neon/auth`, whose client was over half the page's script. Its `signedQuery` must send exactly the parameters the app's `sig` covers.
+- `src/views/Account.tsx` loads as its own chunk, preloaded at low priority by the `wood` plugin: import it only dynamically, or the sign-in form waits for the whole account area.
 - `/about/terms` and `/about/privacy` fetch `/terms.html` and `/privacy.html` and extract sections with `DOMParser`.
 - `useEffect` is banned: use derived values, event handlers, `key`, refs, or a top-level subscription (`src/scene.ts`, `src/parallax.ts`).
 
