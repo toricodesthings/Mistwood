@@ -16,7 +16,7 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 - The pond mirrors the trees behind it, and the wood's colours are cooler at night and more golden at first light.
 - The wood feels deeper: mist gathers between far trees, lanterns light what is near them, and snow rests on boughs.
 - The trees behind the cottage are a wild mix of spires, old firs and pines in clumps, and the meadow has soft detail.
-- The walk from signing in to your account moves more smoothly.
+- The wood moves more smoothly on the walk to your account and as the mouse moves.
 
 ### Fixed
 
