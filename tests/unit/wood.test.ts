@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { compactPaths, flatOpacity } from "../../src/svg-path";
+import { atlasSized, compactPaths, flatOpacity } from "../../src/svg-path";
 import { COMPOSITION, paint } from "../../src/wood";
 
 const TREES = "far|back|mid|spire|fir|snag";
@@ -44,10 +44,30 @@ describe("paint", () => {
     });
 
     it("stays within the scene's size and filter budgets", () => {
-        const html = flatOpacity(compactPaths(paint(COMPOSITION)));
+        const html = flatOpacity(compactPaths(atlasSized(paint(COMPOSITION))));
         const gzipAt131 = 114_378;
         expect(gzipSync(html, { level: 9 }).length).toBeLessThanOrEqual(gzipAt131 * 1.15);
         expect(html.split('filter="url(').length - 1).toBeLessThanOrEqual(18);
+    });
+
+    it("cuts every swaying piece's frame to its drawing, since Chrome gives each one a layer of that size", () => {
+        const frames = [
+            ...paint(COMPOSITION).matchAll(
+                /<div class="sway[^>]*><svg viewBox="(\S+) (\S+) (\S+) (\S+)">(.*?)<\/svg>/g,
+            ),
+        ];
+        expect(frames.length).toBe(12);
+        for (const [, x, y, w, h, body] of frames) {
+            const [left, top, width, height] = [x, y, w, h].map(Number);
+            expect(width * height).toBeLessThan(0.06 * 1600 * 1000);
+            const points = [...body.matchAll(/ d="([^"]*)"/g)].flatMap(([, d]) =>
+                [...d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])]),
+            );
+            for (const [px, py] of points) {
+                expect(px > left && px < left + width).toBe(true);
+                expect(py > top && py < top + height).toBe(true);
+            }
+        }
     });
 
     it("never leaves a shape's opacity to a paint it inherits", () => {

@@ -318,6 +318,23 @@ export function stamp(body: string, x: number, y: number, sx: number, sy: number
         .replace(/ (cx|cy|rx|ry)="([^"]*)"/g, (_, name: string, n) => ` ${name}="${f(by[name](Number(n)))}"`);
 }
 
+/** The frame, in whole units, that holds every point and circle a body draws, with `pad` to spare around it. */
+export function bounds(body: string, pad: number): [x: number, y: number, width: number, height: number] {
+    const points = [...body.matchAll(/ d="([^"]*)"/g)].flatMap(([, d]) =>
+        [...d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map(([, x, y]): Point => [Number(x), Number(y)]),
+    );
+    for (const [shape] of body.matchAll(/<(?:circle|ellipse)[^>]*>/g)) {
+        const [cx, cy, r, rx = r, ry = r] = ["cx", "cy", "r", "rx", "ry"].map((name) => {
+            const value = shape.match(new RegExp(` ${name}="([^"]*)"`))?.[1];
+            return value === undefined ? undefined : Number(value);
+        });
+        points.push([cx! - rx!, cy! - ry!], [cx! + rx!, cy! + ry!]);
+    }
+    const [xs, ys] = [points.map(([x]) => x), points.map(([, y]) => y)];
+    const [x, y] = [Math.floor(Math.min(...xs) - pad), Math.floor(Math.min(...ys) - pad)];
+    return [x, y, Math.ceil(Math.max(...xs) + pad) - x, Math.ceil(Math.max(...ys) + pad) - y];
+}
+
 interface Limb {
     from: Point;
     angle: number;

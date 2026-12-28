@@ -82,10 +82,80 @@ export function relative(d: string): string {
 export const compactPaths = (html: string): string => html.replace(/\sd="([^"]*)"/g, (_, d) => ` d="${relative(d)}"`);
 
 // Chrome composites every element with an `opacity` as its own group, and scattered ones cost a layer each. On a shape
-// with only a fill, or only a stroke, that paint's own opacity gives the same pixels; a class may animate it, so those stay.
+// with only a fill, or only a stroke, that paint's own opacity gives the same pixels; a class may animate it, so those stay,
+// all but settled snow and the still stars.
 export const flatOpacity = (html: string): string =>
     html.replace(/<(?:path|circle|ellipse|rect|polygon)\b[^>]*>/g, (tag) => {
-        if (/\s(?:class|filter|fill-opacity|stroke-opacity)=/.test(tag)) return tag;
+        if (/\s(?:class="(?!(?:frost|star)")|(?:filter|fill-opacity|stroke-opacity)=)/.test(tag)) return tag;
         const paint = !/\sstroke=/.test(tag) ? "fill" : /\sfill="none"/.test(tag) ? "stroke" : "";
         return paint ? tag.replace(/\sopacity=/, ` ${paint}-opacity=`) : tag;
+    });
+
+type Cluster = { d: string; box: [left: number, top: number, right: number, bottom: number] };
+// Chrome draws a small path from an atlas on the GPU. A larger one it paints on the CPU and uploads as a texture of its own,
+// so the longest and shortest sides here keep a path inside the atlas on a large screen, in the scene's units.
+const LONG = 380;
+const SHORT = 95;
+
+const joined = (a: Cluster, b: Cluster): Cluster => ({
+    d: a.d + b.d,
+    box: [
+        Math.min(a.box[0], b.box[0]),
+        Math.min(a.box[1], b.box[1]),
+        Math.max(a.box[2], b.box[2]),
+        Math.max(a.box[3], b.box[3]),
+    ],
+});
+const touch = ({ box: a }: Cluster, { box: b }: Cluster) =>
+    a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3];
+const fits = ({ box: [l, t, r, b] }: Cluster) => Math.max(r - l, b - t) <= LONG && Math.min(r - l, b - t) <= SHORT;
+
+// Joins any two clusters `when` says to, until none are left.
+function gather(clusters: Cluster[], when: (a: Cluster, b: Cluster) => boolean): Cluster[] {
+    const out: Cluster[] = [];
+    for (let next of clusters) {
+        for (let i = out.findIndex((c) => when(c, next)); i >= 0; i = out.findIndex((c) => when(c, next)))
+            next = joined(out.splice(i, 1)[0], next);
+        out.push(next);
+    }
+    return out;
+}
+
+// Splits a path's separate marks into clusters that sit apart, so each paints exactly as it did in the whole.
+export function clusters(d: string, spread: number): string[] {
+    const marks = d.match(/M[^M]*/g) ?? [];
+    const parsed = marks.map((mark) => absolute(mark, 0));
+    if (marks.length < 2 || parsed.some((p) => !p)) return [d];
+    const boxed = marks.map((mark, i): Cluster => {
+        const pen: Pen = { x: 0, y: 0, sx: 0, sy: 0 };
+        const points = parsed[i]!.flatMap(({ cmd, args }) => {
+            move(pen, cmd, args);
+            return cmd === "H" || cmd === "V"
+                ? [[pen.x, pen.y]]
+                : args.flatMap((v, k) => (k % 2 ? [[args[k - 1], v]] : []));
+        });
+        const [xs, ys] = [points.map(([x]) => x), points.map(([, y]) => y)];
+        const pad = spread / 2 + 1;
+        return {
+            d: mark,
+            box: [Math.min(...xs) - pad, Math.min(...ys) - pad, Math.max(...xs) + pad, Math.max(...ys) + pad],
+        };
+    });
+    const apart = gather(boxed, touch);
+    if (fits(apart.reduce(joined))) return [d];
+    const packed = gather(apart, (a, b) => fits(joined(a, b)));
+    // Packing can make two boxes overlap; their marks still do not, so the paint is unchanged.
+    return packed.map((c) => c.d);
+}
+
+/** Cuts wide paths of many marks into small ones. Only where the paint is one colour: a gradient is fitted to the whole path. */
+export const atlasSized = (html: string): string =>
+    html.replace(/<path\b[^>]*\/>/g, (tag) => {
+        const d = tag.match(/\sd="([^"]*)"/)?.[1];
+        const paint = tag.match(/\s(?:fill|stroke)="var\([^"]*"/);
+        if (!d || !paint || /\s(?:id|filter|opacity)=|url\(/.test(tag)) return tag;
+        const spread = Number(tag.match(/\sstroke-width="([^"]*)"/)?.[1] ?? 0);
+        return clusters(d, spread)
+            .map((part) => tag.replace(d, part))
+            .join("");
     });
