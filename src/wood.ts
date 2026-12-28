@@ -24,6 +24,7 @@ import {
 } from "./shapes";
 import { LAMPLIT, lampLit, pools, warmed, type Light, type Piece } from "./lamplight";
 import { backed, bark, clods, glints, grain, forestFloor, groundDefs, relief, type Spine, weathered } from "./surfaces";
+import { meadow, RANKS, STAND, swell } from "./treeline";
 import { ELDERS, undergrowth } from "./undergrowth";
 
 const W = 1600;
@@ -410,16 +411,20 @@ export function paint(c: Composition): string {
     const rs = rng((c.seed ?? 7) + 777);
     // Surfaces draw from a stream of their own, so wear never moves what it is worn into.
     const rt = rng((c.seed ?? 7) + 333);
-    const shapes = variants(rng((c.seed ?? 7) + 888), lit);
+    const shapes = variants(rng((c.seed ?? 7) + 888), rng((c.seed ?? 7) + 444), lit);
     // Each midwood pine presses its own shade into the ground.
     const foot = `<ellipse cy="1" rx="38" ry="4" fill="url(#contactAO)"/>`;
     const groves =
         symbols("far", shapes.far) +
         symbols("back", shapes.back) +
-        symbols(
-            "mid",
-            shapes.mid.map((body) => foot + body),
-        );
+        (["mid", "spire", "fir", "snag"] as const)
+            .map((kind) =>
+                symbols(
+                    kind,
+                    shapes[kind].map((body) => foot + body),
+                ),
+            )
+            .join("");
     const grove: { body: string; x: number; y: number; w: number; h: number }[] = [];
     const deal = Object.fromEntries(Object.entries(COUNT).map(([kind, count]) => [kind, dealer(rs, count)])) as Record<
         Kind,
@@ -431,7 +436,6 @@ export function paint(c: Composition): string {
     };
     const pine = (kind: Kind, x: number, base: number, h: number, w: number, r: () => number, fill = "") => {
         const n = pick(kind, r, x < 0 && x > -SEAM);
-        if (kind === "mid") grove.push({ body: shapes.mid[n], x, y: base, w, h });
         return use(kind + n, x, base, (face(x) * w) / 100, h / 100, fill);
     };
     const p = c.path ?? { to: 0.5, from: 0.5 };
@@ -494,8 +498,9 @@ export function paint(c: Composition): string {
         ${aerial("pineFar", "color-mix(in oklab, var(--far), var(--ridge) 42%)", 34, 26)}
         ${aerial("pineBack", "color-mix(in oklab, var(--far), var(--ridge) 16%)", 30, 20)}
         ${aerial("pineBackDeep", "color-mix(in oklab, var(--far), var(--mid) 14%)", 30, 14)}
+        ${aerial("pineRear", "color-mix(in oklab, var(--mid), var(--far) 50%)", 34, 20)}
         ${aerial("pineWood", "var(--mid)", 20, 20, "leaf-lit")}
-        ${aerial("pineWoodDeep", "color-mix(in oklab, var(--mid), var(--near) 16%)", 20, 14, "leaf-lit")}
+        ${aerial("pineNear", "color-mix(in oklab, var(--mid), var(--near) 48%)", 10, 16, "leaf-lit")}
         <linearGradient id="thicket" x2="0" y2="1">${[
             [0, 0, 0],
             [0.25, 0.12, 0],
@@ -598,22 +603,20 @@ export function paint(c: Composition): string {
     );
 
     const home = c.cottage;
-    const pineBand =
-        (
-            kind: "back" | "mid",
-            r: () => number,
-            base: number,
-            dy: number,
-            h0: number,
-            dh: number,
-            wr: number,
-            gap = 0,
-        ) =>
+    const backPine = (r: () => number) => (x: number) => {
+        const h = 90 + r() * 110;
+        const fill = tint("pineBack");
+        return pine("back", x, HORIZON + 40 + r() * 20, h, h * (0.32 + r() * 0.1), r, fill);
+    };
+    // An even row of pines once stood here; its draws are spent so everything after stays where it was.
+    const oldRow =
+        (r: () => number, gap = 0) =>
         (x: number) => {
             if (gap && home && Math.abs(x - home.x) < gap * (home.s ?? 1)) return "";
-            const h = h0 + r() * dh;
-            const fill = tint(kind === "mid" ? "pineWood" : "pineBack");
-            return pine(kind, x, HORIZON + base + r() * dy, h, h * (wr + r() * 0.1), r, fill);
+            spend(r, 3);
+            tint("");
+            pick("mid", r, x < 0 && x > -SEAM);
+            return "";
         };
     const brushAt =
         (r: () => number, gap = 0) =>
@@ -622,16 +625,33 @@ export function paint(c: Composition): string {
                 ? ""
                 : `<ellipse cx="${f(x)}" cy="${f(HORIZON + 70 + r() * 8)}" rx="${f(16 + r() * 22)}" ry="${f(7 + r() * 9)}"/>`;
     const backPines =
-        scan(-40, W + 40, () => 22 + rand() * 30, pineBand("back", rand, 40, 20, 90, 110, 0.32)) +
-        scan(-WEST, -50, () => 22 + rw() * 30, pineBand("back", rw, 40, 20, 90, 110, 0.32));
-    const midPines =
-        scan(-40, W + 40, () => 40 + rand() * 60, pineBand("mid", rand, 78, 30, 170, 190, 0.3, 80)) +
-        scan(-WEST, -80, () => 40 + rw() * 60, pineBand("mid", rw, 78, 30, 170, 190, 0.3));
+        scan(-40, W + 40, () => 22 + rand() * 30, backPine(rand)) +
+        scan(-WEST, -50, () => 22 + rw() * 30, backPine(rw));
+    scan(-40, W + 40, () => 40 + rand() * 60, oldRow(rand, 80));
+    scan(-WEST, -80, () => 40 + rw() * 60, oldRow(rw));
+    const midPines = RANKS.flatMap((rank) =>
+        STAND[rank].map(([kind, n, x, y, h, w]) => {
+            grove.push({ body: shapes[kind][n], x, y, w, h });
+            return use(
+                kind + n,
+                x,
+                y,
+                (face(x) * w) / 100,
+                h / 100,
+                rank === "pineWood" ? "" : ` fill="url(#${rank})"`,
+            );
+        }),
+    ).join("");
     const brush =
         scan(-20, W + 20, () => 14 + rand() * 18, brushAt(rand, 40)) +
         scan(-WEST, -40, () => 14 + rw() * 18, brushAt(rw));
     // The floor's own edge, the west's included, and the ground the midwood stands on just below it.
-    const edge = `M${-WEST} ${HORIZON + 68} C${-800} ${HORIZON + 78} ${-400} ${HORIZON + 64} 0 ${HORIZON + 70} C400 ${HORIZON + 50} 1200 ${HORIZON + 90} ${W} ${HORIZON + 60}`;
+    const wander = noise(rng((c.seed ?? 7) + 666));
+    const line = [
+        ...cubic([-WEST, HORIZON + 68], [-800, HORIZON + 78], [-400, HORIZON + 64], [0, HORIZON + 70], 32),
+        ...cubic([0, HORIZON + 70], [400, HORIZON + 50], [1200, HORIZON + 90], [W, HORIZON + 60], 44).slice(1),
+    ];
+    const edge = `M${open(line.map(([x, y]): Point => [x, y - swell(x, wander)]))}`;
     const ground = `<path d="${edge} V${HORIZON + 180} H${-WEST}Z" transform="translate(0 4)" fill="var(--floor-far)"/>`;
     const pool = H - 115;
     const beams = (c.beams ?? [0.42, 0.55]).map((bx, i) => {
@@ -991,7 +1011,7 @@ export function paint(c: Composition): string {
         0.35,
         `<path d="${edge} V${H} H${-WEST}Z" fill="url(#floorGrad)"/>
          ${seam}${laid.under}${trodden}${laid.over}${worn}
-         ${dapple}${beams.join("")}<g>${drifts}</g>${pond}${stones}${backed(wear)}${saplings}${grown?.floorBack ?? ""}${pools(lights, [...catches, ...(grown?.rooted ?? [])])}<g fill="url(#blade)">${grass}</g>${backed(warmed(lights, catches), LAMPLIT)}${grown?.floor ?? ""}`,
+         ${dapple}${beams.join("")}<g>${drifts}</g>${pond}${stones}${backed(wear)}${c.undergrowth ? meadow(shapes) : ""}${saplings}${grown?.floorBack ?? ""}${pools(lights, [...catches, ...(grown?.rooted ?? [])])}<g fill="url(#blade)">${grass}</g>${backed(warmed(lights, catches), LAMPLIT)}${grown?.floor ?? ""}`,
         pondDefs,
     );
     // At the trees' own depth, so each shadow keeps to its tree's foot wherever the camera stands.

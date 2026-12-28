@@ -15,6 +15,7 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 - Everything in the wood sits in the same moonlight and hearth light, and the pond mirrors what stands on its bank.
 - The pond mirrors the trees behind it, and the wood's colours are cooler at night and more golden at first light.
 - The wood feels deeper: mist gathers between far trees, lanterns light what is near them, and snow rests on boughs.
+- The trees behind the cottage are a wild mix of spires, old firs and pines in clumps, and the meadow has soft detail.
 
 ### Fixed
 

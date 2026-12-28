@@ -24,6 +24,7 @@ Never holds secrets, queries Postgres, loads third-party assets, or uses state/C
 
 - `src/wood.ts` (`paint(COMPOSITION)`) is injected into `index.html` at build time by the `wood` plugin in `vite.config.ts`, its path data rewritten as relative commands by `compactPaths` and its shapes' `opacity` moved onto their paint by `flatOpacity` (`src/svg-path.ts`), because Chrome groups every element with an `opacity`.
 - `src/shapes.ts` draws the wood's pines, tufts, stones, drifts, boughs and leaves at build time. Place packed pines and blooms with `use`; `stamp` anything that stands apart, because Chrome gives each scattered `<use>` its own layer (204 became 366).
+- `src/treeline.ts` places the midwood's trees (`STAND`, three ranks from pale to dark) and the meadow's low growth by hand for `COMPOSITION`; keep neighbours unlike and gaps uneven, which `tests/unit/wood.test.ts` checks.
 - `src/surfaces.ts` paints what things are made of: bark, log grain, stone wear, snow glints and the forest floor's patches, all from the `rt` stream so wear never moves the layout.
 - `src/lamplight.ts` paints what each lantern lights: its ground pool, the sides that face it and the short shadows. A new lantern needs a `Light`, and anything it should light a `Piece`.
 - Hide night snow with the `--rime` pigment, not only `.frost`: theme rules never reach the copies `<use>` draws.

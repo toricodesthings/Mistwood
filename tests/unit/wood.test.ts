@@ -4,6 +4,17 @@ import { describe, expect, it } from "vitest";
 import { compactPaths, flatOpacity } from "../../src/svg-path";
 import { COMPOSITION, paint } from "../../src/wood";
 
+const TREES = "far|back|mid|spire|fir|snag";
+// Every tree of one midwood kind in the band that stands nearest, left to right: its species is its id without the number.
+const midwood = () => {
+    const [near] = [
+        ...paint(COMPOSITION).matchAll(new RegExp(`(?:<use href="#(?:${TREES})\\d+"[^>]*>){2,}`, "g")),
+    ].slice(-1);
+    return [...near[0].matchAll(/#([a-z]+)\d+" transform="matrix\((\S+) 0 0 (\S+) (\S+) (\S+)\)/g)]
+        .map(([, species, , sy, x, y]) => ({ species, h: Number(sy) * 100, x: Number(x), y: Number(y) }))
+        .sort((a, b) => a.x - b.x);
+};
+
 describe("paint", () => {
     it("is deterministic for a seed", () => {
         expect(paint(COMPOSITION)).toBe(paint(COMPOSITION));
@@ -12,7 +23,7 @@ describe("paint", () => {
     it("keeps the base pine and trunk layout unchanged when optics is enabled", () => {
         const base = paint({ ...COMPOSITION, optics: false });
         const withOptics = paint({ ...COMPOSITION, optics: true });
-        const pines = (html: string) => html.match(/<use href="#(?:far|back|mid)\d+"[^>]*>/g) ?? [];
+        const pines = (html: string) => html.match(new RegExp(`<use href="#(?:${TREES})\\d+"[^>]*>`, "g")) ?? [];
         const baseTrunks = [...base.matchAll(/<polygon fill="url\(#bark[LR]\)" points="([^"]+)"\/>/g)].map((m) => m[1]);
         const opticTrunks = [...withOptics.matchAll(/<polygon fill="url\(#cyl[LR]\)" points="([^"]+)"\/>/g)].map(
             (m) => m[1],
@@ -47,15 +58,37 @@ describe("paint", () => {
     });
 
     it("never stands two copies of the same pine side by side", () => {
-        const bands = [...paint(COMPOSITION).matchAll(/(?:<use href="#(?:far|back|mid)\d+"[^>]*>){2,}/g)].map(
-            ([band]) =>
-                [...band.matchAll(/#(\w+)" transform="matrix\(\S+ 0 0 \S+ (\S+) /g)]
-                    .map(([, id, x]) => ({ id, x: Number(x) }))
-                    .sort((a, b) => a.x - b.x),
+        const bands = [
+            ...paint(COMPOSITION).matchAll(new RegExp(`(?:<use href="#(?:${TREES})\\d+"[^>]*>){2,}`, "g")),
+        ].map(([band]) =>
+            [...band.matchAll(/#(\w+)" transform="matrix\(\S+ 0 0 \S+ (\S+) /g)]
+                .map(([, id, x]) => ({ id, x: Number(x) }))
+                .sort((a, b) => a.x - b.x),
         );
         expect(bands.length).toBe(3);
         for (const band of bands)
             for (let i = 1; i < band.length; i++) expect(band[i].id === band[i - 1].id, `x=${band[i].x}`).toBe(false);
+    });
+
+    it("mixes the midwood: neighbours differ in species or clearly in height", () => {
+        const alike = midwood().flatMap((t, i, all) => {
+            const next = all[i + 1];
+            const same = next?.species === t.species && Math.max(t.h, next.h) / Math.min(t.h, next.h) < 1.25;
+            return same ? [`${t.species} x=${t.x} beside x=${next.x}`] : [];
+        });
+        expect(alike).toEqual([]);
+    });
+
+    it("stands the midwood in uneven clumps with real gaps, on staggered ground", () => {
+        // Right of the cottage and its elder tree, where no clearing widens a gap.
+        const row = midwood().filter((t) => t.x > 480 && t.x < 1600);
+        const gaps = row.slice(1).map((t, i) => t.x - row[i].x);
+        const mean = gaps.reduce((a, b) => a + b, 0) / gaps.length;
+        const spread = Math.sqrt(gaps.reduce((sum, g) => sum + (g - mean) ** 2, 0) / gaps.length) / mean;
+        expect(spread).toBeGreaterThan(0.45);
+        expect(gaps.filter((g) => g > mean * 1.6).length).toBeGreaterThanOrEqual(2);
+        const feet = row.map((t) => t.y);
+        expect(Math.max(...feet) - Math.min(...feet)).toBeGreaterThan(40);
     });
 
     it("contains no third-party http URLs", () => {

@@ -3,7 +3,52 @@
 export type Rand = () => number;
 export type Point = [x: number, y: number];
 
-const PINE = { slim: 0.86, hem: 6, droop: 0.06, lift: 0.24 };
+// How a conifer grows: its tiers (and how many more it may have), how wide its crown starts, how far a tier hangs over the
+// next, how uneven its boughs are, and how its hem hangs and lifts.
+interface Habit {
+    tiers: number;
+    more: number;
+    crown: number;
+    deep: number;
+    ragged: number;
+    hem: number;
+    droop: number;
+    lift: number;
+    /** How far down the last tier starts, how unevenly the tiers are set, and a trunk that shows between them. */
+    reach?: number;
+    uneven?: number;
+    bole?: boolean;
+}
+const PINE: Habit = { tiers: 4, more: 2, crown: 0.36, deep: 1, ragged: 0.2, hem: 6, droop: 0.06, lift: 0.24 };
+const SLIM = 0.86;
+// Narrow and shaggy, many short tiers hanging close.
+const SPIRE: Habit = {
+    tiers: 8,
+    more: 3,
+    crown: 0.42,
+    deep: 1.3,
+    ragged: 0.5,
+    hem: 3,
+    droop: 0.16,
+    lift: 0.04,
+    reach: 88,
+    uneven: 0.5,
+    bole: true,
+};
+// Old and broad, its shelves worn uneven and set apart, so the trunk shows between them.
+const FIR: Habit = {
+    tiers: 6,
+    more: 2,
+    crown: 0.34,
+    deep: 1.12,
+    ragged: 0.95,
+    hem: 5,
+    droop: 0.2,
+    lift: 0.1,
+    reach: 88,
+    uneven: 0.9,
+    bole: true,
+};
 const BOUGH = { spread: 0.72, levels: 3 };
 export const BOUGH_LIFT = 0.42;
 const LEAF = { size: 0.82, flat: 0.62, tooth: 8.5, point: 0.7 };
@@ -96,25 +141,34 @@ const moonside = (d: string, snow: number) => `<path d="${d}" fill="url(#snowFac
 const nearPine = (d: Record<"deep" | "bright" | "load", string>, snow: number) =>
     `<g fill="url(#shadowSoft)" fill-opacity=".5">${d.deep}</g>${moonside(d.bright, snow)}<path d="${d.load}" fill="var(--rime)" fill-opacity=".34"/>`;
 
+// Where tier k of n starts and ends, from the crown (-100) to the ground (0).
+function tier(r: Rand, { reach = 74, uneven, deep }: Habit, n: number, k: number): [top: number, bot: number] {
+    const set = uneven && k ? (r() - 0.5) * uneven : 0;
+    const top = -100 + reach * ((k + set) / n);
+    return [top, deep === 1 ? -100 + 90 * ((k + 1) / n) : top + (100 / n) * deep];
+}
+const bole = (habit: Habit, lean: number): string =>
+    habit.bole ? `M${at([lean, -92])}L-3.4 2L3.4 2L${at([lean + 1, -92])}Z` : "M-3 -8L3 -8L3 2L-3 2Z";
+
 // A pine standing on 0,0 in a 100×100 box: tiers of drooping boughs with a broken hem, snow on the moon's side.
-function pine(r: Rand, hem: number, snow: number, lit: number): string {
-    const n = 4 + Math.floor(r() * 2);
+function pine(r: Rand, habit: Habit, snow: number, lit: number): string {
+    const { hem, droop, lift, ragged } = habit;
+    const n = habit.tiers + Math.floor(r() * habit.more);
     const lean = (r() - 0.5) * 8;
     let body = "";
     let bright = "";
     let deep = "";
     let load = "";
     for (let k = 0; k < n; k++) {
-        const top = -100 + 74 * (k / n);
-        const bot = -100 + 90 * ((k + 1) / n);
+        const [top, bot] = tier(r, habit, n, k);
         const dh = bot - top;
-        const hw = 50 * PINE.slim * (0.36 + (0.64 * (k + 1)) / n) * (0.9 + r() * 0.2);
-        const skew = 0.88 + r() * 0.24;
+        const hw = 50 * SLIM * (habit.crown + ((1 - habit.crown) * (k + 1)) / n) * (1 + (r() - 0.5) * ragged);
+        const skew = 1 + (r() - 0.5) * ragged * 1.2;
         const tx = lean * (1 - k / n);
         const [l, right] = [tx - hw * skew, tx + hw * (2 - skew)];
-        const tip = () => bot - dh * (PINE.lift + r() * 0.06);
+        const tip = () => bot - dh * (lift + r() * 0.06);
         const [yl, yr] = [tip(), tip()];
-        const sag = (u: number) => yl + (yr - yl) * u + dh * (PINE.droop + PINE.lift) * 4 * u * (1 - u);
+        const sag = (u: number) => yl + (yr - yl) * u + dh * (droop + lift) * 4 * u * (1 - u);
         let fringe = "";
         for (let i = 0; i < hem; i++) {
             const u0 = i / hem;
@@ -137,7 +191,42 @@ function pine(r: Rand, hem: number, snow: number, lit: number): string {
         const [far, yf] = lit > 0 ? [right - tx, yr] : [l - tx, yl];
         bright += `M${at([tx, top])}Q${at([tx + far * 0.42, top + dh * 0.58])} ${at([tx + far * 0.92, yf - dh * 0.03])}Q${at([tx + far * 0.66, top + dh * 0.86])} ${at([tx + far * 0.5, top + dh * 0.62])}Q${at([tx + far * 0.36, top + dh * 0.66])} ${at([tx + far * 0.05, top + dh * 0.2])}Z`;
     }
-    return `<path d="${body}M-3 -8L3 -8L3 2L-3 2Z"/>${snow > 0.3 ? nearPine({ deep, bright, load }, snow) : moonside(bright, snow)}`;
+    return `<path d="${body}${bole(habit, lean)}"/>${snow > 0.3 ? nearPine({ deep, bright, load }, snow) : moonside(bright, snow)}`;
+}
+
+// A dead pine on 0,0 in the same box: a bole snapped off at the top, a few broken limbs, and light down the moon's side.
+function snag(r: Rand, lit: number): string {
+    const lean = (r() - 0.5) * 12;
+    const half = (y: number) => 1.6 + (1 + y / 100) * 4.6;
+    const cx = (y: number) => (-y / 100) * lean;
+    let limbs = "";
+    let snow = "";
+    for (let i = 0; i < 7; i++) {
+        const y = -34 - i * 8 - r() * 7;
+        const dir = i % 2 ? 1 : -1;
+        const len = (34 - i * 2.6) * (0.25 + r() * 0.75);
+        const tip: Point = [cx(y) + dir * len, y - 5 + r() * 9];
+        const bend: Point = [cx(y) + dir * len * 0.55, y - 1 + r() * 2];
+        // Both sides wind the way the bole does, so no limb cuts a hole where it joins.
+        const [first, last]: Point[] =
+            dir > 0
+                ? [
+                      [cx(y), y + 1.6],
+                      [cx(y), y - 1.6],
+                  ]
+                : [
+                      [cx(y), y - 1.6],
+                      [cx(y), y + 1.6],
+                  ];
+        const [out, back]: Point[] = [first, last].map((q): Point => [bend[0], bend[1] + (q[1] - y) * 0.7]);
+        limbs += `M${at(first)}Q${at(out)} ${at(tip)}Q${at(back)} ${at(last)}Z`;
+        snow += `M${at([cx(y) + dir * 3, y - 2])}Q${at([bend[0], bend[1] - 1.7])} ${at(tip)}Q${at([bend[0], bend[1] - 0.2])} ${at([cx(y) + dir * 3, y - 0.8])}Z`;
+    }
+    const top = -100;
+    const side = (y: number, k: number): Point => [cx(y) + lit * half(y) * k, y];
+    const stem = `M${at([lean - 1.6, top + 7])}L-6.4 2L6.4 2L${at([lean + 1.7, top + 3])}L${at([lean + 0.7, top + 8])}L${at([lean - 0.4, top])}Z`;
+    const edge = `M${at(side(top + 8, 0.9))}L${at(side(-4, 0.95))}L${at(side(-4, 0.45))}Z`;
+    return `<path d="${stem}${limbs}"/>${moonside(edge, 0.6)}<path d="${snow}" fill="var(--rime)" fill-opacity=".4"/>`;
 }
 
 function tuft(r: Rand): string {
@@ -183,14 +272,18 @@ function drift(r: Rand, lit: number): string {
     return `<path d="${closed([...ridge, ...foot])}" fill="url(#drift)"/><path class="frost" d="${closed([...lip, ...shade])}" fill="url(#snowFace)" opacity=".26"/>`;
 }
 
-export const COUNT = { far: 8, back: 7, mid: 8, tuft: 8, stone: 5, drift: 5 };
+export const COUNT = { far: 8, back: 7, mid: 8, spire: 4, fir: 4, snag: 2, tuft: 8, stone: 5, drift: 5 };
 export type Kind = keyof typeof COUNT;
 
-export function variants(r: Rand, lit: number): Record<Kind, string[]> {
+/** Every variant of every kind. `wild` draws the kinds that joined the wood later, so the rest keep their shapes. */
+export function variants(r: Rand, wild: Rand, lit: number): Record<Kind, string[]> {
     const draw: Record<Kind, () => string> = {
-        far: () => pine(r, 2, 0.16, lit),
-        back: () => pine(r, 3, 0.24, lit),
-        mid: () => pine(r, PINE.hem, 0.42, lit),
+        far: () => pine(r, { ...PINE, hem: 2 }, 0.16, lit),
+        back: () => pine(r, { ...PINE, hem: 3 }, 0.24, lit),
+        mid: () => pine(r, PINE, 0.42, lit),
+        spire: () => pine(wild, SPIRE, 0.42, lit),
+        fir: () => pine(wild, FIR, 0.42, lit),
+        snag: () => snag(wild, lit),
         tuft: () => tuft(r),
         stone: () => stone(r, lit),
         drift: () => drift(r, lit),
@@ -200,6 +293,9 @@ export function variants(r: Rand, lit: number): Record<Kind, string[]> {
         far: kind("far"),
         back: kind("back"),
         mid: kind("mid"),
+        spire: kind("spire"),
+        fir: kind("fir"),
+        snag: kind("snag"),
         tuft: kind("tuft"),
         stone: kind("stone"),
         drift: kind("drift"),
