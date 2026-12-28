@@ -255,6 +255,51 @@ function trunk(
     return { body: out, leaves };
 }
 
+// The middle of the chimney's mouth, in the cottage's own units, where its smoke starts.
+const FLUE: Point = [15.4, -55.4];
+// A stone stack that stands on the roof's near slope: the face toward the gable lies in shade, the one along the ridge in
+// moonlight, and each foot follows the slope it rises from.
+function chimney(P: (px: number, py: number) => string, s: number): string {
+    // Three corners of its foot, each a step across (u) and down (v) the roof.
+    const roof = (u: number, v: number): Point => [-12 + u * 33 + v * 16, -39 - u * 5 + v * 18];
+    const [back, near, far] = [roof(0.62, 0.15), roof(0.62, 0.36), roof(0.77, 0.36)];
+    const top = -53;
+    const rise = far[1] - near[1];
+    const poly = (p: Point[]) => `M${p.map(([px, py]) => P(px, py)).join("L")}Z`;
+    // The stack's two faces, then the wider slab that caps it.
+    const shade =
+        poly([back, near, [near[0], top], [back[0], top]]) +
+        poly([
+            [back[0] - 0.8, top + 0.6],
+            [near[0], top + 0.8],
+            [near[0], top - 1],
+            [back[0] - 0.8, top - 1.2],
+        ]);
+    const light =
+        poly([near, far, [far[0], top + rise], [near[0], top]]) +
+        poly([
+            [near[0], top + 0.8],
+            [far[0] + 0.8, top + 0.6 + rise],
+            [far[0] + 0.8, top - 1.2 + rise],
+            [near[0], top - 1],
+        ]);
+    const cast = poly([back, near, [near[0] - 7.5, near[1] + 0.6], [back[0] - 7, back[1] + 0.9]]);
+    const courses = [-39.4, -42.4, -45.4, -48.4]
+        .map((y, i) => {
+            const joint = near[0] + (i % 2 ? 1.5 : 3.2);
+            return `M${P(i ? back[0] : near[0] - 1.6, y)}L${P(near[0], y)}L${P(far[0], y + rise)}M${P(joint, y - 0.2)}L${P(joint, y - 3.2)}`;
+        })
+        .join("");
+    const [l, m, r] = [back[0] - 1, near[0], far[0] + 1];
+    const mouth = P(...FLUE).split(" ");
+    return `<path d="${shade}" style="fill:color-mix(in oklab, var(--far), var(--near) 52%)"/>
+        <path d="${light}" style="fill:color-mix(in oklab, var(--far), var(--bark-rim) 14%)"/>
+        <path d="${courses}" fill="none" stroke="var(--shadow-scene)" stroke-opacity=".34" stroke-width="${f(0.45 * s)}"/>
+        <path d="M${P(l, top - 1.2)}Q${P(l + 0.4, top - 3)} ${P(l + 2.6, top - 3)}L${P(r - 1.6, top - 3.6 + rise)}Q${P(r + 0.2, top - 3 + rise)} ${P(r, top - 1.4 + rise)}Q${P((m + r) / 2, top - 0.3 + rise / 2)} ${P(m, top - 0.7)}Q${P((l + m) / 2, top - 0.2)} ${P(l, top - 1.2)}Z" fill="var(--snow)"/>
+        <ellipse cx="${mouth[0]}" cy="${mouth[1]}" rx="${f(2 * s)}" ry="${f(0.55 * s)}" fill="var(--near)"/>
+        <path d="M${P(back[0] - 0.6, back[1] - 0.6)}Q${P(near[0] - 2.4, near[1] - 2.2)} ${P(near[0], near[1] - 1.3)}Q${P(near[0] + 2, near[1] - 1.9)} ${P(far[0] + 0.8, far[1] - 0.7)}Q${P(far[0], far[1] + 1.1)} ${P(near[0], near[1] + 1)}Q${P(near[0] - 2.4, near[1] - 0.6)} ${P(back[0] - 0.6, back[1] - 0.6)}Z" fill="var(--snow)"/><path d="${cast}" fill="var(--shadow-scene)" fill-opacity=".17"/>`;
+}
+
 function cottage({ x, s = 1 }: { x: number; s?: number }, o: boolean, lit: number, rt: () => number): string {
     const y = HORIZON + 46;
     const P = (px: number, py: number) => `${f(x + px * s)} ${f(y + py * s)}`;
@@ -273,7 +318,6 @@ function cottage({ x, s = 1 }: { x: number; s?: number }, o: boolean, lit: numbe
         endDots += `<circle cx="${f(x + 2 * s)}" cy="${f(y - v * s)}" r="${f(0.45 * s)}"/>`;
         frontLogs += `M${P(-24, -v)}H${f(x + 2 * s)}`;
     }
-    const chimneyCourses = [45, 48, 51].map((v) => `M${P(22, -v)}L${P(28, -(v + 1))}`).join("");
     const fringe = `M${P(4, -21)}L${P(37, -26)}L${P(37, -24)}Q${P(30, -20.8)} ${P(28, -23.4)}Q${P(22, -19.8)} ${P(18, -21.8)}Q${P(11, -17.8)} ${P(8, -20.4)}Q${P(5, -18.4)} ${P(4, -19)}Z`;
     const roof = `
         <path d="M${P(-25, 0.5)}H${f(x + 2 * s)}L${P(34, -4.5)}L${P(34, -2)}L${P(2, 3)}H${f(x - 25 * s)}Z" fill="var(--far)"/>
@@ -283,12 +327,7 @@ function cottage({ x, s = 1 }: { x: number; s?: number }, o: boolean, lit: numbe
         <path d="${fringe}" fill="var(--snow)" opacity=".96"/>
         <path d="M${P(-12, -39)}L${P(21, -44)}" stroke="var(--snow)" stroke-width="${f(1.8 * s)}" stroke-linecap="round"/>
         <path d="M${P(-27, -20)}L${P(-11, -40.5)}L${P(4.5, -20.5)}" stroke="var(--snow)" stroke-width="${f(2.4 * s)}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-        <path d="M${P(-11, -39.8)}L${P(21, -44.8)}M${P(21.2, -44)}L${P(36.9, -26.2)}" stroke="var(--rim)" stroke-width="${f(0.6 * s)}" stroke-linejoin="round" fill="none"/>
-        <path d="M${P(22, -42)}L${P(28, -43)}L${P(28, -54)}L${P(22, -53)}Z" fill="var(--far)"/>
-        <path d="${chimneyCourses}" stroke="var(--shadow-scene)" stroke-opacity=".34" stroke-width="${f(0.5 * s)}"/>
-        <path d="M${P(21.2, -52.8)}L${P(28.8, -54)}L${P(28.8, -55.2)}L${P(21.2, -54)}Z" style="fill:color-mix(in oklab, var(--far), var(--near) 35%)"/>
-        <path d="M${P(21, -54)}Q${P(25, -56.4)} ${P(29.4, -55)}L${P(29.8, -53.8)}L${P(21.4, -52.8)}Z" fill="var(--snow)"/>
-        <path d="M${P(22.9, -54.4)}Q${P(25, -56.6)} ${P(27.6, -55.2)}Q${P(25.6, -53.7)} ${P(22.9, -54.4)}Z" fill="var(--near)"/>`;
+        <path d="M${P(-11, -39.8)}L${P(21, -44.8)}M${P(21.2, -44)}L${P(36.9, -26.2)}" stroke="var(--rim)" stroke-width="${f(0.6 * s)}" stroke-linejoin="round" fill="none"/>`;
     if (!o) {
         const sideWin = (u0: number, u1: number) =>
             `<path class="window" d="${quad(u0, u1, 7, 15)}" fill="var(--hearth)"/><path d="M${side((u0 + u1) / 2, 7)}L${side((u0 + u1) / 2, 15)}M${side(u0, 11)}L${side(u1, 11)}" stroke="var(--bark)" stroke-width="${f(0.9 * s)}"/>`;
@@ -299,7 +338,7 @@ function cottage({ x, s = 1 }: { x: number; s?: number }, o: boolean, lit: numbe
         <path d="${logs}" stroke="var(--shadow-scene)" stroke-opacity=".34" stroke-width="${f(0.7 * s)}"/>
         <path d="M${P(-24, 0)}H${f(x + 2 * s)}V${f(y - 22 * s)}L${P(-11, -39)}L${P(-24, -22)}Z" fill="var(--bark)"/>
         <path d="${frontLogs}" stroke="var(--shadow-scene)" stroke-opacity=".38" stroke-width="${f(0.7 * s)}"/>
-        <path d="M${P(2, 0)}V${f(y - 22 * s)}" stroke="var(--bark-rim)" stroke-width="${f(0.8 * s)}" opacity=".35"/>${roof}
+        <path d="M${P(2, 0)}V${f(y - 22 * s)}" stroke="var(--bark-rim)" stroke-width="${f(0.8 * s)}" opacity=".35"/>${roof}${chimney(P, s)}
         <circle class="window" cx="${f(x - 11 * s)}" cy="${f(y - 29 * s)}" r="${f(2.6 * s)}" fill="var(--hearth)"/>
         <path class="window" d="M${P(-16, 0)}v${f(-12 * s)}a${f(5 * s)} ${f(5 * s)} 0 0 1 ${f(10 * s)} 0v${f(12 * s)}Z" fill="var(--hearth)" opacity=".92"/>
         <rect class="window" x="${f(x - 3 * s)}" y="${f(y - 15 * s)}" width="${f(3.5 * s)}" height="${f(7 * s)}" rx="${f(0.6 * s)}" fill="var(--hearth)" opacity=".85"/>
@@ -356,7 +395,7 @@ function cottage({ x, s = 1 }: { x: number; s?: number }, o: boolean, lit: numbe
         <path d="${frontLogs}" stroke="var(--bark-rim)" stroke-opacity=".1" stroke-width="${f(0.45 * s)}" transform="translate(0 ${f(-0.6 * s)})"/><path d="${frontLogs}" stroke="var(--shadow-scene)" stroke-opacity=".38" stroke-width="${f(0.7 * s)}"/>${frontGrain}
         <path d="M${P(-24, -22)}L${P(-11, -39)}L${P(2, -22)}L${P(2, -15)}L${P(-11, -31)}L${P(-24, -15)}Z" fill="url(#eave)"/>
         <g style="fill:color-mix(in oklab, var(--bark), var(--bark-rim) 40%)">${ends}</g>
-        <g fill="var(--shadow-scene)" opacity=".32">${endDots}</g>${roof}${ripples}${glints(slope, 0.45 * s)}
+        <g fill="var(--shadow-scene)" opacity=".32">${endDots}</g>${roof}${ripples}${glints(slope, 0.45 * s)}${chimney(P, s)}
         <g class="window" opacity=".78">
             <circle cx="${f(x + (2 + 0.185 * 32) * s)}" cy="${f(y - (11.5 + 0.185 * 5) * s)}" r="${f(11 * s)}" fill="url(#hearthGlow)"/>
             <circle cx="${f(x + (2 + 0.5 * 32) * s)}" cy="${f(y - (7 + 0.5 * 5) * s)}" r="${f(15 * s)}" fill="url(#hearthGlow)"/>
@@ -681,7 +720,7 @@ export function paint(c: Composition): string {
         ? smokeSpecs
               .map(([dur, delay, drift, rx, ry]) => {
                   const s = home.s ?? 1;
-                  const [cx, cy] = [home.x + 25 * s, HORIZON + 46 - 58 * s];
+                  const [cx, cy] = [home.x + FLUE[0] * s, HORIZON + 46 + (FLUE[1] - 3) * s];
                   return sway(
                       cx,
                       cy,

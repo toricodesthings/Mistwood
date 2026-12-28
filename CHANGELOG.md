@@ -20,6 +20,7 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 ### Fixed
 
 - The woodpile and bench by the cottage show again on the account page.
+- The cottage's chimney stands on its roof, with two sides, snow at its foot and smoke from its mouth.
 
 ## [1.3.1] - 2026-12-18
 
