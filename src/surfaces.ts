@@ -74,8 +74,8 @@ export function weathered(r: Rand, lit: number): string {
             times(5, (i): Point => [x + Math.cos(i * 1.26) * w * (0.8 + r() * 0.5), y + Math.sin(i * 1.26) * w * 0.55]),
         );
     const mottle = times(3, (i) => fleck((i - 1) * 5 + lit * 1.5, (i % 2) * 2.6 - 0.5, 1.6 + r() * 1.2)).join("");
-    const moss = times(3, (i) => fleck(-lit * (2.8 + i * 2.8), 3.4 - i * 1.3, 1.5 + r() * 0.9)).join("");
-    return `<symbol id="wear" overflow="visible"><path d="${mottle}" fill="var(--bark-rim)" fill-opacity=".13"/><path d="${moss}" fill="var(--moss)" fill-opacity=".8"/></symbol>`;
+    const moss = times(3, (i) => fleck(-lit * (3 + i * 2.6), 3 - i * 1.5, 2.6 - i * 0.7 + r() * 0.4)).join("");
+    return `<symbol id="wear" overflow="visible"><path d="${mottle}" fill="var(--bark-rim)" fill-opacity=".13"/><path d="${moss}" fill="var(--moss)" fill-opacity=".55"/></symbol>`;
 }
 
 /** Sparse moonlit glints. Snow only: first light has none. */
