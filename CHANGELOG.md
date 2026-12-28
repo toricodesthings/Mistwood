@@ -12,6 +12,10 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 
 - The wood's trees, boughs, ridge and path have more natural shapes, and the page downloads about a third less.
 
+### Fixed
+
+- The woodpile and bench by the cottage show again on the account page.
+
 ## [1.3.1] - 2026-12-18
 
 - The wood has finer moonlit detail, consistent shadows, and a smoother walk home through drifting mist.

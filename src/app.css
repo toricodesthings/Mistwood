@@ -688,7 +688,7 @@ a:hover { color: var(--ink-primary); }
 }
 
 /* Held on its first frame until the first paint of the wood is done (steady.ts plays it), so it never starts mid-raster. */
-.wood :is(.sky, .stars, .ridge, .midwood, .floor, .trunk-l, .trunk-r, .canopy, .props > svg, .fog),
+.wood :is(.sky, .stars, .ridge, .midwood, .floor, .trunk-l, .trunk-r, .canopy, .fog),
 .wood::after { animation-play-state: paused; }
 
 @keyframes expose {
@@ -1426,7 +1426,7 @@ a:hover { color: var(--ink-primary); }
         transition-duration: 1ms !important;
     }
     .firefly, .snowfall { display: none; }
-    .wood :is(.sky, .stars, .ridge, .midwood, .floor, .trunk-l, .trunk-r, .canopy, .props > svg, .fog),
+    .wood :is(.sky, .stars, .ridge, .midwood, .floor, .trunk-l, .trunk-r, .canopy, .fog),
     .wood::after { animation-play-state: running; }
     .wood :is(.fog::before, .leaf, .smoke, .motes span, .star.tw, .shimmer, .bloom, .window, .hearth-glow, .lantern, .beam) {
         animation: none;

@@ -43,6 +43,12 @@ describe("type ladder", () => {
 });
 
 describe("arrival wood transitions", () => {
+    it("never holds the account's props, which arrive after the opening has played", () => {
+        const held = css.match(/([^{}]+)\{ animation-play-state: paused; \}/)![1];
+        expect(held).toContain(".midwood");
+        expect(held).not.toContain(".props");
+    });
+
     it("suppresses opener entrance animations on a pre-settled wood", () => {
         expect(css).toMatch(/:where\(:root\[data-wood="settled"\] \.wood\)\s+:is\(\.sky/);
     });
