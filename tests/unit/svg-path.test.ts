@@ -13,7 +13,7 @@ describe("relative", () => {
         const after = paths(compactPaths(html));
         expect(after).toHaveLength(before.length);
         for (let i = 0; i < before.length; i++) expect(points(after[i])).toEqual(points(before[i]));
-        expect(compactPaths(html).length).toBeLessThan(html.length * 0.85);
+        expect(after.join("").length).toBeLessThan(before.join("").length * 0.85);
     });
 
     it("handles implicit repeats, relative input, H/V, and drops separators only where a number already ends", () => {

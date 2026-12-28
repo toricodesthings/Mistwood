@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
+import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
+import { compactPaths } from "../../src/svg-path";
 import { COMPOSITION, paint } from "../../src/wood";
 
 describe("paint", () => {
@@ -10,15 +12,15 @@ describe("paint", () => {
     it("keeps the base pine and trunk layout unchanged when optics is enabled", () => {
         const base = paint({ ...COMPOSITION, optics: false });
         const withOptics = paint({ ...COMPOSITION, optics: true });
-        const pinePaths = [...base.matchAll(/<path d="([^"]+)"\/>/g)].map((m) => m[1]);
+        const pines = (html: string) => html.match(/<use href="#(?:far|back|mid)\d+"[^>]*>/g) ?? [];
         const baseTrunks = [...base.matchAll(/<polygon fill="url\(#bark[LR]\)" points="([^"]+)"\/>/g)].map((m) => m[1]);
         const opticTrunks = [...withOptics.matchAll(/<polygon fill="url\(#cyl[LR]\)" points="([^"]+)"\/>/g)].map(
             (m) => m[1],
         );
-        expect(pinePaths.length).toBeGreaterThan(20);
+        expect(pines(base).length).toBeGreaterThan(20);
+        expect(pines(withOptics)).toEqual(pines(base));
         expect(baseTrunks.length).toBe(COMPOSITION.trunks!.length);
         expect(opticTrunks.length).toBe(COMPOSITION.trunks!.length);
-        for (const d of pinePaths) expect(withOptics).toContain(`d="${d}"`);
         for (let i = 0; i < baseTrunks.length; i++) {
             const basePts = baseTrunks[i].split(" ").map((p) => p.split(",").map(Number));
             const opticPts = opticTrunks[i].split(" ").map((p) => p.split(",").map(Number));
@@ -28,6 +30,25 @@ describe("paint", () => {
                 expect(Math.abs(opticPts[j][0] - basePts[j][0])).toBeLessThanOrEqual(3);
             }
         }
+    });
+
+    it("stays within the scene's size and filter budgets", () => {
+        const html = compactPaths(paint(COMPOSITION));
+        const gzipAt131 = 114_378;
+        expect(gzipSync(html, { level: 9 }).length).toBeLessThanOrEqual(gzipAt131 * 1.15);
+        expect(html.split('filter="url(').length - 1).toBeLessThanOrEqual(18);
+    });
+
+    it("never stands two copies of the same pine side by side", () => {
+        const bands = [...paint(COMPOSITION).matchAll(/(?:<use href="#(?:far|back|mid)\d+"[^>]*>){2,}/g)].map(
+            ([band]) =>
+                [...band.matchAll(/#(\w+)" transform="matrix\(\S+ 0 0 \S+ (\S+) /g)]
+                    .map(([, id, x]) => ({ id, x: Number(x) }))
+                    .sort((a, b) => a.x - b.x),
+        );
+        expect(bands.length).toBe(3);
+        for (const band of bands)
+            for (let i = 1; i < band.length; i++) expect(band[i].id === band[i - 1].id, `x=${band[i].x}`).toBe(false);
     });
 
     it("contains no third-party http URLs", () => {
