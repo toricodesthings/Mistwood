@@ -144,7 +144,9 @@ function loadLegal(name: LegalName): Promise<Legal | null> {
 // All four reads start together; nothing waits on another.
 export function openAccount(root: HTMLElement, play: boolean) {
     document.title = "Your account · Mistwood";
-    arrive(play);
+    // The page's script may run before the wood below it has arrived.
+    if (document.readyState === "loading") addEventListener("DOMContentLoaded", () => arrive(play), { once: true });
+    else arrive(play);
     loadAccount().then((initial) =>
         initial
             ? render(

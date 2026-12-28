@@ -40,7 +40,7 @@ async function withoutWood(page: Response): Promise<Response> {
     if (!page.ok) return page;
     const html = await page.text();
     const start = html.indexOf('<div class="wood');
-    const end = html.indexOf('<div id="root">');
+    const end = html.indexOf("</body>");
     const body = (start >= 0 && end > start ? html.slice(0, start) + html.slice(end) : html).replace(
         /<link\b[^>]*\b(?:as="font"|fetchpriority="low")[^>]*>/g,
         "",

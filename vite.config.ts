@@ -30,9 +30,12 @@ export default defineConfig({
                             ? `<link rel="modulepreload" crossorigin fetchpriority="low" href="/${account.fileName}">`
                             : "",
                     ].join("");
-                    return html
-                        .replace('<script src="/theme.js"></script>', `$&${tags}`)
-                        .replace('<div id="root">', `${woodHtml}<div id="root">`);
+                    return (
+                        html
+                            .replace('<script src="/theme.js"></script>', `$&${tags}`)
+                            // Last, so the form is in place and working while the wood is still downloading.
+                            .replace("</body>", () => `${woodHtml}</body>`)
+                    );
                 },
             },
         },

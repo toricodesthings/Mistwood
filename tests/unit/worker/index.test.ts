@@ -88,7 +88,7 @@ describe("/sign-in", () => {
     });
 
     it("serves the handover page without the wood or font preloads when the edge can't finish an app sign-in", async () => {
-        const html = `<head><link rel="preload" as="font" type="font/woff2" crossorigin href="/a.woff2" /><link rel="modulepreload" crossorigin fetchpriority="low" href="/account.js"><link rel="stylesheet" href="/app.css"></head><body><div class="wood optics"><div class="layer"></div></div><div id="root"></div></body>`;
+        const html = `<head><link rel="preload" as="font" type="font/woff2" crossorigin href="/a.woff2" /><link rel="modulepreload" crossorigin fetchpriority="low" href="/account.js"><link rel="stylesheet" href="/app.css"></head><body><div id="root"></div><div class="wood optics"><div class="layer"></div></div></body>`;
         const e = makeEnv({
             ASSETS: {
                 fetch: vi
