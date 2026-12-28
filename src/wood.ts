@@ -498,7 +498,7 @@ export function paint(c: Composition): string {
         ${aerial("pineFar", "color-mix(in oklab, var(--far), var(--ridge) 42%)", 34, 26)}
         ${aerial("pineBack", "color-mix(in oklab, var(--far), var(--ridge) 16%)", 30, 20)}
         ${aerial("pineBackDeep", "color-mix(in oklab, var(--far), var(--mid) 14%)", 30, 14)}
-        ${aerial("pineRear", "color-mix(in oklab, var(--mid), var(--far) 50%)", 34, 20)}
+        ${aerial("pineRear", "color-mix(in oklab, var(--mid), var(--far) 85%)", 38, 20)}
         ${aerial("pineWood", "var(--mid)", 20, 20, "leaf-lit")}
         ${aerial("pineNear", "color-mix(in oklab, var(--mid), var(--near) 48%)", 10, 16, "leaf-lit")}
         <linearGradient id="thicket" x2="0" y2="1">${[
@@ -695,7 +695,7 @@ export function paint(c: Composition): string {
     const midL = pane(
         "midwood",
         0.2,
-        `<g fill="url(#pineBack)">${backPines}</g><rect x="${-WEST}" y="${HORIZON - 80}" width="${W + WEST}" height="180" fill="url(#haze)"/>${wrapMid}<rect x="${-WEST}" y="${HORIZON - 5}" width="${W + WEST}" height="80" fill="url(#thicket)"/>${ground}<g fill="url(#pineWood)">${midPines}</g><g fill="var(--mid)">${brush}</g><rect x="${-WEST}" y="${HORIZON - 30}" width="${W + WEST}" height="170" fill="url(#haze)"/>${hearthWrap}${grown?.mid ?? ""}${home ? cottage(home, o, lit, rt) : ""}`,
+        `<g fill="url(#pineBack)">${backPines}</g><rect x="${-WEST}" y="${HORIZON - 80}" width="${W + WEST}" height="180" fill="url(#haze)"/>${wrapMid}<rect x="${-WEST}" y="${HORIZON - 5}" width="${W + WEST}" height="80" fill="url(#thicket)"/>${ground}${backed(`<g fill="url(#pineWood)">${midPines}</g>`, [-WEST, 320, W + WEST, 390])}<g fill="var(--mid)">${brush}</g><rect x="${-WEST}" y="${HORIZON - 30}" width="${W + WEST}" height="170" fill="url(#haze)"/>${hearthWrap}${grown?.mid ?? ""}${home ? cottage(home, o, lit, rt) : ""}`,
         "",
         puffs,
     );
