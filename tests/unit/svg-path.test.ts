@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { absolute, compactPaths, relative } from "../../src/svg-path";
+import { absolute, compactPaths, flatOpacity, relative } from "../../src/svg-path";
 import { COMPOSITION, paint } from "../../src/wood";
 
 const paths = (html: string) => [...html.matchAll(/\sd="([^"]*)"/g)].map((m) => m[1]);
@@ -27,5 +27,26 @@ describe("relative", () => {
     it("leaves paths it does not understand untouched", () => {
         expect(relative("M0 0A5 5 0 0 1 10 10")).toBe("M0 0A5 5 0 0 1 10 10");
         expect(relative("M0 0L1e-5 2")).toBe("M0 0L1e-5 2");
+    });
+});
+
+describe("flatOpacity", () => {
+    it("moves a shape's opacity onto its one paint", () => {
+        expect(flatOpacity('<circle r="2" opacity=".5"/>')).toBe('<circle r="2" fill-opacity=".5"/>');
+        expect(flatOpacity('<path d="M0 0" fill="none" stroke="red" opacity=".5"/>')).toBe(
+            '<path d="M0 0" fill="none" stroke="red" stroke-opacity=".5"/>',
+        );
+    });
+
+    it("leaves groups, animated shapes, and shapes that blend two paints or a filter alone", () => {
+        for (const kept of [
+            '<g opacity=".5">',
+            '<use href="#a" opacity=".5"/>',
+            '<path class="window" opacity=".5"/>',
+            '<path stroke="red" opacity=".5"/>',
+            '<path filter="url(#soft)" opacity=".5"/>',
+            '<path fill-opacity=".2" opacity=".5"/>',
+        ])
+            expect(flatOpacity(kept)).toBe(kept);
     });
 });

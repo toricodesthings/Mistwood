@@ -80,3 +80,12 @@ export function relative(d: string): string {
 }
 
 export const compactPaths = (html: string): string => html.replace(/\sd="([^"]*)"/g, (_, d) => ` d="${relative(d)}"`);
+
+// Chrome composites every element with an `opacity` as its own group, and scattered ones cost a layer each. On a shape
+// with only a fill, or only a stroke, that paint's own opacity gives the same pixels; a class may animate it, so those stay.
+export const flatOpacity = (html: string): string =>
+    html.replace(/<(?:path|circle|ellipse|rect|polygon)\b[^>]*>/g, (tag) => {
+        if (/\s(?:class|filter|fill-opacity|stroke-opacity)=/.test(tag)) return tag;
+        const paint = !/\sstroke=/.test(tag) ? "fill" : /\sfill="none"/.test(tag) ? "stroke" : "";
+        return paint ? tag.replace(/\sopacity=/, ` ${paint}-opacity=`) : tag;
+    });

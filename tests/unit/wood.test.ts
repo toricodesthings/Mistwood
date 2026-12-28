@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { compactPaths } from "../../src/svg-path";
+import { compactPaths, flatOpacity } from "../../src/svg-path";
 import { COMPOSITION, paint } from "../../src/wood";
 
 describe("paint", () => {
@@ -33,7 +33,7 @@ describe("paint", () => {
     });
 
     it("stays within the scene's size and filter budgets", () => {
-        const html = compactPaths(paint(COMPOSITION));
+        const html = flatOpacity(compactPaths(paint(COMPOSITION)));
         const gzipAt131 = 114_378;
         expect(gzipSync(html, { level: 9 }).length).toBeLessThanOrEqual(gzipAt131 * 1.15);
         expect(html.split('filter="url(').length - 1).toBeLessThanOrEqual(18);
