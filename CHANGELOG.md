@@ -4,6 +4,8 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+Smoother panel and dialog animations, and instant Terms and Privacy pages.
+
 ### Fixed
 
 - Account panels and dialogs animate smoothly on the compositor, and Terms and Privacy open without collapsing.
