@@ -43,10 +43,10 @@ const PITS: [number, number, number][] = [
 /** Light through the damp air under the moon: how far each soft shaft leans, its half-width at the foot, its strength. */
 const SHAFTS: [number, number, number][] = [
     [-270, 30, 0.8],
-    [-150, 16, 0.6],
-    [-62, 34, 1],
-    [58, 14, 0.6],
-    [164, 32, 0.9],
+    [-168, 18, 0.6],
+    [-84, 36, 1],
+    [22, 26, 0.7],
+    [128, 18, 0.5],
 ];
 /** Thin mist the light catches on: x, y, half-width, half-height, strength. */
 const MIST: [number, number, number, number, number][] = [
@@ -60,7 +60,7 @@ const ellipse = ([x, y, rx, ry, o]: [number, number, number, number, number]) =>
 
 export const moonDefs = `
     <radialGradient id="moonAir">${fade("moonlight", (t) => 0.34 * (1 - t) ** 3)}</radialGradient>
-    <radialGradient id="moonShaft" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="370">${fade("moonlight", (t) => 0.24 * (1 - t) ** 1.5 * Math.min(1, t * 9))}</radialGradient>
+    <radialGradient id="moonShaft" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="370">${fade("moonlight", (t) => 0.15 * (1 - t) ** 1.3 * Math.min(1, t * 9))}</radialGradient>
     <radialGradient id="moonMist">${fade("moonlight", (t) => 0.3 * (1 - t) ** 2)}</radialGradient>
     <radialGradient id="moonDisc" cx=".4" cy=".38" r=".66"><stop offset="0" stop-color="var(--moon)"/><stop offset=".6" style="stop-color:color-mix(in oklab, var(--moon), var(--moonlight) 25%)"/><stop offset="1" style="stop-color:color-mix(in oklab, var(--moonlight), var(--sky-low) 14%)"/></radialGradient>
     <radialGradient id="moonLimb" cx=".36" cy=".33" r=".72"><stop offset=".6" stop-color="var(--sky-mid)" stop-opacity="0"/><stop offset=".8" stop-color="var(--sky-mid)" stop-opacity=".16"/><stop offset=".93" stop-color="var(--sky-mid)" stop-opacity=".52"/><stop offset="1" stop-color="var(--sky-mid)" stop-opacity=".7"/></radialGradient>
