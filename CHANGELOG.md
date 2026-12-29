@@ -4,6 +4,8 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-29
+
 A new logo for Mistwood: the rowan key.
 
 ### Added
