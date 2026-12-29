@@ -1,4 +1,5 @@
 import { useState } from "preact/hooks";
+import { setHold } from "../steady";
 import { Button } from "./primitives/Button";
 
 const root = document.documentElement;
@@ -22,7 +23,9 @@ export function ThemeToggle() {
         const x = box.left + box.width / 2;
         const y = box.top + box.height / 2;
         const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-        document.startViewTransition(apply).ready.then(() =>
+        setHold("theme", true);
+        const vt = document.startViewTransition(apply);
+        vt.ready.then(() =>
             root.animate(
                 { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
                 {
@@ -32,6 +35,7 @@ export function ThemeToggle() {
                 },
             ),
         );
+        vt.finished.finally(() => setHold("theme", false));
     };
 
     return (

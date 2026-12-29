@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { open, rest, steady } from "../../src/steady";
+import { onRest, open, rest, setHold, steady } from "../../src/steady";
 
 afterEach(() => {
     page([]);
     rest(false);
+    setHold("dialog", false);
+    setHold("nav", false);
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
 });
@@ -89,6 +91,27 @@ describe("rest", () => {
         const later = new FakeCSSAnimation("hearth", "running", Infinity, true);
         mount(later);
         expect(later.playState).toBe("running");
+    });
+
+    it("keeps ambient motion held until every independent hold reason releases", () => {
+        const loop = new FakeCSSAnimation("twinkle", "running", Infinity, true);
+        page([loop]);
+        const changes: boolean[] = [];
+        const off = onRest((away) => changes.push(away));
+
+        setHold("dialog", true);
+        setHold("nav", true);
+        expect(loop.playState).toBe("paused");
+        expect(changes).toEqual([true]);
+
+        setHold("nav", false);
+        expect(loop.playState).toBe("paused");
+        expect(changes).toEqual([true]);
+
+        setHold("dialog", false);
+        expect(loop.playState).toBe("running");
+        expect(changes).toEqual([true, false]);
+        off();
     });
 });
 

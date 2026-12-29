@@ -1,3 +1,5 @@
+import { setHold } from "./steady";
+
 // Scoped UI view transitions: keeps the ambient wood live and lets Preact flush before the new snapshot.
 let active = 0;
 
@@ -19,6 +21,7 @@ export function transition(update: () => void | Promise<void>, onDone?: () => vo
     const root = document.documentElement;
     active += 1;
     root.dataset.vt = "ui";
+    setHold("vt", true);
 
     const vt = document.startViewTransition(async () => {
         await update();
@@ -27,7 +30,10 @@ export function transition(update: () => void | Promise<void>, onDone?: () => vo
 
     vt.finished.finally(() => {
         active = Math.max(0, active - 1);
-        if (active === 0) delete root.dataset.vt;
+        if (active === 0) {
+            delete root.dataset.vt;
+            setHold("vt", false);
+        }
         onDone?.();
     });
 }

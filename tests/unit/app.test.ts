@@ -53,3 +53,17 @@ describe("arrival wood transitions", () => {
         expect(css).toMatch(/:where\(:root\[data-wood="settled"\] \.wood\)\s+:is\(\.sky/);
     });
 });
+
+describe("compositor and panel stability", () => {
+    it("isolates .wood from pointer-events and style/layout invalidation", () => {
+        const wood = css.match(/\.wood\s*\{[^}]+\}/)![0];
+        expect(wood).toContain("pointer-events: none;");
+        expect(wood).toContain("contain: strict;");
+    });
+
+    it("keeps .stage column track explicit and moves the active nav pill via translate, not inset", () => {
+        expect(css).toMatch(/\.stage\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+        expect(css).toContain(".side-pill[data-live] { transition: translate var(--spring-glide); }");
+        expect(css).not.toContain("transition: inset");
+    });
+});

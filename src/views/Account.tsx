@@ -3,6 +3,8 @@ import { useRef, useState } from "preact/hooks";
 import { LocationProvider, Router, useLocation } from "preact-iso";
 import { appRows, connectedApps } from "../apps";
 import changelog from "../../CHANGELOG.md?raw";
+import privacyHtml from "../../privacy.html?raw";
+import termsHtml from "../../terms.html?raw";
 import { parseChangelog, type Release } from "../changelog";
 import {
     TOO_MANY,
@@ -15,6 +17,7 @@ import {
     type SessionUser,
 } from "../auth";
 import { deviceKind, deviceLabel } from "../device";
+import { setHold } from "../steady";
 import { transition, vtName } from "../transition";
 import { AppChip } from "../ui/AppChip";
 import { AvatarEditor } from "../ui/AvatarEditor";
@@ -106,39 +109,35 @@ const ABOUT_NOTES = [
 
 type LegalName = "terms" | "privacy";
 type Legal = { lede: string; updated: string; sections: { title: string; html: string }[] };
+const LEGAL_HTML: Record<LegalName, string> = { terms: termsHtml, privacy: privacyHtml };
 const legalCache = new Map<LegalName, Legal>();
-const legalPending = new Map<LegalName, Promise<Legal | null>>();
 
-function loadLegal(name: LegalName): Promise<Legal | null> {
-    const cached = legalCache.get(name);
-    if (cached) return Promise.resolve(cached);
-    const inflight = legalPending.get(name);
-    if (inflight) return inflight;
+export function parseLegal(html: string): Legal {
     const tidy = (t: string) => t.replace(/\s+/g, " ").trim();
-    const req = fetch(`/${name}.html`)
-        .then((res) => (res.ok ? res.text() : Promise.reject(new Error(String(res.status)))))
-        .then((text) => {
-            const article = new DOMParser().parseFromString(text, "text/html").querySelector("article")!;
-            const legal: Legal = {
-                lede: tidy(article.querySelector(":scope > .soft")!.textContent!),
-                updated: tidy(article.querySelector("time")!.textContent!),
-                sections: [...article.querySelectorAll("section")].map((s) => ({
-                    title: tidy(s.querySelector("h2")!.textContent!),
-                    html: [...s.children]
-                        .filter((c) => c.tagName !== "H2")
-                        .map((c) => c.outerHTML)
-                        .join("")
-                        .replaceAll('href="/terms"', 'href="/about/terms"')
-                        .replaceAll('href="/privacy"', 'href="/about/privacy"'),
-                })),
-            };
-            legalCache.set(name, legal);
-            return legal;
-        })
-        .catch(() => null)
-        .finally(() => legalPending.delete(name));
-    legalPending.set(name, req);
-    return req;
+    const article = new DOMParser().parseFromString(html, "text/html").querySelector("article")!;
+    return {
+        lede: tidy(article.querySelector(":scope > .soft")!.textContent!),
+        updated: tidy(article.querySelector("time")!.textContent!),
+        sections: [...article.querySelectorAll("section")].map((s) => ({
+            title: tidy(s.querySelector("h2")!.textContent!),
+            html: [...s.children]
+                .filter((c) => c.tagName !== "H2")
+                .map((c) => c.outerHTML)
+                .join("")
+                .replaceAll('href="/terms"', 'href="/about/terms"')
+                .replaceAll('href="/privacy"', 'href="/about/privacy"'),
+        })),
+    };
+}
+
+function getLegal(view: View): Legal | undefined {
+    if (view !== "terms" && view !== "privacy") return undefined;
+    let legal = legalCache.get(view);
+    if (!legal) {
+        legal = parseLegal(LEGAL_HTML[view]);
+        legalCache.set(view, legal);
+    }
+    return legal;
 }
 
 // All four reads start together; nothing waits on another.
@@ -331,6 +330,37 @@ function Side({
 }) {
     const path = pending ?? useLocation().path;
     const view = VIEWS.find((v) => v.path === path)?.id ?? "profile";
+    const pillRef = useRef<HTMLElement | null>(null);
+    const observerRef = useRef<ResizeObserver | null>(null);
+
+    const placePill = (animate: boolean) => {
+        const pill = pillRef.current;
+        if (!pill) return;
+        const side = pill.parentElement!;
+        const linkEl = [...side.querySelectorAll<HTMLElement>('.rail-link[aria-current="page"]')].find(
+            (el) => el.offsetWidth > 0,
+        );
+        if (!linkEl) return;
+        const sr = side.getBoundingClientRect();
+        const lr = linkEl.getBoundingClientRect();
+        if (!animate) pill.removeAttribute("data-live");
+        pill.style.translate = `${lr.left - sr.left + side.scrollLeft}px ${lr.top - sr.top + side.scrollTop}px`;
+        if (!animate) {
+            void pill.offsetWidth;
+            pill.setAttribute("data-live", "");
+        }
+    };
+
+    const mountPill = (el: HTMLElement | null) => {
+        pillRef.current = el;
+        observerRef.current?.disconnect();
+        observerRef.current = null;
+        if (!el || typeof ResizeObserver === "undefined") return;
+        const observer = new ResizeObserver(() => placePill(false));
+        observer.observe(el.parentElement!);
+        observerRef.current = observer;
+    };
+
     const link = (id: View) => {
         const { path: href, icon, label, short } = viewById(id);
         const current =
@@ -341,6 +371,14 @@ function Side({
                 href={href}
                 class={`rail-link${id === "browse" ? " phone-only" : ""}`}
                 aria-current={current ? "page" : undefined}
+                ref={
+                    current
+                        ? (el) => {
+                              if (el && el.offsetWidth > 0)
+                                  placePill(pillRef.current?.hasAttribute("data-live") ?? false);
+                          }
+                        : undefined
+                }
                 onClick={onNavClick(href, onNavigate)}
             >
                 <Icon name={icon} />
@@ -353,6 +391,7 @@ function Side({
     };
     return (
         <aside class="side">
+            <i class="side-pill" aria-hidden="true" ref={mountPill} />
             <a class="side-head" href="/" onClick={onNavClick("/", onNavigate)}>
                 <MarkSvg />
                 <span>Mistwood</span>
@@ -660,9 +699,8 @@ function HelpView({ onNavigate }: RouteProps & { onNavigate: (href: string) => v
     );
 }
 
-function LegalView({ legal, failed }: RouteProps & { legal?: Legal; failed?: boolean }) {
-    if (failed) return <Notice>Couldn't load this page. Reload to try again.</Notice>;
-    if (!legal) return null;
+function LegalView({ name }: RouteProps & { name: LegalName }) {
+    const legal = getLegal(name)!;
     return (
         <div class="doc">
             {legal.sections.map((s, i) => (
@@ -770,37 +808,50 @@ async function resolveDeleteOutcome(response: Response | undefined) {
 
 function useCardTransition(path: string, route: (href: string) => void) {
     const headingRef = useRef<HTMLHeadingElement>(null);
-    // The page leaves (view-out), then the next one enters; a view transition would snapshot the glass and drop its blur.
+    // The page leaves (view-out), then the next one enters; both stay compositor-only and never animate card height.
     const [leaving, setLeaving] = useState<string | null>(null);
-    const fromHeight = useRef(0);
+    const shouldFocus = useRef(false);
+    const holdTimer = useRef(0);
+
+    const releaseHold = () => {
+        if (holdTimer.current) {
+            clearTimeout(holdTimer.current);
+            holdTimer.current = 0;
+        }
+        setHold("nav", false);
+    };
 
     const navigate = (href: string) => {
         if (href === (leaving ?? path)) return;
         if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
             route(href);
-            fromHeight.current = -1;
-        } else setLeaving(href);
+            shouldFocus.current = true;
+            return;
+        }
+        setHold("nav", true);
+        if (holdTimer.current) clearTimeout(holdTimer.current);
+        holdTimer.current = window.setTimeout(releaseHold, 450);
+        setLeaving(href);
     };
-    const onLeft = (event: AnimationEvent) => {
-        if (!leaving || event.target !== event.currentTarget) return;
-        fromHeight.current = (event.currentTarget as HTMLElement).parentElement!.offsetHeight;
-        route(leaving);
-        setLeaving(null);
+
+    const onBodyAnimationEnd = (event: AnimationEvent) => {
+        if (event.target !== event.currentTarget) return;
+        if (leaving) {
+            route(leaving);
+            setLeaving(null);
+            shouldFocus.current = true;
+            return;
+        }
+        releaseHold();
     };
+
     const heading = (el: HTMLHeadingElement | null) => {
         headingRef.current = el;
-        const from = fromHeight.current;
-        if (!el || !from) return;
-        fromHeight.current = 0;
-        el.focus();
-        const door = el.closest<HTMLElement>(".door")!;
-        if (from > 0 && from !== door.offsetHeight) {
-            const timing = { duration: 280, easing: "cubic-bezier(0.16, 1, 0.3, 1)" };
-            door.animate([{ height: `${from}px` }, { height: `${door.offsetHeight}px` }], timing);
-            el.closest(".card-body")!.animate({ overflowY: ["hidden", "hidden"] }, timing);
-        }
+        if (!el || !shouldFocus.current) return;
+        shouldFocus.current = false;
+        el.focus({ preventScroll: true });
     };
-    return { headingRef, leaving, navigate, onLeft, heading };
+    return { headingRef, leaving, navigate, onBodyAnimationEnd, heading };
 }
 
 function useDeleteFlow(
@@ -860,21 +911,6 @@ function useDeleteFlow(
     return { phase, code, setCode, error, cancelDelete, sendCode, runDelete, deleteAccount };
 }
 
-function useLegalDocs(view: View) {
-    const [legalDocs, setLegalDocs] = useState<Partial<Record<LegalName, Legal | null>>>({});
-    const isLegal = view === "terms" || view === "privacy";
-    const ref = isLegal
-        ? (el: HTMLElement | null) => {
-              if (!el || view in legalDocs) return;
-              const cached = legalCache.get(view);
-              if (cached) return setLegalDocs((prev) => (view in prev ? prev : { ...prev, [view]: cached }));
-              loadLegal(view).then((doc) => setLegalDocs((prev) => ({ ...prev, [view]: doc })));
-          }
-        : undefined;
-    const get = (which: LegalName) => legalDocs[which] ?? legalCache.get(which);
-    return { ref, active: isLegal ? get(view) : undefined, get, failed: (w: LegalName) => legalDocs[w] === null };
-}
-
 const CardHead = ({
     heading,
     label,
@@ -897,15 +933,17 @@ const CardHead = ({
 
 export function Account({ initial }: { initial: AccountData }) {
     const { path, route } = useLocation();
-    const { headingRef, leaving, navigate, onLeft, heading } = useCardTransition(path, route);
+    const { headingRef, leaving, navigate, onBodyAnimationEnd, heading } = useCardTransition(path, route);
     const [data, setData] = useState(initial);
     const [name, setName] = useState(initial.user.name);
     const [busy, setBusy] = useState(false);
     const [actionError, setActionError] = useState("");
-    const del = useDeleteFlow(data.user.email, setBusy, route, () => headingRef.current?.focus());
+    const del = useDeleteFlow(data.user.email, setBusy, route, () =>
+        headingRef.current?.focus({ preventScroll: true }),
+    );
 
     const meta = VIEWS.find((v) => v.path === path) ?? VIEWS[0];
-    const legal = useLegalDocs(meta.id);
+    const activeLegal = getLegal(meta.id);
 
     const refresh = async () => {
         const next = await loadAccount();
@@ -1009,14 +1047,13 @@ export function Account({ initial }: { initial: AccountData }) {
                         class="card-body"
                         key={meta.id}
                         data-leaving={leaving ? "" : undefined}
-                        onAnimationEnd={onLeft}
-                        ref={legal.ref}
+                        onAnimationEnd={onBodyAnimationEnd}
                     >
                         <CardHead
                             heading={heading}
                             label={meta.label}
-                            lede={legal.active?.lede ?? meta.lede}
-                            updated={legal.active?.updated}
+                            lede={activeLegal?.lede ?? meta.lede}
+                            updated={activeLegal?.updated}
                         />
                         {noticeText && <Notice vt="account-notice">{noticeText}</Notice>}
                         <Router>
@@ -1026,12 +1063,8 @@ export function Account({ initial }: { initial: AccountData }) {
                             <AppsView path="/apps" ctx={ctx} />
                             <AboutView path="/about" onNavigate={navigate} />
                             <HelpView path="/help" onNavigate={navigate} />
-                            <LegalView path="/about/terms" legal={legal.get("terms")} failed={legal.failed("terms")} />
-                            <LegalView
-                                path="/about/privacy"
-                                legal={legal.get("privacy")}
-                                failed={legal.failed("privacy")}
-                            />
+                            <LegalView path="/about/terms" name="terms" />
+                            <LegalView path="/about/privacy" name="privacy" />
                             <BrowseView path="/more" ctx={ctx} />
                             <DeleteView path="/delete" ctx={ctx} />
                         </Router>

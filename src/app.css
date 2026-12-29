@@ -201,7 +201,7 @@ a:hover { color: var(--ink-primary); }
 
 .door, .dialog, .rail, ::view-transition-group(door) { border-radius: var(--r-card); corner-shape: var(--corner); }
 .item, .about-card, .tile, .crop, .danger-zone, .menu, .tabs { border-radius: var(--r-item); corner-shape: var(--corner); }
-.btn, .input, .provider-group::before, .notice, .scopes li, .menu-item, .select-trigger, .tab, .tip, .rail-link, .side::before {
+.btn, .input, .provider-group::before, .notice, .scopes li, .menu-item, .select-trigger, .tab, .tip, .rail-link, .side-pill {
     border-radius: var(--r-control);
     corner-shape: var(--corner);
 }
@@ -637,6 +637,8 @@ a:hover { color: var(--ink-primary); }
     z-index: 0;
     overflow: hidden;
     background: var(--sky-top);
+    pointer-events: none;
+    contain: strict;
     container-type: size;
     /* The 106% layer box over wood.ts's 1600×1000 viewBox. */
     --s: max(106cqw / 1600, 106cqh / 1000);
@@ -676,7 +678,7 @@ a:hover { color: var(--ink-primary); }
     translate: calc(var(--home-x) - 50cqw + 468 * var(--s)) 0;
     scale: calc(1 / (1 - var(--dolly) * var(--d)));
 }
-:root[data-home] :is(.layer.near, .fog-near) { opacity: 0; scale: none; }
+:root[data-home] :is(.layer.near, .fog-near) { opacity: 0; scale: none; visibility: hidden; }
 @media (max-aspect-ratio: 3/4) { .wood { --home-x: 56cqw; } }
 
 .layer > svg, .sway > svg { display: block; width: 100%; height: 100%; }
@@ -901,7 +903,7 @@ a:hover { color: var(--ink-primary); }
 }
 
 /* Primitives (src/ui/primitives): Radix parts skinned in Mistwood glass. */
-.overlay { position: fixed; inset: 0; z-index: 40; background: rgb(0 0 0 / 0.5); animation: fade-in 150ms ease-out; }
+.overlay { position: fixed; inset: 0; z-index: 40; pointer-events: auto; overscroll-behavior: contain; background: rgb(0 0 0 / 0.5); animation: fade-in 150ms ease-out; }
 .overlay[data-state="closed"] { animation: fade-out 120ms ease-out forwards; }
 
 .dialog, .menu, .tip {
@@ -1086,27 +1088,21 @@ a:hover { color: var(--ink-primary); }
     mask-image: linear-gradient(90deg, #000 82%, transparent);
     animation: side-in 420ms var(--ease-out-expo) backwards;
 }
-.side .rail-link[aria-current="page"] { anchor-name: --side-active; }
-.side::before {
-    content: "";
+.side-pill {
     position: absolute;
-    position-anchor: --side-active;
-    inset-block: anchor(self-start) anchor(self-end);
-    inset-inline: anchor(self-start) anchor(self-end);
+    inset: 0 auto auto 0;
     z-index: -1;
     pointer-events: none;
     background: var(--hover-fill);
 }
-@supports (position-anchor: --side-active) { .side .rail-link[aria-current="page"] { background: transparent; } }
-@supports not (position-anchor: --side-active) { .side::before { content: none; } }
 @keyframes side-in {
     from { opacity: 0; translate: -12px 0; }
 }
 @keyframes view-in {
-    from { opacity: 0; translate: 0 -12px; }
+    from { opacity: 0; translate: 0 8px; }
 }
 @keyframes view-out {
-    to { opacity: 0; translate: 0 -12px; }
+    to { opacity: 0; translate: 0 -8px; }
 }
 
 .side-head {
@@ -1137,7 +1133,7 @@ a:hover { color: var(--ink-primary); }
 .side .rail-link .short { display: none; }
 .side-foot { margin-top: auto; }
 
-.stage { display: grid; place-items: safe center; min-height: 0; padding: 72px 48px; }
+.stage { display: grid; grid-template-columns: minmax(0, 1fr); place-items: safe center; min-height: 0; padding: 72px 48px; }
 .stage > .door {
     width: min(100%, 580px);
     justify-self: start;
@@ -1157,10 +1153,12 @@ a:hover { color: var(--ink-primary); }
     mask-image: linear-gradient(transparent, #000 24px, #000 calc(100% - 24px), transparent);
 }
 .stage > .door > .card-body { animation: none; }
+.card-body > .notice { animation: none; }
+.page-head h1[tabindex="-1"]:focus-visible { box-shadow: none; transition: none; }
 @media (prefers-reduced-motion: no-preference) {
-    .side::before { transition: inset var(--spring-glide); }
-    .stage > .door > .card-body { animation: view-in 260ms var(--ease-out-expo) backwards; }
-    .stage > .door > .card-body[data-leaving] { animation: view-out 140ms ease-out forwards; }
+    .side-pill[data-live] { transition: translate var(--spring-glide); }
+    .stage > .door > .card-body { animation: view-in 220ms var(--ease-out-expo) backwards; }
+    .stage > .door > .card-body[data-leaving] { animation: view-out 110ms ease-out forwards; }
 }
 
 .page-head { gap: 8px; }
@@ -1275,10 +1273,10 @@ a:hover { color: var(--ink-primary); }
 
 /* Scoped UI view transitions (see transition.ts): keep ambient wood live and non-transitioned controls interactive. */
 :root[data-vt="ui"] { view-transition-name: none; }
-:root[data-vt="ui"] .door { view-transition-name: door; --shadow-ambient: 0 0 transparent; }
+:root[data-vt="ui"] #root .door { view-transition-name: door; --shadow-ambient: 0 0 transparent; }
 /* Zero the timing, never the name: `animation: none` restarts every entrance once data-vt clears. */
-:root[data-vt="ui"] :is(.door, .door > *, .step-enter, .stage > .door > .card-body) { animation-duration: 0s; animation-delay: 0s; }
-:root[data-vt="ui"] [style*="--vt"] { view-transition-name: var(--vt); view-transition-class: list-row; }
+:root[data-vt="ui"] #root :is(.door, .door > *, .step-enter, .stage > .door > .card-body) { animation-duration: 0s; animation-delay: 0s; }
+:root[data-vt="ui"] #root [style*="--vt"] { view-transition-name: var(--vt); view-transition-class: list-row; }
 ::view-transition { pointer-events: none; }
 /* The card drops its shadow while snapshotted (above); the morphing group, inheriting from :root, carries it instead. */
 ::view-transition-group(door) {
@@ -1366,19 +1364,17 @@ a:hover { color: var(--ink-primary); }
 
 /* The mist fades the side bar out to the right, so the selected row fades with it instead of ending in a hard edge. */
 @media (min-width: 768px) {
-    .side .rail-link[aria-current="page"], .side .rail-link:hover {
+    .side .rail-link:hover {
         width: calc(100% + 12px);
         border-start-end-radius: 0;
         border-end-end-radius: 0;
         background: var(--hover-fill);
     }
-    @supports (position-anchor: --side-active) {
-        .side .rail-link[aria-current="page"] { width: 100%; background: transparent; }
-        .side::before { inset-inline-end: calc(anchor(self-end) - 12px); border-start-end-radius: 0; border-end-end-radius: 0; }
-    }
+    .side .rail-link[aria-current="page"] { width: 100%; background: transparent; }
+    .side-pill { width: calc(100% - 12px); height: 48px; border-start-end-radius: 0; border-end-end-radius: 0; }
     /* Centred on the bar's solid part (its mask is opaque to 82%), not the faded tail, so the dot reads as centred. */
     .side-group + .side-group::before { inset-inline: -12px auto; width: calc(0.82 * (100% + 24px)); }
-    .phone-only { display: none !important; anchor-name: none !important; }
+    .phone-only { display: none !important; }
     :root[data-theme="light"] .side {
         background: linear-gradient(90deg, color-mix(in oklab, var(--ground-void) 88%, transparent), color-mix(in oklab, var(--ground-void) 72%, transparent) 72%, transparent);
         -webkit-backdrop-filter: blur(24px) saturate(0.8);
@@ -1426,14 +1422,11 @@ a:hover { color: var(--ink-primary); }
         font: 520 var(--t-fine)/1 var(--font-display);
     }
     .side .rail-link .short { display: inline; }
-    .side .rail-link[aria-current="page"], .side .rail-link:hover { background: var(--hover-fill); }
-    @supports (position-anchor: --side-active) {
-        .side .rail-link[aria-current="page"] { background: transparent; }
-        .side::before { border-radius: 18px; }
-    }
+    .side .rail-link:hover { background: var(--hover-fill); }
+    .side .rail-link[aria-current="page"] { background: transparent; }
+    .side-pill { width: 64px; height: 52px; border-radius: 18px; }
     .stage { padding: 16px 16px 96px; }
     .stage > .door { width: 100%; margin-inline-start: 0; max-height: none; }
-    .side-group:has(> [href="/help"]) .rail-link, .side-foot .rail-link { anchor-name: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1461,5 +1454,5 @@ a:hover { color: var(--ink-primary); }
 
 @media (forced-colors: active) {
     .wood { display: none; }
-    .side::before { background: SelectedItem; border: 1px solid Highlight; }
+    .side-pill { background: SelectedItem; border: 1px solid Highlight; }
 }

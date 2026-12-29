@@ -20,6 +20,7 @@ export function AvatarEditor({
     const fileInput = useRef<HTMLInputElement>(null);
     const drag = useRef<{ x: number; y: number } | null>(null);
     const [pic, setPic] = useState<Picked | null>(null);
+    const [open, setOpen] = useState(false);
     const [zoom, setZoom] = useState(1);
     const [center, setCenter] = useState({ x: 0, y: 0 });
     const [error, setError] = useState("");
@@ -50,6 +51,7 @@ export function AvatarEditor({
                 setZoom(1);
                 setCenter({ x: img.naturalWidth / 2, y: img.naturalHeight / 2 });
                 setPic({ src, img });
+                setOpen(true);
             };
             img.src = src;
         };
@@ -60,7 +62,7 @@ export function AvatarEditor({
         if (!pic) return;
         try {
             const webp = await toWebp(pic.img, crop);
-            setPic(null);
+            setOpen(false);
             onApply(webp);
         } catch {
             setError("Couldn't prepare that picture. Try another one.");
@@ -82,8 +84,8 @@ export function AvatarEditor({
                 </span>
             </Button>
             <Input unstyled ref={fileInput} type="file" accept="image/*" hidden onChange={pick} />
-            {error && !pic && <p class="muted">{error}</p>}
-            <Dialog.Root open={Boolean(pic)} onOpenChange={(open) => !open && setPic(null)}>
+            {error && !open && <p class="muted">{error}</p>}
+            <Dialog.Root open={open} onOpenChange={(next) => !next && setOpen(false)}>
                 <Dialog.Content>
                     <Dialog.Header>
                         <Dialog.Title>Profile picture</Dialog.Title>
@@ -145,9 +147,9 @@ export function AvatarEditor({
                         aria-label="Zoom"
                         onInput={(event) => setZoom(Number(event.currentTarget.value))}
                     />
-                    {error && pic && <p class="muted">{error}</p>}
+                    {error && open && <p class="muted">{error}</p>}
                     <Dialog.Footer>
-                        <Button onClick={() => setPic(null)}>Cancel</Button>
+                        <Button onClick={() => setOpen(false)}>Cancel</Button>
                         <Button variant="lit" onClick={apply}>
                             Apply
                         </Button>

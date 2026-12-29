@@ -18,6 +18,8 @@ export const steady = () =>
 
 const OPENING = new Set(["wood-fade", "wood-surface", "arrive-near", "arrive-canopy", "expose", "fog-lift"]);
 const held = new Set<Animation>();
+const holds = new Set<string>();
+const listeners = new Set<(resting: boolean) => void>();
 let resting = false;
 
 // The wood's own motion, and any loop anywhere; one-off UI motion finishes, so a flow never waits on focus.
@@ -37,17 +39,47 @@ const late = (event: AnimationEvent) => {
         if (a instanceof CSSAnimation && a.animationName === event.animationName) hold(a);
 };
 
-// Pauses through the animations themselves: a root attribute or class would restyle and re-raster every wood layer.
-export function rest(away: boolean): void {
-    resting = away;
-    if (away) {
-        document.addEventListener("animationstart", late);
-        for (const a of document.getAnimations()) hold(a);
-        return;
+const pauseAll = () => {
+    document.addEventListener?.("animationstart", late);
+    // Batch reads before writes: interleaving playState/getComputedTiming with pause() forces a style recalc per animation.
+    const toPause = (document.getAnimations?.() ?? []).filter((a) => a.playState === "running" && ambient(a));
+    for (const a of toPause) {
+        a.pause();
+        held.add(a);
     }
-    document.removeEventListener("animationstart", late);
-    for (const a of held) if (a.playState === "paused") a.play();
+};
+
+const resumeAll = () => {
+    document.removeEventListener?.("animationstart", late);
+    const toPlay = [...held].filter((a) => a.playState === "paused");
     held.clear();
+    for (const a of toPlay) a.play();
+};
+
+const sync = () => {
+    const next = holds.size > 0;
+    if (next === resting) return;
+    resting = next;
+    for (const fn of listeners) fn(resting);
+    if (typeof document === "undefined") return;
+    if (resting) pauseAll();
+    else resumeAll();
+};
+
+export function onRest(listener: (away: boolean) => void): () => void {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+}
+
+// Pauses through the animations themselves: a root attribute or class would restyle and re-raster every wood layer.
+export function setHold(reason: string, active: boolean): void {
+    if (active) holds.add(reason);
+    else holds.delete(reason);
+    sync();
+}
+
+export function rest(away: boolean): void {
+    setHold("away", away);
 }
 
 // The opening is held on its first frame in CSS until the wood's first paint settles.

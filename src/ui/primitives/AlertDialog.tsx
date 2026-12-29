@@ -1,8 +1,22 @@
 import type { ComponentProps } from "react";
 import * as AlertDialogPrimitive from "@radix-ui/react-alert-dialog";
+import { DialogBackdrop, DialogOpen, useDialogState } from "./Dialog";
 import { cx } from "./cx";
 
-export const Root = AlertDialogPrimitive.Root;
+export const Root = ({
+    open,
+    defaultOpen,
+    onOpenChange,
+    ...props
+}: ComponentProps<typeof AlertDialogPrimitive.Root>) => {
+    const [current, change] = useDialogState(open, defaultOpen, onOpenChange);
+    return (
+        <DialogOpen.Provider value={current}>
+            <AlertDialogPrimitive.Root open={current} onOpenChange={change} {...props} />
+        </DialogOpen.Provider>
+    );
+};
+
 export const Trigger = AlertDialogPrimitive.Trigger;
 export const Cancel = AlertDialogPrimitive.Cancel;
 export const Action = AlertDialogPrimitive.Action;
@@ -10,7 +24,7 @@ export { Header, Footer } from "./Dialog";
 
 export const Content = ({ className, ...props }: ComponentProps<typeof AlertDialogPrimitive.Content>) => (
     <AlertDialogPrimitive.Portal>
-        <AlertDialogPrimitive.Overlay className="overlay" />
+        <DialogBackdrop />
         <AlertDialogPrimitive.Content className={cx("dialog", className)} {...props} />
     </AlertDialogPrimitive.Portal>
 );
