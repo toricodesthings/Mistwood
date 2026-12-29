@@ -4,6 +4,8 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [1.4.2] - 2026-12-29
+
 Smoother panel and dialog animations, and instant Terms and Privacy pages.
 
 ### Fixed
