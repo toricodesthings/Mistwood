@@ -739,6 +739,9 @@ function LegalView({ name }: RouteProps & { name: LegalName }) {
 function SettingsView({ ctx }: RouteProps & { ctx: AccountCtx }) {
     const [saved, setSaved] = useState(loadSettings);
     const [draft, setDraft] = useState(saved);
+    const onUnmount = useRef((el: HTMLDivElement | null) => {
+        if (!el) syncAppliedTheme();
+    }).current;
     const dirty = !settingsEqual(draft, saved);
 
     const onThemeChange = (theme: ThemeChoice) => {
@@ -757,12 +760,7 @@ function SettingsView({ ctx }: RouteProps & { ctx: AccountCtx }) {
     };
 
     return (
-        <div
-            class="stack-lg"
-            ref={(el) => {
-                if (!el) syncAppliedTheme();
-            }}
-        >
+        <div class="stack-lg" ref={onUnmount}>
             <Section title="Appearance" note="Preview changes right away. Press Apply to remember them on this device.">
                 <ThemePicker value={draft.theme} systemTheme={systemTheme()} onChange={onThemeChange} />
             </Section>
