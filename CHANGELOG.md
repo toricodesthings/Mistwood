@@ -4,6 +4,8 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+A deeper, calmer wood, with a real moon and a clearer front door.
+
 ### Added
 
 - The wood is fuller and warmer: more trees, moss and flowers, lamps on the path, and stone hares by the pond.
