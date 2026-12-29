@@ -1450,7 +1450,8 @@ a:hover { color: var(--ink-primary); }
 
 @media (prefers-reduced-transparency: reduce) {
     :root { --glass-fill: var(--ground-base); --frost: transparent; }
-    .door { -webkit-backdrop-filter: none; backdrop-filter: none; }
+    .door, .dialog, .menu, .tip, .side { -webkit-backdrop-filter: none; backdrop-filter: none; }
+    .side { background: var(--ground-void); }
 }
 
 :root[data-motion="reduce"] *,
@@ -1469,7 +1470,8 @@ a:hover { color: var(--ink-primary); }
 :root[data-motion="reduce"] :is(.rail, .theme-toggle .icon) { transition: none; }
 
 :root[data-transparency="reduce"] { --glass-fill: var(--ground-base); --frost: transparent; }
-:root[data-transparency="reduce"] .door { -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root[data-transparency="reduce"] :is(.door, .dialog, .menu, .tip, .side) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root[data-transparency="reduce"] .side { background: var(--ground-void); }
 
 @media (forced-colors: active) {
     .wood { display: none; }

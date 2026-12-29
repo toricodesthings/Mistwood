@@ -106,7 +106,7 @@ export const VIEWS: { id: View; path: string; icon: IconName; label: string; sho
         icon: "compass",
         label: "Browse",
         short: "More",
-        lede: "About, help, the fine print, and leaving.",
+        lede: "Settings, about, help, and the fine print.",
     },
     { id: "delete", path: "/delete", icon: "alert", label: "Delete account", lede: "This can't be undone." },
 ];

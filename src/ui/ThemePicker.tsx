@@ -12,13 +12,12 @@ interface ThemeOption {
     readonly choice: ThemeChoice;
     readonly icon: IconName;
     readonly label: string;
-    readonly desc: string;
 }
 
 export const THEME_OPTIONS = [
-    { choice: "dark", icon: "moon", label: "Night", desc: "Dark, atmospheric" },
-    { choice: "light", icon: "sun", label: "Daylight", desc: "Light, airy" },
-    { choice: "system", icon: "monitor", label: "System", desc: "Match device" },
+    { choice: "dark", icon: "moon", label: "Night" },
+    { choice: "light", icon: "sun", label: "Daylight" },
+    { choice: "system", icon: "monitor", label: "System" },
 ] as const satisfies readonly ThemeOption[];
 
 export function themeOptionDescription(choice: ThemeChoice, currentSystem: ResolvedTheme): string {
