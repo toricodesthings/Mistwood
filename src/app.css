@@ -98,7 +98,9 @@
     --contact: light-dark(rgb(50 30 15 / 0.35), rgb(0 0 0 / 0.7));
 
     --glass-bg: radial-gradient(120% 90% at 50% -10%, var(--glass-glow), transparent 62%), var(--glass-fill);
-    --glass-blur: blur(20px) saturate(var(--glass-sat, 1.6));
+    /* How much of the night wood's light is held back so the door comes first; the glass gives it back to itself. */
+    --dim: 0.25;
+    --glass-blur: blur(20px) brightness(calc(1 / (1 - var(--dim)))) saturate(var(--glass-sat, 1.6));
     --r-card: 28px;
     --r-item: 18px;
     --r-control: 14px;
@@ -116,6 +118,7 @@
 
 :root[data-theme="light"] {
     color-scheme: light;
+    --dim: 0;
     --glass-sat: 1.25;
     --lit-lift: 16%;
     --shadow-ambient: 0 40px 90px -34px rgb(60 35 15 / 0.45), 0 12px 28px -14px rgb(60 35 15 / 0.3);
@@ -215,6 +218,11 @@ a:hover { color: var(--ink-primary); }
 .page { position: relative; z-index: 2; min-height: 100dvh; padding: 7vh 20px 40px; }
 
 .door {
+    /* The front door stands a step brighter than other glass at night. */
+    --ink-soft: light-dark(#4e443c, #d0c8be);
+    --ink-muted: light-dark(#665b52, #aaa197);
+    --edge-cool: light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.4));
+    --control-fill: light-dark(color-mix(in oklab, white 58%, transparent), color-mix(in oklab, white 8.5%, transparent));
     position: relative;
     width: min(460px, 100%);
     padding: 32px;
@@ -691,13 +699,14 @@ a:hover { color: var(--ink-primary); }
 .trunk-l, .trunk-r { animation: arrive-near var(--arrive) var(--ease-arrive) backwards; }
 .canopy { animation: arrive-canopy var(--arrive) var(--ease-arrive) backwards; }
 
-/* Exposure: a black wash multiplies every colour alike, so fading it out reads as the wood lighting up. */
+/* Exposure: a black wash multiplies every colour alike, so thinning it reads as the wood lighting up. It rests
+   at --dim. */
 .wood::after {
     content: "";
     position: absolute;
     inset: 0;
     background: #000;
-    opacity: 0;
+    opacity: var(--dim);
     pointer-events: none;
     animation: expose var(--arrive) var(--ease-arrive) backwards;
 }
@@ -707,7 +716,7 @@ a:hover { color: var(--ink-primary); }
 .wood::after { animation-play-state: paused; }
 
 @keyframes expose {
-    from { opacity: 0.3; }
+    from { opacity: calc(1 - 0.7 * (1 - var(--dim))); }
 }
 @keyframes wood-fade {
     from { opacity: 0; }
