@@ -94,7 +94,7 @@ Mistwood pairs a Preact 11 and plain CSS frontend with a Cloudflare Worker, back
 | `src/` | Preact UI, account views, reusable primitives, plain CSS, and the painted wood scene |
 | `worker/` | Cloudflare Worker routing, Neon Auth proxy, Drizzle database client, revocation, and deletion |
 | `drizzle/` | SQL migrations for the profile picture table and token revocation function |
-| `public/` | Static headers, early theme script, and the placeholder logo |
+| `public/` | Static headers, early theme script, the public logo, and the favicons |
 | `tests/` | Unit and integration tests mirroring `src/` and `worker/` |
 | `scripts/` | One-off account import tooling |
 

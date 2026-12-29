@@ -4,6 +4,17 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+A new logo for Mistwood: the rowan key.
+
+### Added
+
+- Mistwood has an icon in browser tabs and on phone home screens.
+- Mistwood's logo is public at `/logo.svg` for anyone to use, signed in or not.
+
+### Changed
+
+- A new logo: a rowan key whose ring looks into the wood, with small things to find up close.
+
 ## [1.4.0] - 2026-12-28
 
 A deeper, calmer wood, with a real moon and a clearer front door.

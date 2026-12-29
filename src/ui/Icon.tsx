@@ -1,3 +1,5 @@
+import logo from "../../public/logo.svg?raw";
+
 export type IconName =
     | "mail"
     | "google"
@@ -57,24 +59,7 @@ export function Icon({ name }: { name: IconName }) {
 }
 
 export function MarkSvg() {
-    return (
-        <svg viewBox="0 0 32 32" aria-hidden="true">
-            <path
-                d="M13 4.5Q10 9 7.8 11.6Q13 13.2 18.2 11.6Q16 9 13 4.5Z M13 8.8Q9 13.6 6.4 16.6Q13 18.6 19.6 16.6Q17 13.6 13 8.8Z M13 13.2Q8 18.6 4.8 22Q13 24.4 21.2 22Q18 18.6 13 13.2Z"
-                fill="currentColor"
-            />
-            <rect x="11.9" y="22.6" width="2.2" height="3.6" rx="1" fill="currentColor" />
-            <path class="moon-dot" d="M25.6 3.6a4.6 4.6 0 1 0 3.2 7.6a3.6 3.6 0 1 1 -3.2 -7.6Z" fill="currentColor" />
-            <path
-                d="M3 28.4c3.6-1.4 6.8.6 10.2-.4s7-1.4 10.4 0 5.4.6 5.4.6"
-                stroke="currentColor"
-                stroke-width="1.6"
-                fill="none"
-                stroke-linecap="round"
-                opacity=".55"
-            />
-        </svg>
-    );
+    return <span class="logo" aria-hidden="true" dangerouslySetInnerHTML={{ __html: logo }} />;
 }
 
 export function Mark() {

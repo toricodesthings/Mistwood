@@ -94,7 +94,6 @@
     --shadow-ambient: 0 40px 90px -30px rgb(0 0 0 / 0.85), 0 12px 28px -12px rgb(0 0 0 / 0.6);
     --shadow-item: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 6px 16px -10px rgb(0 0 0 / 0.7);
     --shadow-control: light-dark(rgb(60 35 15 / 0.18), rgb(0 0 0 / 0.7));
-    --shadow-mark: light-dark(rgb(60 35 15 / 0.2), rgb(0 0 0 / 0.7));
     --contact: light-dark(rgb(50 30 15 / 0.35), rgb(0 0 0 / 0.7));
 
     --glass-bg: radial-gradient(120% 90% at 50% -10%, var(--glass-glow), transparent 62%), var(--glass-fill);
@@ -286,18 +285,13 @@ a:hover { color: var(--ink-primary); }
 
 .door > .muted { font-size: var(--t-fine); line-height: 1.5; }
 
-.mark {
-    width: 56px;
-    height: 56px;
-    margin-bottom: 8px;
-    border-radius: 18px;
-    corner-shape: var(--corner);
-    color: var(--ink-primary);
-    background: radial-gradient(80% 80% at 50% 0%, color-mix(in oklab, var(--moonlight) 16%, transparent), transparent 70%), var(--item-fill);
-    box-shadow: inset 0 1px 0 var(--glass-rim), 0 0 0 1px var(--glass-edge-line), 0 10px 24px -14px var(--shadow-mark);
-}
-.mark svg { width: 32px; height: 32px; }
-.moon-dot { color: var(--hearth); }
+.logo { display: block; flex: none; }
+/* The file follows the system on its own; in the app it follows the chosen theme. */
+.logo > svg { display: block; width: 100%; height: 100%; color-scheme: inherit !important; }
+.mark { margin-bottom: 8px; }
+.mark .logo { width: 88px; height: 88px; }
+.pair-mw .logo, .side-head .logo { width: 44px; height: 44px; }
+.pair-mw .fine, .side-head .fine { display: none; }
 
 .stack { gap: 12px; }
 .stack.center { align-items: center; text-align: center; gap: 8px; }
@@ -501,7 +495,6 @@ a:hover { color: var(--ink-primary); }
     background: linear-gradient(180deg, color-mix(in oklab, var(--moonlight) 16%, var(--item-fill-up)), var(--item-fill-up));
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 0 0 1px var(--glass-edge-line), 0 6px 14px -6px var(--contact);
 }
-.pair-mw svg { width: 30px; height: 30px; }
 
 .trail { position: relative; width: 96px; height: 28px; }
 .trail svg { display: block; overflow: visible; fill: none; stroke: url(#trail-ink); stroke-linecap: round; }
@@ -1126,7 +1119,6 @@ a:hover { color: var(--ink-primary); }
     text-decoration: none;
     font: 520 var(--t-title)/1 var(--font-display);
 }
-.side-head svg { flex: none; width: 32px; height: 32px; }
 .side-nav { gap: 24px; }
 .side-group { gap: 4px; }
 .side-label { margin: 0 0 4px; padding: 0 12px; color: var(--ink-soft); }
