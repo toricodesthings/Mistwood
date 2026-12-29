@@ -1,4 +1,5 @@
 import { useState } from "preact/hooks";
+import { prefersReducedMotion } from "../settings";
 import { setHold } from "../steady";
 import { Button } from "./primitives/Button";
 
@@ -17,7 +18,7 @@ export function ThemeToggle() {
                 localStorage.setItem("theme", next);
             } catch {}
         };
-        if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return apply();
+        if (!document.startViewTransition || prefersReducedMotion()) return apply();
 
         const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
         const x = box.left + box.width / 2;

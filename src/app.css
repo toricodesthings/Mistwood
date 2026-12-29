@@ -1452,6 +1452,24 @@ a:hover { color: var(--ink-primary); }
     .door { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 
+:root[data-motion="reduce"] *,
+:root[data-motion="reduce"] *::before,
+:root[data-motion="reduce"] *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+}
+:root[data-motion="reduce"] :is(.firefly, .snowfall) { display: none; }
+:root[data-motion="reduce"] .wood :is(.sky, .stars, .ridge, .midwood, .floor, .trunk-l, .trunk-r, .canopy, .fog),
+:root[data-motion="reduce"] .wood::after { animation-play-state: running; }
+:root[data-motion="reduce"] .wood :is(.fog::before, .leaf, .smoke, .motes span, .star.tw, .shimmer, .bloom, .window, .hearth-glow, .lantern, .beam),
+:root[data-motion="reduce"] :is(.overlay, .dialog, .menu, .tip, .side) { animation: none; }
+:root[data-motion="reduce"] :is(.rail, .theme-toggle .icon) { transition: none; }
+
+:root[data-transparency="reduce"] { --glass-fill: var(--ground-base); --frost: transparent; }
+:root[data-transparency="reduce"] .door { -webkit-backdrop-filter: none; backdrop-filter: none; }
+
 @media (forced-colors: active) {
     .wood { display: none; }
     .side-pill { background: SelectedItem; border: 1px solid Highlight; }

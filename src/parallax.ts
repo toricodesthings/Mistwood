@@ -15,6 +15,7 @@ const GAP = 50;
 // because writing a transform from script every frame re-layerizes the whole wood on the main thread.
 let paused = false;
 let resting = false;
+let started = false;
 let resetGlide: (() => void) | null = null;
 
 export function setParallaxPaused(next: boolean): void {
@@ -22,7 +23,13 @@ export function setParallaxPaused(next: boolean): void {
     if (paused) resetGlide?.();
 }
 
+export function ensureParallax(): void {
+    if (started || typeof matchMedia !== "function" || !matchMedia("(pointer: fine)").matches) return;
+    parallax();
+}
+
 export function parallax(): void {
+    started = true;
     const target = { x: 0, y: 0 };
     // The glide in flight: from where, toward where, since when.
     const glide = { fx: 0, fy: 0, x: 0, y: 0, at: -Infinity };

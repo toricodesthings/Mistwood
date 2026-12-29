@@ -1,3 +1,4 @@
+import { prefersReducedMotion } from "./settings";
 import { setHold } from "./steady";
 
 // Scoped UI view transitions: keeps the ambient wood live and lets Preact flush before the new snapshot.
@@ -11,7 +12,7 @@ export function transition(update: () => void | Promise<void>, onDone?: () => vo
     const canTransition =
         typeof document !== "undefined" &&
         typeof document.startViewTransition === "function" &&
-        !matchMedia("(prefers-reduced-motion: reduce)").matches;
+        !prefersReducedMotion();
 
     if (!canTransition) {
         void Promise.resolve(update()).then(() => onDone?.());

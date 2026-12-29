@@ -17,6 +17,7 @@ import {
     type SessionUser,
 } from "../auth";
 import { deviceKind, deviceLabel } from "../device";
+import { prefersReducedMotion } from "../settings";
 import { setHold } from "../steady";
 import { transition, vtName } from "../transition";
 import { AppChip } from "../ui/AppChip";
@@ -823,7 +824,7 @@ function useCardTransition(path: string, route: (href: string) => void) {
 
     const navigate = (href: string) => {
         if (href === (leaving ?? path)) return;
-        if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        if (prefersReducedMotion()) {
             route(href);
             shouldFocus.current = true;
             return;

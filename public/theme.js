@@ -1,7 +1,10 @@
 try {
     var t = localStorage.getItem("theme");
-    document.documentElement.dataset.theme =
-        t || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+    var root = document.documentElement;
+    root.dataset.theme =
+        t === "light" || t === "dark" ? t : matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+    if (localStorage.getItem("reduced-motion") === "1") root.dataset.motion = "reduce";
+    if (localStorage.getItem("reduced-transparency") === "1") root.dataset.transparency = "reduce";
 } catch {
     document.documentElement.dataset.theme = "dark";
 }

@@ -2,7 +2,8 @@ import { render } from "preact";
 import "./app.css";
 import { auth } from "./auth";
 import { canContinue, inTransit } from "./consent";
-import { parallax } from "./parallax";
+import { ensureParallax } from "./parallax";
+import { prefersReducedMotion, watchSettings } from "./settings";
 import { Allow } from "./views/Allow";
 import { SignIn, resume } from "./views/SignIn";
 
@@ -48,4 +49,5 @@ if (path === "/sign-in") {
     void import("./views/Account").then(({ openAccount }) => openAccount(root, play));
 }
 
-if (matchMedia("(pointer: fine) and (prefers-reduced-motion: no-preference)").matches) parallax();
+watchSettings();
+if (!prefersReducedMotion()) ensureParallax();

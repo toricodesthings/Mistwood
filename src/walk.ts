@@ -1,5 +1,6 @@
 // Post-sign-in walk: one camera in one wood, walking up the path toward the cottage door while the head turns left.
 import { setParallaxPaused } from "./parallax";
+import { prefersReducedMotion } from "./settings";
 import { steady } from "./steady";
 import { COMPOSITION, type Composition } from "./wood";
 import { bench, front, home, place, woodpile } from "./world";
@@ -77,7 +78,7 @@ export function arrive(play: boolean) {
     const root = document.documentElement;
     if (!wood) return;
     const walking = play && !root.hasAttribute("data-home");
-    if (!walking || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (!walking || prefersReducedMotion()) {
         place(wood, accountProps(COMPOSITION));
         root.toggleAttribute("data-home", true);
         if (walking) wood.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: "ease-out" });
