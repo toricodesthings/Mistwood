@@ -4,6 +4,8 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-28
+
 A deeper, calmer wood, with a real moon and a clearer front door.
 
 ### Added
