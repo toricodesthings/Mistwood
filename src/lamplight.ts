@@ -9,6 +9,8 @@ export interface Light {
     y: number;
     foot: number;
     reach: number;
+    /** Stands in the cottage's own light, which lies on the ground there already. */
+    doorstep?: boolean;
 }
 /** Something a lantern can light: its silhouette, drawn in place, and its half-width where it stands. */
 export interface Piece {
@@ -43,9 +45,10 @@ export const lampLit = (lights: Light[], at: Point) => lights.some((light) => aw
 /** Lies over the ground and under the grass. */
 export function pools(lights: Light[], pieces: Piece[]): string {
     const lit = lights
+        .filter((light) => !light.doorstep)
         .map(
             ({ x, foot, reach }) =>
-                `<ellipse cx="${f(x)}" cy="${f(foot)}" rx="${f(reach)}" ry="${f(reach * 0.3)}" fill="url(#lamp)" fill-opacity=".42"/>`,
+                `<ellipse cx="${f(x)}" cy="${f(foot)}" rx="${f(reach)}" ry="${f(reach * 0.3)}" fill="url(#lamp)" fill-opacity=".36"/>`,
         )
         .join("");
     const cast = lights.flatMap((light) =>
@@ -68,7 +71,7 @@ export const warmed = (lights: Light[], pieces: Piece[]): string =>
             const drawn = near.filter((p) => p.d.startsWith("#")).map((p) => `<use href="${p.d}"/>`);
             const d = near.filter((p) => !p.d.startsWith("#")).map((p) => p.d);
             return near.length
-                ? `<g fill="url(#${light.id})" fill-opacity=".62">${drawn.join("")}<path d="${d.join("")}"/></g>`
+                ? `<g fill="url(#${light.id})" fill-opacity=".48">${drawn.join("")}<path d="${d.join("")}"/></g>`
                 : "";
         })
         .join("");

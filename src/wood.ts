@@ -14,6 +14,7 @@ import {
     open,
     rng,
     settled,
+    spend,
     stamp,
     symbols,
     use,
@@ -127,10 +128,6 @@ const scan = (from: number, to: number, step: () => number, fn: (x: number) => s
     return out;
 };
 
-// The base layout's own draws, spent where a shape no longer needs them, so everything after stays where it was.
-const spend = (rand: () => number, n: number) => {
-    for (let i = 0; i < n; i++) rand();
-};
 const PINE_TIERS = 4;
 const SEAM = 200;
 const OZONE = "#3f6fa6";
@@ -538,7 +535,7 @@ export function paint(c: Composition): string {
         <radialGradient id="contactAO"><stop offset="0" stop-color="var(--shadow-scene)" stop-opacity=".68"/><stop offset=".6" stop-color="var(--shadow-scene)" stop-opacity=".24"/><stop offset="1" stop-color="var(--shadow-scene)" stop-opacity="0"/></radialGradient>
         <radialGradient id="smokeGrad"><stop offset="0" stop-color="var(--fog)" stop-opacity=".52"/><stop offset=".52" stop-color="var(--fog)" stop-opacity=".22"/><stop offset="1" stop-color="var(--fog)" stop-opacity="0"/></radialGradient>
         <radialGradient id="dappleSpot"><stop offset="0" stop-color="var(--moonlight)" stop-opacity=".42"/><stop offset=".55" stop-color="var(--moonlight)" stop-opacity=".16"/><stop offset="1" stop-color="var(--moonlight)" stop-opacity="0"/></radialGradient>
-        <radialGradient id="glade"><stop offset="0" stop-color="var(--moonlight)" stop-opacity=".16"/><stop offset=".5" stop-color="var(--moonlight)" stop-opacity=".09"/><stop offset="1" stop-color="var(--moonlight)" stop-opacity="0"/></radialGradient>
+        <radialGradient id="glade"><stop offset="0" stop-color="var(--moonlight)" stop-opacity=".1"/><stop offset=".5" stop-color="var(--moonlight)" stop-opacity=".06"/><stop offset="1" stop-color="var(--moonlight)" stop-opacity="0"/></radialGradient>
         <linearGradient id="haze" x1="0" y1="1" x2="0" y2="0">${fade("fog", (t) => 0.27 * (1 - t) ** 1.9)}</linearGradient>
         <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--moonlight)" stop-opacity=".14"/><stop offset=".55" stop-color="var(--moonlight)" stop-opacity=".05"/><stop offset="1" stop-color="var(--moonlight)" stop-opacity=".12"/></linearGradient>
         <linearGradient id="pathFade" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="var(--path)"/><stop offset="1" stop-color="var(--path)" stop-opacity=".15"/></linearGradient>
@@ -565,7 +562,7 @@ export function paint(c: Composition): string {
         <linearGradient id="ridge" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in oklab, var(--ridge), var(--sky-mid) 6%)"/><stop offset=".18" stop-color="var(--ridge)"/><stop offset=".4" style="stop-color:color-mix(in oklab, var(--ridge), var(--fog) 24%)"/></linearGradient>
         <linearGradient id="pineMid" x1="${lit > 0 ? 0 : 1}" x2="${lit > 0 ? 1 : 0}"><stop offset=".5" stop-color="var(--mid)"/><stop offset="1" style="stop-color:color-mix(in oklab, var(--mid), var(--leaf-lit) 45%)"/></linearGradient>
         <linearGradient id="blade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in oklab, var(--grass-lit), var(--moonlight) 45%)"/><stop offset=".2" stop-color="var(--grass-lit)"/><stop offset=".55" stop-color="var(--moss)"/><stop offset="1" style="stop-color:color-mix(in oklab, var(--floor), var(--shadow-scene) 30%)"/></linearGradient>
-        <radialGradient id="drift" cy=".42"><stop offset="0" style="stop-color:color-mix(in oklab, var(--snow), var(--moon) 40%)" stop-opacity=".15"/><stop offset=".6" stop-color="var(--snow)" stop-opacity=".05"/><stop offset="1" stop-color="var(--snow)" stop-opacity="0"/></radialGradient>
+        <radialGradient id="drift" cy=".42"><stop offset="0" style="stop-color:color-mix(in oklab, var(--snow), var(--moon) 40%)" stop-opacity=".1"/><stop offset=".6" stop-color="var(--snow)" stop-opacity=".05"/><stop offset="1" stop-color="var(--snow)" stop-opacity="0"/></radialGradient>
         <linearGradient id="snowFace" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in oklab, var(--snow), var(--moonlight) 30%)"/><stop offset=".65" stop-color="var(--snow)" stop-opacity=".5"/><stop offset="1" stop-color="var(--snow)" stop-opacity=".15"/></linearGradient>
         <linearGradient id="snowRoof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in oklab, var(--snow), var(--moonlight) 25%)"/><stop offset="1" style="stop-color:color-mix(in oklab, var(--snow), var(--sky-mid) 45%)"/></linearGradient>
         <linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in oklab, var(--mid), var(--near) 30%)"/><stop offset=".3" style="stop-color:color-mix(in oklab, var(--sky-mid), var(--mid) 35%)"/><stop offset=".7" style="stop-color:color-mix(in oklab, var(--sky-low), var(--moonlight) 18%)"/><stop offset="1" style="stop-color:color-mix(in oklab, var(--sky-mid), var(--sky-low) 40%)"/></linearGradient>
@@ -574,8 +571,8 @@ export function paint(c: Composition): string {
         <linearGradient id="bough" x1="0" y1="0" x2="0" y2="1"><stop offset=".62" stop-color="var(--bark)"/><stop offset=".86" style="stop-color:color-mix(in oklab, var(--bark), var(--fog) 7%)"/><stop offset="1" style="stop-color:color-mix(in oklab, var(--bark), var(--fog) 22%)"/></linearGradient>
         <linearGradient id="pineMidL" href="#pineMid" x1="${lit > 0 ? 1 : 0}" x2="${lit > 0 ? 0 : 1}"/>
         <radialGradient id="starHalo"><stop offset="0" stop-color="var(--star)" stop-opacity=".35"/><stop offset="1" stop-color="var(--star)" stop-opacity="0"/></radialGradient>
-        <radialGradient id="petal" cy=".95" r=".95"><stop offset=".1" style="stop-color:color-mix(in oklab, var(--bloom), white 75%)"/><stop offset=".5" stop-color="var(--bloom)"/><stop offset=".84" style="stop-color:color-mix(in oklab, var(--bloom), var(--moss) 34%)"/><stop offset="1" style="stop-color:color-mix(in oklab, var(--bloom), var(--moonlight) 60%)"/></radialGradient>
-        <radialGradient id="bloomGlow"><stop offset="0" stop-color="var(--bloom)" stop-opacity=".62"/><stop offset=".28" stop-color="var(--bloom)" stop-opacity=".28"/><stop offset=".6" stop-color="var(--bloom)" stop-opacity=".07"/><stop offset="1" stop-color="var(--bloom)" stop-opacity="0"/></radialGradient>
+        <radialGradient id="petal" cy=".95" r=".95"><stop offset=".1" style="stop-color:color-mix(in oklab, var(--bloom), var(--moss) 6%)"/><stop offset=".5" style="stop-color:color-mix(in oklab, var(--bloom), var(--moss) 24%)"/><stop offset=".84" style="stop-color:color-mix(in oklab, var(--bloom), var(--moss) 34%)"/><stop offset="1" style="stop-color:color-mix(in oklab, var(--bloom), var(--moonlight) 60%)"/></radialGradient>
+        <radialGradient id="bloomGlow"><stop offset="0" stop-color="var(--bloom)" stop-opacity=".4"/><stop offset=".28" stop-color="var(--bloom)" stop-opacity=".18"/><stop offset=".6" stop-color="var(--bloom)" stop-opacity=".07"/><stop offset="1" stop-color="var(--bloom)" stop-opacity="0"/></radialGradient>
         <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
         <filter id="blur2" x="-50%" y="-300%" width="200%" height="700%"><feGaussianBlur stdDeviation="1.4"/></filter>
         <filter id="blur6" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="5"/></filter>
@@ -763,9 +760,10 @@ export function paint(c: Composition): string {
     const lights = grown?.lights ?? [];
     const catches: Piece[] = [...(grown?.lit ?? [])];
     const outlineOf = (body: string) => body.match(/ d="([^"]*)"/)?.[1] ?? "";
-    const tuft = (x: number, y: number, s: number, r = rand): string => {
+    const tuft = (x: number, y: number, s: number, r = rand, shown = true): string => {
         spend(r, 2 * (5 + Math.floor(r() * 4)));
         const body = stamp(shapes.tuft[deal.tuft()], x, y, rs() < 0.5 ? -s : s, s);
+        if (!shown) return "";
         if (!lampLit(lights, [x, y])) return body;
         const id = `lt${catches.length}`;
         catches.push({ at: [x, y], half: 9 * s, d: `#${id}` });
@@ -792,15 +790,22 @@ export function paint(c: Composition): string {
         const s = 0.45 + t * 1.25;
         const x = i % 3 ? cx + (rand() < 0.5 ? -1 : 1) * (hw + (8 + rand() * 70) * s) : rand() * W;
         if (!offPath(x, y, 6 * s) || inPond(x, y, 10)) continue;
-        grass += tuft(x, y, s);
-        if (i % 6 === 1 && t > 0.25) blooms += bloom(x, y, s);
+        // The open meadow stays quiet: only the path's own grass shows, and one cluster of flowers by the left trunk.
+        grass += tuft(x, y, s, rand, i % 3 > 0);
+        if (i % 6 === 1 && t > 0.25) {
+            const flower = bloom(x, y, s);
+            if (x < 380 && y > 900) blooms += flower;
+        }
     }
     let stones = "";
     for (let i = 0; i < 6; i++) {
         const x = rand() * W;
         const y = HORIZON + 150 + rand() * 220;
         const r = 6 + (y - HORIZON) * 0.05 * (0.5 + rand());
-        if (offPath(x, y, r * 2) && !inPond(x, y, r * 2)) stones += stone(x, y, r);
+        if (!offPath(x, y, r * 2) || inPond(x, y, r * 2)) continue;
+        // The middle of the meadow is kept clear.
+        if (x > 690 && x < 1000) deal.stone();
+        else stones += stone(x, y, r);
     }
     const snowDrift = (x: number, y: number, rx: number): string =>
         stamp(shapes.drift[deal.drift()], x, y, (face(x) * rx) / 100, rx / 100);
@@ -809,7 +814,10 @@ export function paint(c: Composition): string {
         const y = HORIZON + 90 + rand() * (H - HORIZON - 90);
         const x = rand() * W;
         const rx = 60 + (y - HORIZON) * 0.6 * (0.6 + rand() * 0.6);
-        if (offPath(x, y, rx * 0.3) && !inPond(x, y, 40)) drifts += snowDrift(x, y, rx);
+        if (offPath(x, y, rx * 0.3) && !inPond(x, y, 40)) {
+            const drift = snowDrift(x, y, rx);
+            if (i % 3) drifts += drift;
+        }
     }
     const saps = (c.saplings ?? []).map(([x, y, h]) => {
         const body = shapes.mid[pick("mid", rand)];
@@ -953,7 +961,9 @@ export function paint(c: Composition): string {
         for (const a of [0.12, 0.35, 0.6, 0.88]) {
             const [bx, by] = [x + Math.cos(Math.PI * a) * rx * 1.04, y + Math.sin(Math.PI * a) * ry * 1.35 + 6];
             grass += tuft(bx, by, 1.1);
-            if (a !== 0.35) blooms += bloom(bx + 14, by + 4, 1.1);
+            if (a === 0.35) continue;
+            const flower = bloom(bx + 14, by + 4, 1.1);
+            if (a === 0.88) blooms += flower;
         }
         for (const a of [1.08, 1.9, 0.5]) {
             const [sx, sy] = [x + Math.cos(Math.PI * a) * rx * 0.98, y + Math.sin(Math.PI * a) * ry * 1.05];
@@ -976,7 +986,7 @@ export function paint(c: Composition): string {
     for (let i = 0; i < 70; i++) {
         const y = HORIZON + 110 + rw() ** 0.7 * (H - HORIZON - 100);
         const s = 0.45 + Math.max(0, (y - HORIZON - 72) / (H - HORIZON - 72)) * 1.25;
-        grass += tuft(-WEST + rw() * (WEST - 40 * s), y, s, rw);
+        grass += tuft(-WEST + rw() * (WEST - 40 * s), y, s, rw, i % 3 > 0);
     }
     for (let i = 0; i < 4; i++) {
         const y = HORIZON + 150 + rw() * 220;
@@ -1018,7 +1028,9 @@ export function paint(c: Composition): string {
             return inPond(dx, dy, 10)
                 ? ""
                 : `<ellipse cx="${f(dx)}" cy="${f(dy)}" rx="${f(r * 2.1)}" ry="${f(r * 0.55)}" opacity="${f(0.3 + ro() * 0.35)}"/>`;
-        }).join("")}</g>`;
+        })
+            .filter((_, i) => i % 3)
+            .join("")}</g>`;
     }
     // The trodden edge wanders more as it nears, and rejoins the frame and the wood exactly where it did.
     const verge = (r: () => number, wide: number, [a, b, c1, d]: [Point, Point, Point, Point]): Point[] => {
@@ -1046,7 +1058,13 @@ export function paint(c: Composition): string {
         return `<path d="M${open(left)}L${open(right)}l0 40L${fx - 260} ${H + 40}Z" fill="url(#pathFade)" fill-opacity="${opacity}"/>`;
     };
     const trodden = `<g filter="url(#blur6)">${trail(rt, 44, 0.4)}${trail(rs, 0, 0.82)}</g>`;
-    const worn = backed(relief(clods(rng((c.seed ?? 7) + 111), p, 46), lit), [330, 690, 900, 310]);
+    const worn = backed(
+        relief(
+            clods(rng((c.seed ?? 7) + 111), p, 46).filter((_, i) => i % 2),
+            lit,
+        ),
+        [330, 690, 900, 310],
+    );
     const laid = forestFloor(rt, {
         path: p,
         pond: pd,
@@ -1068,7 +1086,7 @@ export function paint(c: Composition): string {
     const glowL = pane(
         "floor glow",
         0.35,
-        `${home ? `<ellipse class="hearth-glow" cx="${f(home.x + (o ? 40 * (home.s ?? 1) : 0))}" cy="${HORIZON + 110}" rx="${f(150 * (home.s ?? 1))}" ry="${f(40 * (home.s ?? 1))}" fill="url(#hearthGlow)"/>` : ""}${o && home ? hearthSpill(home) : ""}${shimmer}${blooms}`,
+        `${home ? `<ellipse class="hearth-glow" cx="${f(home.x + (o ? 40 * (home.s ?? 1) : 0))}" cy="${HORIZON + 110}" rx="${f(110 * (home.s ?? 1))}" ry="${f(28 * (home.s ?? 1))}" fill="url(#hearthGlow)" fill-opacity=".85"/>` : ""}${o && home ? hearthSpill(home) : ""}${shimmer}${blooms}`,
     );
 
     const nearL =

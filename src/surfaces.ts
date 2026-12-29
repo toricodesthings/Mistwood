@@ -128,7 +128,7 @@ const soft = (id: string, colour: string, op: number) =>
 
 export const groundDefs = (r: Rand): string =>
     soft("mossDab", "color-mix(in oklab, var(--moss), var(--grass-lit) 14%)", 0.6) +
-    soft("snowDab", "var(--snow)", 0.2) +
+    soft("snowDab", "var(--snow)", 0.13) +
     soft("earthDab", "var(--path)", 0.52) +
     soft("litterDab", "color-mix(in oklab, var(--bark), var(--path) 45%)", 0.46) +
     // Overlapping daubs, each soft to its own edge, so a patch is irregular and never has an outline.
@@ -149,13 +149,16 @@ export const groundDefs = (r: Rand): string =>
 
 // The scene decides what lies where: snow in the open, moss by water and roots, litter under trees, earth where feet go.
 export function forestFloor(r: Rand, g: Ground): { under: string; over: string } {
-    const lay = (fill: string, spots: Spot[], cls = "") =>
+    // Two in three patches show. The rest still draw, so those that stay keep their places.
+    const thinned = (_: unknown, i: number) => i % 3 !== 1;
+    const lay = (fill: string, spots: Spot[], shown: typeof thinned = () => true, cls = "") =>
         `<g fill="url(#${fill})"${cls}>${spots
             .map(([x, t, size], i) => {
                 const { y, s } = depth(t);
                 const k = step(s * size, 0.05);
                 return use(`dab${i % DABS}`, step(x, 2), step(y, 2), r() < 0.5 ? -k : k, k);
             })
+            .filter(shown)
             .join("")}</g>`;
     const open = ([x, t]: Spot) => {
         const { x: cx, half } = lane(g.path, t);
@@ -208,17 +211,20 @@ export function forestFloor(r: Rand, g: Ground): { under: string; over: string }
     const yard = g.home ? times(4, (i): Spot => [g.home!.x - 70 + i * 62, 0.05 + r() * 0.05, 1.4]) : [];
     return {
         under: backed(
-            lay("snowDab", snow, ' class="frost"') +
+            lay("snowDab", snow, thinned, ' class="frost"') +
                 glints(
-                    snow.map(([x, t, size]) => [
-                        step(x + (r() - 0.5) * 90 * size, 1),
-                        step(depth(t).y + (r() - 0.6) * 14 * size, 1),
-                    ]),
+                    snow
+                        .map(([x, t, size]): Point => [
+                            step(x + (r() - 0.5) * 90 * size, 1),
+                            step(depth(t).y + (r() - 0.6) * 14 * size, 1),
+                        ])
+                        .filter(thinned),
                     1.3,
                 ) +
-                lay("mossDab", moss) +
-                lay("litterDab", shed) +
-                `<g style="fill:color-mix(in oklab, var(--path), var(--bark-rim) 14%)" fill-opacity=".75">${shed
+                lay("mossDab", moss, thinned) +
+                lay("litterDab", shed, thinned) +
+                `<g style="fill:color-mix(in oklab, var(--path), var(--bark-rim) 14%)" fill-opacity=".6">${shed
+                    .filter(thinned)
                     .map(([x, t, size]) => {
                         const { y, s } = depth(t);
                         return use("litter", step(x, 2), step(y, 2), step(s * size, 0.05), step(s * size, 0.05));

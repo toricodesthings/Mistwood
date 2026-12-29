@@ -18,6 +18,7 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 - The trees behind the cottage are a wild mix of spires, old firs and pines in clumps, and the meadow has soft detail.
 - The wood moves more smoothly on the walk to your account and as the mouse moves.
 - Mistwood opens sooner, most of all on phones: you can sign in while the wood is still arriving.
+- The wood is calmer: fewer flowers and lights on the ground, softer lamplight, and thinner fog at night.
 
 ### Fixed
 

@@ -112,6 +112,12 @@ const short = (n: number) => String(Math.round(n * 1000) / 1000).replace(/^(-?)0
 export const use = (id: string, x: number, y: number, sx: number, sy: number, attrs = ""): string =>
     `<use href="#${id}" transform="matrix(${short(sx)} 0 0 ${short(sy)} ${f(x)} ${f(y)})"${attrs}/>`;
 
+/** Draws that a shape no longer needs, spent so everything after it stays where it was. */
+export const spend = (r: Rand, n: number): Rand => {
+    for (let i = 0; i < n; i++) r();
+    return r;
+};
+
 // Deals variants so that no two of the last few drawn, which stand side by side, are the same. The frame is dealt before
 // the west, so a tree at the `seam` between them also avoids the first one dealt, its neighbour.
 export function dealer(r: Rand, count: number): (seam?: boolean) => number {

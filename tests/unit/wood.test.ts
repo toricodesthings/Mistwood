@@ -137,8 +137,21 @@ describe("paint", () => {
     it("lets every lantern light something that stands near it", () => {
         const out = paint(COMPOSITION);
         const lanterns = [...out.matchAll(/<radialGradient id="((?:lit(?!ter)|hung)[^"]+)"/g)].map((m) => m[1]);
-        expect(lanterns.length).toBe(12);
+        expect(lanterns.length).toBe(9);
         expect(lanterns.filter((id) => !id.startsWith("litboat") && !out.includes(`url(#${id})`))).toEqual([]);
+    });
+
+    it("never lets two pools of lantern light overlap on the ground", () => {
+        const pools = [
+            ...paint(COMPOSITION).matchAll(
+                /<ellipse (?:class="hearth-glow" )?cx="(\S+)" cy="(\S+)" rx="(\S+)" ry="(\S+)" fill="url\(#(?:lamp|hearthGlow)\)" fill-opacity/g,
+            ),
+        ].map((m) => m.slice(1).map(Number));
+        // Two path lamps, the leaf boat, and the cottage's own.
+        expect(pools.length).toBe(4);
+        const boxesMeet = ([x, y, rx, ry]: number[], [x2, y2, rx2, ry2]: number[]) =>
+            Math.abs(x - x2) < rx + rx2 && Math.abs(y - y2) < ry + ry2;
+        expect(pools.flatMap((a, i) => pools.slice(i + 1).filter((b) => boxesMeet(a, b)))).toEqual([]);
     });
 
     it("animates transforms only on HTML elements", () => {
