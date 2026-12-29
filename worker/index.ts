@@ -10,6 +10,7 @@ export const ACCOUNT_PATHS = [
     "/ways",
     "/devices",
     "/apps",
+    "/settings",
     "/about",
     "/help",
     "/about/terms",

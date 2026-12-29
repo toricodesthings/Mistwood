@@ -4,6 +4,14 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Added
+
+- Settings page for theme (Night, Daylight, or System), reduced motion, and reduced transparency on this device.
+
+### Changed
+
+- Moved account deletion to Settings and required typing "delete my account" alongside the email code.
+
 ## [1.4.2] - 2026-12-29
 
 Smoother panel and dialog animations, and instant Terms and Privacy pages.

@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import { ACCOUNT_PATHS } from "../../../worker/index";
 
 vi.stubGlobal("location", { origin: "https://accounts.mistwood.link", href: "https://accounts.mistwood.link/" });
-const { VIEWS, onNavClick } = await import("../../../src/views/Account");
+const { DELETE_PHRASE, VIEWS, isCurrentNavLink, matchesDeletePhrase, onNavClick } =
+    await import("../../../src/views/Account");
 const accountSource = readFileSync(new URL("../../../src/views/Account.tsx", import.meta.url), "utf8");
 
 describe("account routes", () => {
@@ -18,6 +19,27 @@ describe("account routes", () => {
         expect(accountSource).toContain('import privacyHtml from "../../privacy.html?raw"');
         expect(accountSource).not.toMatch(/fetch\(`\/\$\{name\}\.html`\)/);
         expect(accountSource).not.toMatch(/door\.animate\s*\(/);
+    });
+});
+
+describe("isCurrentNavLink", () => {
+    it("highlights settings on delete and browse on settings, delete, or about views", () => {
+        expect(isCurrentNavLink("settings", "delete")).toBe(true);
+        expect(isCurrentNavLink("profile", "delete")).toBe(false);
+        expect(isCurrentNavLink("browse", "settings")).toBe(true);
+        expect(isCurrentNavLink("browse", "delete")).toBe(true);
+        expect(isCurrentNavLink("browse", "help")).toBe(true);
+        expect(isCurrentNavLink("browse", "profile")).toBe(false);
+    });
+});
+
+describe("matchesDeletePhrase", () => {
+    it("matches the confirmation phrase case-insensitively after trimming", () => {
+        expect(matchesDeletePhrase(DELETE_PHRASE)).toBe(true);
+        expect(matchesDeletePhrase("  DELETE MY ACCOUNT  ")).toBe(true);
+        expect(matchesDeletePhrase("Delete My Account")).toBe(true);
+        expect(matchesDeletePhrase("delete account")).toBe(false);
+        expect(matchesDeletePhrase("")).toBe(false);
     });
 });
 

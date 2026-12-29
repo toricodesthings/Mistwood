@@ -17,16 +17,29 @@ import {
     type SessionUser,
 } from "../auth";
 import { deviceKind, deviceLabel } from "../device";
-import { prefersReducedMotion } from "../settings";
+import {
+    loadSettings,
+    prefersReducedMotion,
+    previewTheme,
+    saveSettings,
+    settingsEqual,
+    syncAppliedTheme,
+    systemTheme,
+    type ThemeChoice,
+} from "../settings";
 import { setHold } from "../steady";
 import { transition, vtName } from "../transition";
 import { AppChip } from "../ui/AppChip";
 import { AvatarEditor } from "../ui/AvatarEditor";
 import { CodeField } from "../ui/CodeField";
+import { Field } from "../ui/Field";
 import { Icon, Mark, MarkSvg, type IconName } from "../ui/Icon";
 import { Notice } from "../ui/Notice";
+import { ThemePicker } from "../ui/ThemePicker";
 import { Button } from "../ui/primitives/Button";
+import { cx } from "../ui/primitives/cx";
 import { Input } from "../ui/primitives/Input";
+import { Switch } from "../ui/primitives/Switch";
 import { arrive } from "../walk";
 
 export interface AccountData {
@@ -43,6 +56,7 @@ export type View =
     | "ways"
     | "devices"
     | "apps"
+    | "settings"
     | "about"
     | "help"
     | "terms"
@@ -75,6 +89,13 @@ export const VIEWS: { id: View; path: string; icon: IconName; label: string; sho
         short: "Apps",
         lede: "Apps you let in. Each keeps its own data.",
     },
+    {
+        id: "settings",
+        path: "/settings",
+        icon: "sliders",
+        label: "Settings",
+        lede: "How Mistwood looks and moves on this device.",
+    },
     { id: "about", path: "/about", icon: "info", label: "About" },
     { id: "help", path: "/help", icon: "help", label: "Help", lede: "Short answers to what people ask most." },
     { id: "terms", path: "/about/terms", icon: "terms", label: "Terms" },
@@ -96,6 +117,14 @@ const PROVIDERS: { id: "google" | "github"; name: string; icon: IconName }[] = [
     { id: "github", name: "GitHub", icon: "github" },
 ];
 const ABOUT_VIEWS: View[] = ["about", "help", "terms", "privacy"];
+const BROWSE_VIEWS = new Set<View>(["settings", "delete", ...ABOUT_VIEWS]);
+
+export function isCurrentNavLink(id: View, view: View): boolean {
+    if (id === view) return true;
+    if (id === "settings") return view === "delete";
+    if (id === "browse") return BROWSE_VIEWS.has(view);
+    return false;
+}
 const ABOUT_NOTES = [
     [
         "One door for the family",
@@ -364,13 +393,12 @@ function Side({
 
     const link = (id: View) => {
         const { path: href, icon, label, short } = viewById(id);
-        const current =
-            id === view || (id === "profile" && view === "delete") || (id === "browse" && ABOUT_VIEWS.includes(view));
+        const current = isCurrentNavLink(id, view);
         return (
             <a
                 key={id}
                 href={href}
-                class={`rail-link${id === "browse" ? " phone-only" : ""}`}
+                class={cx("rail-link", id === "browse" && "phone-only", id === "settings" && "desktop-only")}
                 aria-current={current ? "page" : undefined}
                 ref={
                     current
@@ -402,7 +430,7 @@ function Side({
                     <p class="side-label" id="nav-account">
                         Account
                     </p>
-                    {(["profile", "ways", "devices", "apps", "browse"] as const).map(link)}
+                    {(["profile", "ways", "devices", "apps", "settings", "browse"] as const).map(link)}
                 </div>
                 <div class="side-group" role="group" aria-labelledby="nav-about">
                     <p class="side-label" id="nav-about">
@@ -471,9 +499,6 @@ function ProfileView({ ctx }: RouteProps & { ctx: AccountCtx }) {
                         Save
                     </Button>
                 </form>
-            </Section>
-            <Section title="Leave Mistwood" note="Every app erases your data first, then Mistwood forgets you.">
-                <NavRow href="/delete" icon="alert" label="Delete account" danger onNavigate={ctx.navigate} />
             </Section>
         </>
     );
@@ -711,9 +736,83 @@ function LegalView({ name }: RouteProps & { name: LegalName }) {
     );
 }
 
+function SettingsView({ ctx }: RouteProps & { ctx: AccountCtx }) {
+    const [saved, setSaved] = useState(loadSettings);
+    const [draft, setDraft] = useState(saved);
+    const dirty = !settingsEqual(draft, saved);
+
+    const onThemeChange = (theme: ThemeChoice) => {
+        setDraft((current) => ({ ...current, theme }));
+        previewTheme(theme);
+    };
+
+    const discard = () => {
+        setDraft(saved);
+        previewTheme(saved.theme);
+    };
+
+    const apply = () => {
+        saveSettings(draft);
+        setSaved(draft);
+    };
+
+    return (
+        <div
+            class="stack-lg"
+            ref={(el) => {
+                if (!el) syncAppliedTheme();
+            }}
+        >
+            <Section title="Appearance" note="Preview changes right away. Press Apply to remember them on this device.">
+                <ThemePicker value={draft.theme} systemTheme={systemTheme()} onChange={onThemeChange} />
+            </Section>
+            <Section title="Motion & glass" note="Changes take effect once you press Apply.">
+                <Row
+                    lead={lead("refresh")}
+                    title="Reduced motion"
+                    sub="Turns off wood motion, parallax, and page transitions."
+                >
+                    <Switch
+                        id="setting-reduced-motion"
+                        aria-label="Reduced motion"
+                        checked={draft.reducedMotion}
+                        onCheckedChange={(checked) => setDraft((current) => ({ ...current, reducedMotion: checked }))}
+                    />
+                </Row>
+                <Row
+                    lead={lead("privacy")}
+                    title="Reduced transparency"
+                    sub="Replaces frosted glass with a solid surface."
+                >
+                    <Switch
+                        id="setting-reduced-transparency"
+                        aria-label="Reduced transparency"
+                        checked={draft.reducedTransparency}
+                        onCheckedChange={(checked) =>
+                            setDraft((current) => ({ ...current, reducedTransparency: checked }))
+                        }
+                    />
+                </Row>
+            </Section>
+            <div class="settings-actions">
+                <Button variant="quiet" disabled={!dirty} onClick={discard}>
+                    Discard
+                </Button>
+                <Button variant="lit" disabled={!dirty} onClick={apply}>
+                    Apply
+                </Button>
+            </div>
+            <Section title="Leave Mistwood" note="Every app erases your data first, then Mistwood forgets you.">
+                <NavRow href="/delete" icon="alert" label="Delete account" danger onNavigate={ctx.navigate} />
+            </Section>
+        </div>
+    );
+}
+
 function BrowseView({ ctx }: RouteProps & { ctx: AccountCtx }) {
     return (
         <div class="rows">
+            <NavRow href="/settings" icon="sliders" label="Settings" onNavigate={ctx.navigate} />
             {ABOUT_VIEWS.map((id) => {
                 const v = viewById(id);
                 return <NavRow key={id} href={v.path} icon={v.icon} label={v.label} onNavigate={ctx.navigate} />;
@@ -726,6 +825,12 @@ function BrowseView({ ctx }: RouteProps & { ctx: AccountCtx }) {
             </Button>
         </div>
     );
+}
+
+export const DELETE_PHRASE = "delete my account";
+
+export function matchesDeletePhrase(value: string): boolean {
+    return value.trim().toLowerCase() === DELETE_PHRASE;
 }
 
 function DeleteView({ ctx }: RouteProps & { ctx: AccountCtx }) {
@@ -764,7 +869,21 @@ function DeleteView({ ctx }: RouteProps & { ctx: AccountCtx }) {
                             autofocus
                             error={del.error}
                         />
-                        <Button variant="lit" type="submit" wide disabled={busy || del.code.length < 6}>
+                        <Field
+                            id="delete-phrase"
+                            label={`Type "${DELETE_PHRASE}" to confirm`}
+                            value={del.phrase}
+                            onInput={del.setPhrase}
+                            placeholder={DELETE_PHRASE}
+                            autocomplete="off"
+                            required
+                        />
+                        <Button
+                            variant="lit"
+                            type="submit"
+                            wide
+                            disabled={busy || del.code.length < 6 || !matchesDeletePhrase(del.phrase)}
+                        >
                             Delete account
                         </Button>
                     </form>
@@ -824,6 +943,7 @@ function useCardTransition(path: string, route: (href: string) => void) {
 
     const navigate = (href: string) => {
         if (href === (leaving ?? path)) return;
+        syncAppliedTheme();
         if (prefersReducedMotion()) {
             route(href);
             shouldFocus.current = true;
@@ -863,14 +983,16 @@ function useDeleteFlow(
 ) {
     const [phase, setPhase] = useState<Phase>("confirm");
     const [code, setCode] = useState("");
+    const [phrase, setPhrase] = useState("");
     const [error, setError] = useState("");
 
     const cancelDelete = () =>
         transition(() => {
             setPhase("confirm");
             setCode("");
+            setPhrase("");
             setError("");
-            route("/");
+            route("/settings");
         }, focusHeading);
 
     const sendCode = async () => {
@@ -906,10 +1028,11 @@ function useDeleteFlow(
 
     const deleteAccount = (event: SubmitEvent) => {
         event.preventDefault();
+        if (code.length < 6 || !matchesDeletePhrase(phrase)) return;
         return runDelete();
     };
 
-    return { phase, code, setCode, error, cancelDelete, sendCode, runDelete, deleteAccount };
+    return { phase, code, setCode, phrase, setPhrase, error, cancelDelete, sendCode, runDelete, deleteAccount };
 }
 
 const CardHead = ({
@@ -1062,6 +1185,7 @@ export function Account({ initial }: { initial: AccountData }) {
                             <WaysView path="/ways" ctx={ctx} />
                             <DevicesView path="/devices" ctx={ctx} />
                             <AppsView path="/apps" ctx={ctx} />
+                            <SettingsView path="/settings" ctx={ctx} />
                             <AboutView path="/about" onNavigate={navigate} />
                             <HelpView path="/help" onNavigate={navigate} />
                             <LegalView path="/about/terms" name="terms" />
