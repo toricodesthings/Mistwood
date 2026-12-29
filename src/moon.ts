@@ -59,9 +59,9 @@ const ellipse = ([x, y, rx, ry, o]: [number, number, number, number, number]) =>
     `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" opacity="${o}"/>`;
 
 export const moonDefs = `
-    <radialGradient id="moonAir">${fade("moonlight", (t) => 0.34 * (1 - t) ** 3)}</radialGradient>
-    <radialGradient id="moonShaft" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="370">${fade("moonlight", (t) => 0.15 * (1 - t) ** 1.3 * Math.min(1, t * 9))}</radialGradient>
-    <radialGradient id="moonMist">${fade("moonlight", (t) => 0.3 * (1 - t) ** 2)}</radialGradient>
+    <radialGradient id="moonAir">${fade("moonlight", (t) => 0.2 * (1 - t) ** 3)}</radialGradient>
+    <radialGradient id="moonShaft" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="370">${fade("moonlight", (t) => 0.09 * (1 - t) ** 1.3 * Math.min(1, t * 9))}</radialGradient>
+    <radialGradient id="moonMist">${fade("moonlight", (t) => 0.18 * (1 - t) ** 2)}</radialGradient>
     <radialGradient id="moonDisc" cx=".4" cy=".38" r=".66"><stop offset="0" stop-color="var(--moon)"/><stop offset=".6" style="stop-color:color-mix(in oklab, var(--moon), var(--moonlight) 25%)"/><stop offset="1" style="stop-color:color-mix(in oklab, var(--moonlight), var(--sky-low) 14%)"/></radialGradient>
     <radialGradient id="moonLimb" cx=".36" cy=".33" r=".72"><stop offset=".6" stop-color="var(--sky-mid)" stop-opacity="0"/><stop offset=".8" stop-color="var(--sky-mid)" stop-opacity=".16"/><stop offset=".93" stop-color="var(--sky-mid)" stop-opacity=".52"/><stop offset="1" stop-color="var(--sky-mid)" stop-opacity=".7"/></radialGradient>
     <radialGradient id="moonSplash"><stop offset="0" stop-color="var(--moon)"/><stop offset=".25" stop-color="var(--moon)" stop-opacity=".55"/><stop offset="1" stop-color="var(--moon)" stop-opacity="0"/></radialGradient>

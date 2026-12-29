@@ -616,7 +616,7 @@ export function paint(c: Composition): string {
         "sky",
         0.03,
         `<rect x="${-WEST}" width="${W + WEST}" height="${H}" fill="url(#sky)"/>${stars}
-         ${moonAt(mx0, moon.y, `<circle r="${o ? 660 : 210}" fill="url(#${o ? "moonGlow" : "moonHalo"})"/>`)}
+         ${moonAt(mx0, moon.y, `<circle r="${o ? 660 : 210}" fill="url(#${o ? "moonGlow" : "moonHalo"})" opacity=".6"/>`)}
          <ellipse class="dawn-sun" cx="${mx0}" cy="${HORIZON - 20}" rx="520" ry="200" fill="url(#moonHalo)"/>
          ${o ? `<g class="dawn-cleft"><ellipse cx="${mx0}" cy="${HORIZON - 100}" rx="900" ry="400" fill="url(#wrap)"/><ellipse cx="${mx0}" cy="${HORIZON - 100}" rx="620" ry="270" fill="url(#moonGlow)"/><ellipse cx="${mx0}" cy="${HORIZON - 96}" rx="150" ry="36" fill="var(--moon)" filter="url(#soft)"/></g>` : ""}`,
         defs + groundDefs(rt) + weathered(rt, lit) + (grown?.defs ?? "") + groves + flower + moonDefs,
