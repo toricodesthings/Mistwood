@@ -536,7 +536,7 @@ export function paint(c: Composition): string {
         <radialGradient id="smokeGrad"><stop offset="0" stop-color="var(--fog)" stop-opacity=".52"/><stop offset=".52" stop-color="var(--fog)" stop-opacity=".22"/><stop offset="1" stop-color="var(--fog)" stop-opacity="0"/></radialGradient>
         <radialGradient id="dappleSpot"><stop offset="0" stop-color="var(--moonlight)" stop-opacity=".42"/><stop offset=".55" stop-color="var(--moonlight)" stop-opacity=".16"/><stop offset="1" stop-color="var(--moonlight)" stop-opacity="0"/></radialGradient>
         <radialGradient id="glade"><stop offset="0" stop-color="var(--moonlight)" stop-opacity=".1"/><stop offset=".5" stop-color="var(--moonlight)" stop-opacity=".06"/><stop offset="1" stop-color="var(--moonlight)" stop-opacity="0"/></radialGradient>
-        <linearGradient id="haze" x1="0" y1="1" x2="0" y2="0">${fade("fog", (t) => 0.27 * (1 - t) ** 1.9)}</linearGradient>
+        <linearGradient id="haze" x1="0" y1="1" x2="0" y2="0">${fade("fog", (t) => 0.2 * (1 - t) ** 1.9)}</linearGradient>
         <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--moonlight)" stop-opacity=".14"/><stop offset=".55" stop-color="var(--moonlight)" stop-opacity=".05"/><stop offset="1" stop-color="var(--moonlight)" stop-opacity=".12"/></linearGradient>
         <linearGradient id="pathFade" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="var(--path)"/><stop offset="1" stop-color="var(--path)" stop-opacity=".15"/></linearGradient>
         ${["L", "R"].map((s) => `<linearGradient id="bark${s}" x1="${s === "L" ? 0 : 1}" x2="${s === "L" ? 1 : 0}"><stop offset="0" stop-color="var(--bark)"/><stop offset=".75" stop-color="var(--bark)"/><stop offset=".96" style="stop-color:color-mix(in oklab, var(--bark), var(--bark-rim) 45%)"/><stop offset="1" stop-color="var(--bark)"/></linearGradient>`).join("\n        ")}
@@ -1001,7 +1001,7 @@ export function paint(c: Composition): string {
     let cast = "";
     let dapple = "";
     if (o) {
-        seam = `<g fill="url(#smokeGrad)" fill-opacity=".34">${Array.from({ length: 6 }, () => `<ellipse cx="${f(ro() * W)}" cy="${f(HORIZON + 66 + ro() * 30)}" rx="${f(210 + ro() * 220)}" ry="${f(34 + ro() * 8)}"/>`).join("")}</g>`;
+        seam = `<g fill="url(#smokeGrad)" fill-opacity=".22">${Array.from({ length: 6 }, () => `<ellipse cx="${f(ro() * W)}" cy="${f(HORIZON + 66 + ro() * 30)}" rx="${f(210 + ro() * 220)}" ry="${f(34 + ro() * 8)}"/>`).join("")}</g>`;
         // A tree's shadow leaves its foot crisp, leans away from the moon, then spreads: three widths of one shape, laid
         // together at the foot and parting with distance.
         const shadow = (sx: number, sy: number, half: number, len: number, spread: number): string => {

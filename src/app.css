@@ -775,6 +775,7 @@ a:hover { color: var(--ink-primary); }
     pointer-events: none;
     background-size: 25% 100%;
     background-repeat: repeat-x;
+    opacity: 0.75;
 }
 .fog-far { animation: wood-fade var(--arrive) var(--ease-arrive) backwards; }
 .fog-far::before {
@@ -886,6 +887,7 @@ a:hover { color: var(--ink-primary); }
     .pair { --trail-from: var(--ink-muted); }
     .moon, .frost, .snowfall, .optics .dawn-sun { display: none; }
     .dawn-sun, .optics .dawn-cleft { display: inline; }
+    .fog::before { opacity: 0.9; }
     .beam { mix-blend-mode: soft-light; opacity: 0.9; }
     .hearth-glow { opacity: 0.4; }
     .motes span { box-shadow: none; width: 3px; height: 3px; }
