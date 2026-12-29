@@ -112,6 +112,13 @@ const short = (n: number) => String(Math.round(n * 1000) / 1000).replace(/^(-?)0
 export const use = (id: string, x: number, y: number, sx: number, sy: number, attrs = ""): string =>
     `<use href="#${id}" transform="matrix(${short(sx)} 0 0 ${short(sy)} ${f(x)} ${f(y)})"${attrs}/>`;
 
+// Stops of one colour along a curve, close enough together that no band shows.
+export const fade = (colour: string, at: (t: number) => number, n = 9): string =>
+    Array.from({ length: n + 1 }, (_, i) => {
+        const t = (i / n) ** 1.4;
+        return `<stop offset="${f(t * 100) / 100}" stop-color="var(--${colour})" stop-opacity="${f(at(t) * 100) / 100}"/>`;
+    }).join("");
+
 /** Draws that a shape no longer needs, spent so everything after it stays where it was. */
 export const spend = (r: Rand, n: number): Rand => {
     for (let i = 0; i < n; i++) r();

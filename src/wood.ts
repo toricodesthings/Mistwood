@@ -7,6 +7,7 @@ import {
     cubic,
     dealer,
     f,
+    fade,
     foliage,
     grow,
     lane,
@@ -25,6 +26,7 @@ import {
 } from "./shapes";
 import { LAMPLIT, lampLit, pools, warmed, type Light, type Piece } from "./lamplight";
 import { backed, bark, clods, glints, grain, forestFloor, groundDefs, relief, type Spine, weathered } from "./surfaces";
+import { moonAt, moonDefs } from "./moon";
 import { meadow, RANKS, STAND, swell } from "./treeline";
 import { ELDERS, undergrowth } from "./undergrowth";
 
@@ -107,13 +109,6 @@ export const COMPOSITION: Composition = {
         [1590, 30, 160],
     ],
 };
-
-// Stops of one colour along a curve, close enough together that no band shows.
-const fade = (colour: string, at: (t: number) => number, n = 9): string =>
-    Array.from({ length: n + 1 }, (_, i) => {
-        const t = (i / n) ** 1.4;
-        return `<stop offset="${f(t * 100) / 100}" stop-color="var(--${colour})" stop-opacity="${f(at(t) * 100) / 100}"/>`;
-    }).join("");
 
 // Transforms only reach the compositor on HTML elements, so every layer and every swaying piece is a div around an SVG.
 const pane = (cls: string, d: number, body: string, defs = "", kids = ""): string =>
@@ -530,7 +525,6 @@ export function paint(c: Composition): string {
         <radialGradient id="moonHalo"><stop offset="0" stop-color="var(--moonlight)" stop-opacity=".35"/><stop offset=".35" stop-color="var(--moonlight)" stop-opacity=".1"/><stop offset="1" stop-color="var(--moonlight)" stop-opacity="0"/></radialGradient>
         <radialGradient id="hearthGlow"><stop offset="0" stop-color="var(--hearth-core)" stop-opacity=".62"/><stop offset=".2" stop-color="var(--hearth)" stop-opacity=".34"/><stop offset=".5" stop-color="var(--hearth)" stop-opacity=".1"/><stop offset="1" stop-color="var(--hearth)" stop-opacity="0"/></radialGradient>
         <radialGradient id="hearthCore" cx=".48" cy=".46" r=".65"><stop offset=".08" style="stop-color:color-mix(in oklab, var(--hearth-core), white 55%)"/><stop offset=".34" stop-color="var(--hearth-core)"/><stop offset=".68" stop-color="var(--hearth)"/><stop offset="1" style="stop-color:color-mix(in oklab, var(--hearth), var(--bark) 32%)"/></radialGradient>
-        <radialGradient id="moonDisc" cx=".44" cy=".42" r=".62"><stop offset="0" stop-color="var(--moon)"/><stop offset=".76" stop-color="var(--moon)"/><stop offset=".94" style="stop-color:color-mix(in oklab, var(--moon), var(--moonlight) 35%)"/><stop offset="1" style="stop-color:color-mix(in oklab, var(--moon), var(--sky-mid) 25%)" stop-opacity=".86"/></radialGradient>
         <radialGradient id="shadowSoft"><stop offset="0" stop-color="var(--shadow-scene)" stop-opacity=".46"/><stop offset=".58" stop-color="var(--shadow-scene)" stop-opacity=".22"/><stop offset="1" stop-color="var(--shadow-scene)" stop-opacity="0"/></radialGradient>
         <radialGradient id="contactAO"><stop offset="0" stop-color="var(--shadow-scene)" stop-opacity=".68"/><stop offset=".6" stop-color="var(--shadow-scene)" stop-opacity=".24"/><stop offset="1" stop-color="var(--shadow-scene)" stop-opacity="0"/></radialGradient>
         <radialGradient id="smokeGrad"><stop offset="0" stop-color="var(--fog)" stop-opacity=".52"/><stop offset=".52" stop-color="var(--fog)" stop-opacity=".22"/><stop offset="1" stop-color="var(--fog)" stop-opacity="0"/></radialGradient>
@@ -618,21 +612,14 @@ export function paint(c: Composition): string {
         stars += `<circle class="${i % 5 ? "star" : "star tw"}" style="--delay:-${f(rw() * 6)}s;--dur:${f(5 + rw() * 4)}s" cx="${f(x)}" cy="${f(y)}" r="${f(0.35 + rw() * (i % 5 ? 0.35 : 0.7))}" fill="var(--star)" opacity="${f((0.4 + rw() * 0.45) * haze(y))}"/>`;
     }
     const mx0 = moon.x;
-    const my0 = moon.y;
-    const moonClip = `<clipPath id="moonClip"><circle cx="${mx0}" cy="${my0}" r="34"/></clipPath>`;
-    const moonMaria = `<g clip-path="url(#moonClip)" style="fill:color-mix(in oklab, var(--sky-mid), var(--moonlight) 55%)">
-        <path d="M${mx0 - 28} ${my0 - 18}Q${mx0 - 12} ${my0 - 28} ${mx0 + 4} ${my0 - 16}Q${mx0 + 2} ${my0 - 5} ${mx0 - 12} ${my0 - 2}Q${mx0 - 26} ${my0 - 4} ${mx0 - 28} ${my0 - 18}Z" opacity=".11"/>
-        <path d="M${mx0 + 8} ${my0 - 12}Q${mx0 + 24} ${my0 - 10} ${mx0 + 30} ${my0 + 4}Q${mx0 + 20} ${my0 + 16} ${mx0 + 8} ${my0 + 10}Q${mx0 + 2} ${my0 - 1} ${mx0 + 8} ${my0 - 12}Z" opacity=".1"/>
-        <path d="M${mx0 - 18} ${my0 + 14}Q${mx0 - 4} ${my0 + 10} ${mx0 + 10} ${my0 + 22}Q${mx0 + 2} ${my0 + 32} ${mx0 - 14} ${my0 + 28}Z" opacity=".08"/>
-    </g>`;
     const sky = pane(
         "sky",
         0.03,
         `<rect x="${-WEST}" width="${W + WEST}" height="${H}" fill="url(#sky)"/>${stars}
-         <g class="moon"><circle cx="${mx0}" cy="${my0}" r="${o ? 660 : 210}" fill="url(#${o ? "moonGlow" : "moonHalo"})"/><circle cx="${mx0}" cy="${my0}" r="62" fill="url(#moonHalo)" opacity=".75"/><circle cx="${mx0}" cy="${my0}" r="34" fill="url(#moonDisc)"/>${moonMaria}</g>
+         ${moonAt(mx0, moon.y, `<circle r="${o ? 660 : 210}" fill="url(#${o ? "moonGlow" : "moonHalo"})"/>`)}
          <ellipse class="dawn-sun" cx="${mx0}" cy="${HORIZON - 20}" rx="520" ry="200" fill="url(#moonHalo)"/>
          ${o ? `<g class="dawn-cleft"><ellipse cx="${mx0}" cy="${HORIZON - 100}" rx="900" ry="400" fill="url(#wrap)"/><ellipse cx="${mx0}" cy="${HORIZON - 100}" rx="620" ry="270" fill="url(#moonGlow)"/><ellipse cx="${mx0}" cy="${HORIZON - 96}" rx="150" ry="36" fill="var(--moon)" filter="url(#soft)"/></g>` : ""}`,
-        defs + groundDefs(rt) + weathered(rt, lit) + (grown?.defs ?? "") + groves + flower + moonClip,
+        defs + groundDefs(rt) + weathered(rt, lit) + (grown?.defs ?? "") + groves + flower + moonDefs,
     );
     const starsL = pane("stars", 0.07, nearStars);
 
