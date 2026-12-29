@@ -270,7 +270,6 @@ const pads = (list: [number, number, number][]) =>
 const bank: Plant[] = [
     ["lily", 1062, 846, 1.6],
     ["lily", 1096, 870, -1.7],
-    ["lily", 1036, 872, -1.5],
     ["lily", 1428, 868, -1.6],
     ["lily", 236, 830, 1.5],
     ["lily", 288, 850, 1.7],

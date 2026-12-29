@@ -571,7 +571,7 @@ export function paint(c: Composition): string {
         <linearGradient id="bough" x1="0" y1="0" x2="0" y2="1"><stop offset=".62" stop-color="var(--bark)"/><stop offset=".86" style="stop-color:color-mix(in oklab, var(--bark), var(--fog) 7%)"/><stop offset="1" style="stop-color:color-mix(in oklab, var(--bark), var(--fog) 22%)"/></linearGradient>
         <linearGradient id="pineMidL" href="#pineMid" x1="${lit > 0 ? 1 : 0}" x2="${lit > 0 ? 0 : 1}"/>
         <radialGradient id="starHalo"><stop offset="0" stop-color="var(--star)" stop-opacity=".35"/><stop offset="1" stop-color="var(--star)" stop-opacity="0"/></radialGradient>
-        <radialGradient id="petal" cy=".95" r=".95"><stop offset=".1" style="stop-color:color-mix(in oklab, var(--bloom), var(--moss) 6%)"/><stop offset=".5" style="stop-color:color-mix(in oklab, var(--bloom), var(--moss) 24%)"/><stop offset=".84" style="stop-color:color-mix(in oklab, var(--bloom), var(--moss) 34%)"/><stop offset="1" style="stop-color:color-mix(in oklab, var(--bloom), var(--moonlight) 60%)"/></radialGradient>
+        <radialGradient id="petal" cy=".95" r=".95"><stop offset=".1" style="stop-color:color-mix(in oklab, var(--bloom), var(--moss) 16%)"/><stop offset=".5" style="stop-color:color-mix(in oklab, var(--bloom), var(--moss) 34%)"/><stop offset=".84" style="stop-color:color-mix(in oklab, var(--bloom), var(--moss) 34%)"/><stop offset="1" style="stop-color:color-mix(in oklab, var(--bloom), var(--moonlight) 60%)"/></radialGradient>
         <radialGradient id="bloomGlow"><stop offset="0" stop-color="var(--bloom)" stop-opacity=".4"/><stop offset=".28" stop-color="var(--bloom)" stop-opacity=".18"/><stop offset=".6" stop-color="var(--bloom)" stop-opacity=".07"/><stop offset="1" stop-color="var(--bloom)" stop-opacity="0"/></radialGradient>
         <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
         <filter id="blur2" x="-50%" y="-300%" width="200%" height="700%"><feGaussianBlur stdDeviation="1.4"/></filter>
@@ -790,12 +790,9 @@ export function paint(c: Composition): string {
         const s = 0.45 + t * 1.25;
         const x = i % 3 ? cx + (rand() < 0.5 ? -1 : 1) * (hw + (8 + rand() * 70) * s) : rand() * W;
         if (!offPath(x, y, 6 * s) || inPond(x, y, 10)) continue;
-        // The open meadow stays quiet: only the path's own grass shows, and one cluster of flowers by the left trunk.
+        // The open meadow stays quiet: only the path's own grass shows. Its flowers are gone, but still draw.
         grass += tuft(x, y, s, rand, i % 3 > 0);
-        if (i % 6 === 1 && t > 0.25) {
-            const flower = bloom(x, y, s);
-            if (x < 380 && y > 900) blooms += flower;
-        }
+        if (i % 6 === 1 && t > 0.25) bloom(x, y, s);
     }
     let stones = "";
     for (let i = 0; i < 6; i++) {
@@ -940,8 +937,8 @@ export function paint(c: Composition): string {
                 <path d="${broken}" fill="url(#waterF)" opacity=".55"/>
                 <path d="${blob}" fill="url(#deep)"/>
                 ${o ? `<path d="${blob}" transform="translate(0 ${f(ry * 0.3)})" fill="none" stroke="var(--near)" stroke-width="10" opacity=".45" filter="url(#blur6)"/>` : ""}
-                <ellipse cx="${f(mx)}" cy="${f(y)}" rx="${f(rx * 0.42)}" ry="${f(ry * 1.5)}" fill="url(#moonHalo)"/>
-                <ellipse cx="${f(mx)}" cy="${f(y)}" rx="${f(rx * 0.05)}" ry="${f(ry * 0.85)}" fill="var(--moon)" opacity=".16" filter="url(#blur6)"/>
+                <ellipse cx="${f(mx)}" cy="${f(y)}" rx="${f(rx * 0.42)}" ry="${f(ry * 1.5)}" fill="url(#moonHalo)" fill-opacity=".65"/>
+                <ellipse cx="${f(mx)}" cy="${f(y)}" rx="${f(rx * 0.05)}" ry="${f(ry * 0.85)}" fill="var(--moon)" opacity=".1" filter="url(#blur6)"/>
                 <g fill="var(--snow)" opacity=".45">${flecks}</g>
                 <g class="ice">
                 <path d="${ice}" fill="url(#iceEdge)"/><ellipse cx="${f(ix + side * rx * 0.5)}" cy="${f(y + ry * 0.5)}" rx="${f(rx * 0.55)}" ry="${f(ry * 0.7)}" fill="url(#glade)"/>
@@ -956,7 +953,7 @@ export function paint(c: Composition): string {
             const w = (3 + rand() * 18) * (0.5 + 0.5 * Math.sin((Math.PI * k) / 8));
             const xx = mx + (rand() - 0.5) * 8;
             if (Math.abs(xx - x) + w <= halfW(yy) * 0.92)
-                shimmer += `<ellipse class="shimmer" style="--delay:-${f(rand() * 7)}s" cx="${f(xx)}" cy="${f(yy)}" rx="${f(w)}" ry="1.4" fill="var(--moon)" opacity="${f(0.22 + rand() * 0.3)}"/>`;
+                shimmer += `<ellipse class="shimmer" style="--delay:-${f(rand() * 7)}s" cx="${f(xx)}" cy="${f(yy)}" rx="${f(w)}" ry="1.4" fill="var(--moon)" fill-opacity=".6" opacity="${f(0.22 + rand() * 0.3)}"/>`;
         }
         for (const a of [0.12, 0.35, 0.6, 0.88]) {
             const [bx, by] = [x + Math.cos(Math.PI * a) * rx * 1.04, y + Math.sin(Math.PI * a) * ry * 1.35 + 6];
