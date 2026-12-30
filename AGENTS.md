@@ -38,7 +38,7 @@ Shared account for the app family at `accounts.mistwood.link`: Preact UI (`src/`
 ## Commands and gates
 
 - Dev: `pnpm dev` (dev Neon branch); deploy: `pnpm run deploy` or push (Workers Builds); any build without `CLOUDFLARE_ENV` ships prod; DB: `pnpm db:generate`, `pnpm db:check`, `pnpm db:migrate`.
-- Required gates: `pnpm typecheck`, `pnpm lint` (`oxlint && oxfmt --check && jscpd`), `pnpm test` (`vitest run`), and, from the `tori-repo` skill's `scripts/`, `node scan.mjs .` and `python3 -I links.py developer-docs --skip archive`.
+- Required gates: `pnpm typecheck`, `pnpm lint` (`oxlint && oxfmt --check && node tools/css-style.mjs --check && jscpd`), `pnpm test` (`vitest run`), and, from the `tori-repo` skill's `scripts/`, `node scan.mjs .` and `python3 -I links.py developer-docs --skip archive`.
 - Version lives in `package.json`; release with `pnpm release` only when the user asks.
 
 ## Working rules

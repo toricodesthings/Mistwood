@@ -11,10 +11,10 @@ const hidden = (body: string) => markBeyond(pane(body)).split("beyond").length -
 
 describe("scenery beyond a tall phone's screen", () => {
     it("uses the same screen shape and walk as the CSS", () => {
-        const [, w, h] = css.match(/\(max-aspect-ratio: (\d+)\/(\d+)\) \{ \.beyond/)!;
+        const [, w, h] = css.match(/\(aspect-ratio <= (\d+)\/(\d+)\) \{ \.beyond/)!;
         expect(Number(w) / Number(h)).toBe(TALL);
         expect(css).toContain(`--dolly: ${DOLLY};`);
-        expect(css).toContain("@media (max-aspect-ratio: 3/4) { .wood { --home-x: 56cqw; } }");
+        expect(css).toContain("@media (aspect-ratio <= 3/4) { .wood { --home-x: 56cqw; } }");
         expect(css).toMatch(/@keyframes arrive-near \{\s*from \{ opacity: 0\.2; scale: 0\.8;/);
     });
 

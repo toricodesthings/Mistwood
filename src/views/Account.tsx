@@ -415,7 +415,7 @@ function Side({
         if (!animate) pill.removeAttribute("data-live");
         pill.style.translate = `${lr.left - sr.left + side.scrollLeft}px ${lr.top - sr.top + side.scrollTop}px`;
         if (!animate) {
-            void pill.offsetWidth;
+            pill.getBoundingClientRect();
             pill.setAttribute("data-live", "");
         }
     };

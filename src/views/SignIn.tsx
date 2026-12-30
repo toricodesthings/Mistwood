@@ -29,7 +29,10 @@ export async function resume(signedIn = false) {
         .finished;
     const page = await account;
     // A deploy since this page loaded has replaced the file: load the new page instead.
-    if (!page) return void location.replace("/");
+    if (!page) {
+        location.replace("/");
+        return undefined;
+    }
     render(null, root);
     root.getAnimations().forEach((a) => a.cancel());
     history.replaceState(null, "", "/");
@@ -44,7 +47,7 @@ function slideTo(event: PointerEvent) {
     const index = [...group.children].indexOf((event.target as Element).closest(".provider")!);
     if (index < 0) return;
     group.style.setProperty("--i", String(index));
-    if (!group.hasAttribute("data-live")) void group.offsetWidth;
+    if (!group.hasAttribute("data-live")) group.getBoundingClientRect();
     group.setAttribute("data-live", "");
 }
 

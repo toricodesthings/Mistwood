@@ -92,10 +92,12 @@ export function AvatarEditor({
                         <Dialog.Description>Drag to move, and slide to zoom.</Dialog.Description>
                     </Dialog.Header>
                     {pic && (
+                        // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- ARIA has no 2D pan role; application passes arrow keys to onKeyDown
                         <div
                             class="crop"
+                            // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- focusable custom 2D crop widget
                             tabIndex={0}
-                            role="group"
+                            role="application"
                             aria-label="Picture crop. Use the arrow keys to move."
                             onPointerDown={(event) => {
                                 event.currentTarget.setPointerCapture(event.pointerId);

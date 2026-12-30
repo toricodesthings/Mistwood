@@ -9,6 +9,7 @@ import {
     makeEnv as baseEnv,
     ok204,
     post,
+    requestUrl,
     routeFetch,
     urls,
 } from "../../support/worker";
@@ -131,7 +132,7 @@ describe("revokeApps: telling apps", () => {
                 { app: "beta", ok: true, status: 204 },
             ],
         });
-        const calls = mock.mock.calls.filter(([u]) => String(u).endsWith("/revoke")) as unknown as [
+        const calls = mock.mock.calls.filter(([u]) => requestUrl(u).endsWith("/revoke")) as unknown as [
             string,
             RequestInit,
         ][];

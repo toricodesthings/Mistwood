@@ -17,8 +17,8 @@ describe("walk", () => {
             expect(end.turn).toBeCloseTo(1, 9);
             expect(end.bob).toBeCloseTo(0, 9);
             expect(end.sway).toBeCloseTo(0, 9);
-            if (dolly * d < 1) expect(end).toMatchObject({ scale: 1 / (1 - dolly * d), opacity: 1 });
-            else expect(end.opacity).toBe(0);
+            const expectedEnd = dolly * d < 1 ? { scale: 1 / (1 - dolly * d), opacity: 1 } : { opacity: 0 };
+            expect(end).toMatchObject(expectedEnd);
         }
     });
 
@@ -30,13 +30,18 @@ describe("walk", () => {
     });
 
     it("moves the camera one way only: nearer panes grow more, nothing shrinks back", () => {
-        for (let i = 1; i < times.length; i++)
+        for (let i = 1; i < times.length; i++) {
             for (let j = 0; j < depths.length; j++) {
                 const now = pose(depths[j], times[i], dolly);
                 expect(now.scale).toBeGreaterThanOrEqual(pose(depths[j], times[i - 1], dolly).scale);
                 expect(now.turn).toBeGreaterThanOrEqual(pose(depths[j], times[i - 1], dolly).turn);
-                if (j) expect(now.scale).toBeGreaterThanOrEqual(pose(depths[j - 1], times[i], dolly).scale);
                 expect(now.scale).toBeLessThan(25);
             }
+            for (let j = 1; j < depths.length; j++) {
+                expect(pose(depths[j], times[i], dolly).scale).toBeGreaterThanOrEqual(
+                    pose(depths[j - 1], times[i], dolly).scale,
+                );
+            }
+        }
     });
 });

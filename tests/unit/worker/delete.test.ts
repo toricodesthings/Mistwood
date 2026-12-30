@@ -1,7 +1,19 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { deleteAccount } from "../../../worker/delete";
 import type { Env } from "../../../worker/env";
-import { COOKIE, NEON, ORIGIN, json, limiter, makeEnv, ok204, post, routeFetch, urls } from "../../support/worker";
+import {
+    COOKIE,
+    NEON,
+    ORIGIN,
+    json,
+    limiter,
+    makeEnv,
+    ok204,
+    post,
+    requestUrl,
+    routeFetch,
+    urls,
+} from "../../support/worker";
 
 vi.mock("../../../src/apps", async () => ({ APPS: (await import("../../fixtures/apps")).APPS }));
 afterEach(() => vi.unstubAllGlobals());
@@ -115,7 +127,7 @@ describe("deleteAccount: fresh code", () => {
     it("checks the code against the session's own email as a sign-in code", async () => {
         const mock = happy();
         await run();
-        const init = mock.mock.calls.find(([u]) => String(u) === OTP)![1] as RequestInit;
+        const init = mock.mock.calls.find(([u]) => requestUrl(u) === OTP)![1] as RequestInit;
         expect(init.method).toBe("POST");
         expect(JSON.parse(init.body as string)).toEqual({ email: "a@b.c", type: "sign-in", otp: "123456" });
     });
@@ -125,7 +137,7 @@ describe("deleteAccount: erasing apps", () => {
     it("erases only apps that have an erase URL, each with its own secret and the user's id", async () => {
         const mock = happy();
         await run();
-        const erased = mock.mock.calls.filter(([u]) => [ALPHA, BETA].includes(String(u))) as unknown as [
+        const erased = mock.mock.calls.filter(([u]) => [ALPHA, BETA].includes(requestUrl(u))) as unknown as [
             string,
             RequestInit,
         ][];
@@ -193,7 +205,7 @@ describe("deleteAccount: forgetting the person", () => {
         ]);
         const order = urls(mock);
         expect([order[0], order[1], order.at(-1)]).toEqual([SESSION, OTP, NEON_DELETE]);
-        const init = mock.mock.calls.find(([u]) => String(u) === NEON_DELETE)![1] as RequestInit;
+        const init = mock.mock.calls.find(([u]) => requestUrl(u) === NEON_DELETE)![1] as RequestInit;
         expect(init.method).toBe("DELETE");
         expect((init.headers as Record<string, string>).authorization).toBe("Bearer neon-key");
     });

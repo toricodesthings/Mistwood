@@ -1,7 +1,8 @@
 {
     "$schema": "./node_modules/oxlint/configuration_schema.json",
-    "plugins": ["eslint", "typescript", "unicorn", "oxc", "import"],
+    "plugins": ["eslint", "typescript", "unicorn", "oxc", "import", "jsx-a11y", "vitest", "promise"],
     "jsPlugins": ["./tools/oxlint-mistwood.mjs"],
+    "options": { "typeAware": true },
     "categories": { "correctness": "error", "perf": "error" },
     "rules": {
         "typescript/no-explicit-any": "error",
@@ -14,6 +15,10 @@
         "mistwood/primitives": "error",
         "mistwood/no-third-party-origins": "error",
         "mistwood/tests-dir": "error",
+        "jsx-a11y/prefer-tag-over-role": "off",
+        "promise/no-multiple-resolved": "error",
+        "vitest/require-mock-type-parameters": "off",
+        "vitest/valid-expect": ["error", { "maxArgs": 2 }],
         "eslint/no-restricted-imports": [
             "error",
             {
@@ -128,6 +133,12 @@
             "rules": {
                 "eslint/complexity": "off",
                 "eslint/max-params": "off"
+            }
+        },
+        {
+            "files": ["tests/**/*.test.ts"],
+            "rules": {
+                "typescript/unbound-method": "off"
             }
         }
     ],

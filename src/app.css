@@ -318,6 +318,7 @@ a:hover { color: var(--ink-primary); }
 @keyframes card-in {
     from { opacity: 0; translate: 0 18px; scale: 0.98; }
 }
+
 @keyframes rise {
     from { opacity: 0; translate: 0 10px; }
 }
@@ -451,6 +452,7 @@ a:hover { color: var(--ink-primary); }
 }
 .code .input.filled { animation: rise 180ms var(--ease-out-expo) backwards; }
 .caret { width: 1.5px; height: 22px; background: var(--accent-primary); animation: blink 1.1s steps(1) infinite; }
+
 @keyframes blink {
     50% { opacity: 0; }
 }
@@ -497,10 +499,11 @@ a:hover { color: var(--ink-primary); }
 }
 
 .trail { position: relative; width: 96px; height: 28px; }
-.trail svg { display: block; overflow: visible; fill: none; stroke: url(#trail-ink); stroke-linecap: round; }
+.trail svg { display: block; overflow: visible; fill: none; stroke: url("#trail-ink"); stroke-linecap: round; }
 .trail path { stroke-dasharray: 1; animation: trail-draw 700ms var(--ease-out-expo) 160ms backwards; }
 .trail-line { stroke-width: 1.6; }
 .trail-glow { stroke-width: 6; opacity: 0.22; filter: blur(3px); }
+
 @keyframes trail-draw {
     from { stroke-dashoffset: 1; }
 }
@@ -518,6 +521,7 @@ a:hover { color: var(--ink-primary); }
     opacity: 0;
     animation: firefly 9s ease-in-out 1.6s infinite;
 }
+
 @keyframes firefly {
     0% { offset-distance: 0%; opacity: 0; }
     8%, 30% { opacity: 1; }
@@ -603,6 +607,7 @@ a:hover { color: var(--ink-primary); }
 }
 .avatar-veil .icon { width: 22px; height: 22px; }
 .avatar-edit:hover .avatar-veil, .avatar-edit:focus-visible .avatar-veil { opacity: 1; }
+
 @media (hover: none) { .avatar-veil { opacity: 0.55; } }
 
 .crop { position: relative; aspect-ratio: 1; overflow: hidden; background: var(--item-fill); cursor: grab; touch-action: none; }
@@ -669,7 +674,7 @@ a:hover { color: var(--ink-primary); }
     :root[data-theme="light"]:not([data-home]) .hearth-spill { fill-opacity: 0.45; }
 }
 /* Shapes a tall phone never shows, at sign-in, on the walk or at home: `markBeyond` (crop.ts) finds them at build time. */
-@media (max-aspect-ratio: 3/5) { .beyond { display: none; } }
+@media (aspect-ratio <= 3/5) { .beyond { display: none; } }
 /* The world goes on past the frame; turning toward it shows what was already painted. */
 .layer > svg { overflow: visible; }
 
@@ -679,7 +684,8 @@ a:hover { color: var(--ink-primary); }
     scale: calc(1 / (1 - var(--dolly) * var(--d)));
 }
 :root[data-home] :is(.layer.near, .fog-near) { opacity: 0; scale: none; visibility: hidden; }
-@media (max-aspect-ratio: 3/4) { .wood { --home-x: 56cqw; } }
+
+@media (aspect-ratio <= 3/4) { .wood { --home-x: 56cqw; } }
 
 .layer > svg, .sway > svg { display: block; width: 100%; height: 100%; }
 .sway {
@@ -713,9 +719,11 @@ a:hover { color: var(--ink-primary); }
 @keyframes expose {
     from { opacity: calc(1 - 0.7 * (1 - var(--dim))); }
 }
+
 @keyframes wood-fade {
     from { opacity: 0; }
 }
+
 @keyframes wood-surface {
     from { opacity: 0; translate: 0 18px; }
 }
@@ -725,11 +733,13 @@ a:hover { color: var(--ink-primary); }
 @keyframes arrive-near {
     from { opacity: 0.2; scale: 0.8; translate: calc(0.2 * 468 * var(--s)) calc(0.2 * 354 * var(--s)); }
 }
+
 @keyframes arrive-canopy {
     from { opacity: 0; scale: 0.85; translate: calc(0.15 * 468 * var(--s)) calc(0.15 * (354 * var(--s) - 106cqh)); }
 }
 
 .star.tw { animation: twinkle var(--dur, 6s) ease-in-out var(--delay) infinite; }
+
 @keyframes twinkle {
     50% { opacity: 0.25; }
 }
@@ -750,9 +760,11 @@ a:hover { color: var(--ink-primary); }
     54% { opacity: 0.96; }
     73% { opacity: 0.89; }
 }
+
 @keyframes breathe {
     50% { opacity: 0.55; }
 }
+
 @keyframes smoke {
     0% { opacity: 0; translate: 0 0; scale: 0.55; }
     18% { opacity: 0.8; translate: calc(var(--drift, 12) * 0.3 * var(--s)) calc(-16 * var(--s)); scale: 0.95; }
@@ -811,10 +823,12 @@ a:hover { color: var(--ink-primary); }
     filter: blur(6px);
     animation: fog-drift 67s linear -13s infinite;
 }
+
 @keyframes fog-drift {
     from { translate: 0 0; }
     to { translate: -25% 0; }
 }
+
 @keyframes fog-lift {
     from { opacity: 0; translate: 0 28px; }
 }
@@ -831,6 +845,7 @@ a:hover { color: var(--ink-primary); }
     opacity: 0;
     animation: mote var(--dur) ease-in-out var(--delay) infinite;
 }
+
 @keyframes mote {
     0%, 100% { opacity: 0; translate: 0 0; }
     28% { opacity: var(--o); translate: calc(var(--dx) * 0.45) calc(var(--dy) * 0.35); }
@@ -859,7 +874,8 @@ a:hover { color: var(--ink-primary); }
 .optics .hearth-spill { mix-blend-mode: screen; opacity: 0.5; animation: hearth 7s ease-in-out infinite; }
 .optics .cast { opacity: 0.3; }
 .optics .canopy .sway > svg { filter: blur(1.4px); }
-@media (max-width: 640px) { .optics .beam { opacity: 0.2; } }
+
+@media (width <= 640px) { .optics .beam { opacity: 0.2; } }
 
 .snowfall { inset: -10% -3% -3%; height: 113%; }
 .snowfall span {
@@ -873,6 +889,7 @@ a:hover { color: var(--ink-primary); }
     opacity: 0;
     animation: flake var(--dur) linear var(--delay) infinite;
 }
+
 @keyframes flake {
     0% { opacity: 0; translate: 0 0; }
     12% { opacity: var(--o); }
@@ -933,7 +950,8 @@ a:hover { color: var(--ink-primary); }
 .dialog-footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
 .dialog-title { font: 600 var(--t-title)/1.15 var(--font-display); }
 .dialog-description { color: var(--ink-soft); font-size: var(--t-label); line-height: 1.5; }
-@media (max-width: 520px) {
+
+@media (width <= 520px) {
     .dialog { top: auto; bottom: max(16px, env(safe-area-inset-bottom)); translate: -50% 0; }
 }
 
@@ -1063,12 +1081,15 @@ a:hover { color: var(--ink-primary); }
 @keyframes fade-in {
     from { opacity: 0; }
 }
+
 @keyframes fade-out {
     to { opacity: 0; }
 }
+
 @keyframes pop-in {
     from { opacity: 0; scale: 0.96; }
 }
+
 @keyframes pop-out {
     to { opacity: 0; scale: 0.97; }
 }
@@ -1095,12 +1116,15 @@ a:hover { color: var(--ink-primary); }
     pointer-events: none;
     background: var(--hover-fill);
 }
+
 @keyframes side-in {
     from { opacity: 0; translate: -12px 0; }
 }
+
 @keyframes view-in {
     from { opacity: 0; translate: 0 8px; }
 }
+
 @keyframes view-out {
     to { opacity: 0; translate: 0 -8px; }
 }
@@ -1155,6 +1179,7 @@ a:hover { color: var(--ink-primary); }
 .stage > .door > .card-body { animation: none; }
 .card-body > .notice { animation: none; }
 .page-head h1[tabindex="-1"]:focus-visible { box-shadow: none; transition: none; }
+
 @media (prefers-reduced-motion: no-preference) {
     .side-pill[data-live] { transition: translate var(--spring-glide); }
     .stage > .door > .card-body { animation: view-in 220ms var(--ease-out-expo) backwards; }
@@ -1289,9 +1314,11 @@ a:hover { color: var(--ink-primary); }
 ::view-transition-group(.list-row) { animation-duration: 260ms; animation-timing-function: var(--ease-out-expo); }
 ::view-transition-new(.list-row):only-child { animation: vt-row-in 220ms var(--ease-out-expo); }
 ::view-transition-old(.list-row):only-child { animation: vt-row-out 160ms ease-out; }
+
 @keyframes vt-row-in {
     from { opacity: 0; translate: 0 8px; }
 }
+
 @keyframes vt-row-out {
     to { opacity: 0; scale: 0.97; }
 }
@@ -1363,7 +1390,7 @@ a:hover { color: var(--ink-primary); }
 }
 
 /* The mist fades the side bar out to the right, so the selected row fades with it instead of ending in a hard edge. */
-@media (min-width: 768px) {
+@media (width >= 768px) {
     .side .rail-link:hover {
         width: calc(100% + 12px);
         border-start-end-radius: 0;
@@ -1382,7 +1409,7 @@ a:hover { color: var(--ink-primary); }
     }
 }
 
-@media (max-width: 767px) {
+@media (width <= 767px) {
     .door, .card-body { padding: 24px; }
     .shell { display: block; height: auto; }
     .side {
@@ -1600,7 +1627,7 @@ a:hover { color: var(--ink-primary); }
     margin-top: 4px;
 }
 
-@media (max-width: 520px) {
+@media (width <= 520px) {
     .theme-grid {
         grid-template-columns: 1fr;
     }

@@ -46,10 +46,13 @@ export function setCookies(...values: string[]) {
     return headers;
 }
 
+export const requestUrl = (input: RequestInfo | URL): string =>
+    typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+
 /** Stubs global fetch; each call is answered by the first handler whose key is a prefix of the URL. */
 export function routeFetch(routes: Record<string, () => Response | Promise<Response>>) {
     const mock = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => {
-        const url = String(input);
+        const url = requestUrl(input);
         const match = Object.entries(routes).find(([prefix]) => url.startsWith(prefix));
         if (!match) throw new Error(`unexpected fetch ${url}`);
         const [, handle] = match;
@@ -59,7 +62,7 @@ export function routeFetch(routes: Record<string, () => Response | Promise<Respo
     return mock;
 }
 
-export const urls = (mock: ReturnType<typeof routeFetch>) => mock.mock.calls.map(([u]) => String(u));
+export const urls = (mock: ReturnType<typeof routeFetch>) => mock.mock.calls.map(([u]) => requestUrl(u));
 export const sent = (mock: ReturnType<typeof routeFetch>, n = 0) => {
     const [url, init] = mock.mock.calls[n] as unknown as [URL, RequestInit];
     return { url: String(url), init, headers: new Headers(init.headers) };
