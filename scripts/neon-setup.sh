@@ -18,11 +18,11 @@ if [[ "$env" == "production" ]]; then
 	"${neon[@]}" config oauth-server update --enabled \
 		--login-page "$domain/sign-in" \
 		--consent-page "$domain/allow" \
-		--no-mcp --resources https://api.cadenceapp.cloud
+		--no-mcp --resources https://api.cadenceapp.cloud https://wisp.mistwood.link
 else
 	"${neon[@]}" domain allow-localhost enable
 	"${neon[@]}" config oauth-server update --enabled \
 		--login-page http://localhost:5173/sign-in \
 		--consent-page http://localhost:5173/allow \
-		--no-mcp --resources https://check.mistwood.app https://api.cadenceapp.cloud
+		--no-mcp --resources https://check.mistwood.app https://api.cadenceapp.cloud https://wisp.mistwood.link
 fi
