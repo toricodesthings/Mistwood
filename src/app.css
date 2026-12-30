@@ -282,16 +282,19 @@ a:hover { color: var(--ink-primary); }
     mask: linear-gradient(90deg, var(--fade)), linear-gradient(180deg, var(--fade));
     mask-composite: intersect;
 }
-/* Phones and tablets: mobile WebKit paints a square corner past the card's rounding, so clip the whole card,
-   glass blur included. The clip also removes the outer drop shadow, which barely shows at this width. */
+/* Phones and tablets: mobile WebKit draws the card's blur shifted down and right, leaving a sharp strip. So the
+   blur sits on an oversized layer trimmed to the card, in place of the contact shadow, which barely shows here.
+   No `clip-path` on `.door`: it would leave that layer nothing to blur. */
 @media (width <= 767px), (pointer: coarse) {
-    .door { clip-path: inset(0 round var(--r-card)); }
-}
-
-@supports (corner-shape: superellipse(1.3)) {
-    @media (width <= 767px), (pointer: coarse) {
-        /* A round clip this much tighter follows the squircle. */
-        .door { clip-path: inset(0 round calc(var(--r-card) * 0.855)); }
+    .door { overflow: clip; -webkit-backdrop-filter: none; backdrop-filter: none; }
+    .door::after {
+        inset: -48px;
+        height: auto;
+        border-radius: 0;
+        background: none;
+        filter: none;
+        -webkit-backdrop-filter: var(--glass-blur);
+        backdrop-filter: var(--glass-blur);
     }
 }
 
@@ -1526,7 +1529,7 @@ a:hover { color: var(--ink-primary); }
 
 @media (prefers-reduced-transparency: reduce) {
     :root { --glass-fill: var(--ground-base); --frost: transparent; }
-    .door, .dialog, .menu, .tip, .side { -webkit-backdrop-filter: none; backdrop-filter: none; }
+    .door, .door::after, .dialog, .menu, .tip, .side { -webkit-backdrop-filter: none; backdrop-filter: none; }
     .side { background: var(--ground-void); }
 }
 
@@ -1547,6 +1550,7 @@ a:hover { color: var(--ink-primary); }
 
 :root[data-transparency="reduce"] { --glass-fill: var(--ground-base); --frost: transparent; }
 :root[data-transparency="reduce"] :is(.door, .dialog, .menu, .tip, .side) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root[data-transparency="reduce"] .door::after { -webkit-backdrop-filter: none; backdrop-filter: none; }
 :root[data-transparency="reduce"] .side { background: var(--ground-void); }
 
 @media (forced-colors: active) {

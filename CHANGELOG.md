@@ -6,7 +6,7 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 
 ### Fixed
 
-- A square corner inside the account card on iPhone.
+- A sharp-edged strip and square corner inside the card on iPhone.
 
 ## [1.5.5] - 2026-12-30
 
