@@ -170,7 +170,9 @@ async function readAndLimitBody(
 ): Promise<{ body?: ArrayBuffer } | Response> {
     const body = await readBoundedBody(request, MAX_BODY_BYTES);
     if (!body) return reply(413);
-    if (path === "update-user" && setsForeignImage(body, origin)) return reply(400);
+    // JSON only, on every path: the issuer must read the body the way this check did.
+    if (request.headers.get("content-type") !== "application/json") return reply(415);
+    if (setsForeignImage(body, origin)) return reply(400);
     if (request.method === "POST" && MAIL_PATHS.some((prefix) => path.startsWith(prefix))) {
         const email = emailOf(body);
         const limit = email ? await env.AUTH_EMAIL_LIMITER?.limit({ key: await sha256Hex(email) }) : undefined;

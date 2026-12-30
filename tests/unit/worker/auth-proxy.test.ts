@@ -23,6 +23,8 @@ import {
 
 afterEach(() => vi.unstubAllGlobals());
 
+const sized = (bytes: number) => `{"a":"${"x".repeat(bytes - 8)}"}`;
+
 const proxy = (request: Request, env = makeEnv()) => proxyAuth(request, env, new URL(request.url));
 
 describe("neonCookies & tooManyTries", () => {
@@ -165,9 +167,9 @@ describe("proxyAuth: request gate", () => {
     it("rejects oversized declared or actual bodies with 413, and accepts exactly the limit", async () => {
         const mock = routeFetch({ [NEON]: () => json({}) });
         expect((await proxy(post("/api/auth/sign-out", "{}", { "content-length": "16385" }))).status).toBe(413);
-        expect((await proxy(post("/api/auth/sign-out", "x".repeat(16_385)))).status).toBe(413);
+        expect((await proxy(post("/api/auth/sign-out", sized(16_385)))).status).toBe(413);
         expect(mock).not.toHaveBeenCalled();
-        expect((await proxy(post("/api/auth/sign-out", "x".repeat(16_384)))).status).toBe(200);
+        expect((await proxy(post("/api/auth/sign-out", sized(16_384)))).status).toBe(200);
     });
 });
 
@@ -238,7 +240,6 @@ describe("proxyAuth: rate limits", () => {
         ["no email", {}],
         ["a blank email", { email: "   " }],
         ["a non-string email", { email: 42 }],
-        ["non-JSON", "not json"],
     ])("skips the email limiter for %s and lets Neon answer", async (_, body) => {
         const mock = routeFetch({ [NEON]: () => json({ error: "bad" }, 400) });
         const AUTH_EMAIL_LIMITER = limiter(false);
@@ -299,6 +300,23 @@ describe("proxyAuth: what gets forwarded", () => {
     });
 });
 
+describe("proxyAuth: bodies", () => {
+    it.each(["update-user", "sign-in/email-otp"])("refuses a foreign picture on %s", async (path) => {
+        const mock = routeFetch({});
+        const image = "https://tracker.example/x.png";
+        expect((await proxy(post(`/api/auth/${path}`, { image }))).status).toBe(400);
+        expect(mock).not.toHaveBeenCalled();
+    });
+
+    it("refuses a form-encoded body even when it also reads as JSON", async () => {
+        const mock = routeFetch({});
+        const body = '{"a":"&image=https://tracker.example/x.png&b="}';
+        const headers = { "content-type": "application/x-www-form-urlencoded" };
+        expect((await proxy(post("/api/auth/update-user", body, headers))).status).toBe(415);
+        expect(mock).not.toHaveBeenCalled();
+    });
+});
+
 describe("proxyAuth: signed-out get-session", () => {
     it("answers null at the edge without calling Neon, but calls Neon for other paths", async () => {
         const mock = routeFetch({ [NEON]: () => json([]) });
@@ -312,15 +330,18 @@ describe("proxyAuth: signed-out get-session", () => {
     });
 
     it.each([
-        ["a Neon cookie", get("/api/auth/get-session", { cookie: COOKIE })],
-        ["an authorization header", get("/api/auth/get-session", { authorization: "Bearer t" })],
-        ["a session verifier", get("/api/auth/get-session?neon_auth_session_verifier=v")],
-    ])("asks Neon when there is %s", async (_, request) => {
+        ["a Neon cookie", get("/api/auth/get-session", { cookie: COOKIE }), `${NEON}/get-session`],
+        ["an authorization header", get("/api/auth/get-session", { authorization: "Bearer t" }), `${NEON}/get-session`],
+        [
+            "a session verifier",
+            get("/api/auth/get-session?neon_auth_session_verifier=v"),
+            `${NEON}/get-session?neon_auth_session_verifier=v`,
+        ],
+    ])("asks Neon when there is %s", async (_, request, expectedUrl) => {
         const mock = routeFetch({ [NEON]: () => json({ user: { id: "u" } }) });
         expect(await (await proxy(request)).json()).toEqual({ user: { id: "u" } });
         expect(mock).toHaveBeenCalledTimes(1);
-        if (request.url.includes("verifier"))
-            expect(sent(mock).url).toBe(`${NEON}/get-session?neon_auth_session_verifier=v`);
+        expect(sent(mock).url).toBe(expectedUrl);
     });
 });
 
