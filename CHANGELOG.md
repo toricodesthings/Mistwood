@@ -4,6 +4,8 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [1.5.5] - 2026-12-30
+
 Phone pages are sized to match the sign-in page.
 
 ### Fixed
