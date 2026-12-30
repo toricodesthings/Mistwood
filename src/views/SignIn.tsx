@@ -107,7 +107,7 @@ export function SignIn() {
     return (
         <main class="page">
             <ThemeToggle />
-            <div class="door">
+            <div class="door front">
                 {sent ? (
                     <div key="code" class="stack-lg step-enter" style={{ gap: "24px" }}>
                         <div class="stack center">

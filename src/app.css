@@ -564,6 +564,8 @@ a:hover { color: var(--ink-primary); }
 /* ---------- Account ---------- */
 .account { width: min(560px, 100%); gap: 24px; }
 .item {
+    /* The icon circle: as tall as the title line plus the muted line beside it. */
+    --lead: calc(1.5 * (var(--t-body) + var(--t-label)));
     display: flex;
     align-items: center;
     gap: 14px;
@@ -573,9 +575,7 @@ a:hover { color: var(--ink-primary); }
 }
 .item .grow { flex: 1; min-width: 0; }
 .item b { font-weight: 500; display: block; overflow-wrap: anywhere; }
-/* As tall as the title line plus the muted line beside it. */
 .item .lead {
-    --lead: calc(1.5 * (var(--t-body) + var(--t-label)));
     width: var(--lead);
     height: var(--lead);
     flex: none;
@@ -1491,8 +1491,6 @@ a:hover { color: var(--ink-primary); }
     .stage .card-body { gap: 12px; padding: 20px 12px; }
     .stage .page-head { align-items: center; margin-bottom: 4px; text-align: center; }
     .stage .page-meta { align-self: center; }
-    /* Sora draws about 12% taller than Outfit, so long text steps down to stay under its 16px heading. */
-    .stage :is(.about-note, .doc-body, .release) { font-size: var(--t-label); }
     .stage .doc { display: flex; flex-direction: column; gap: 12px; }
     .stage :is(.group, .doc-part) {
         padding: 16px;
@@ -1682,16 +1680,15 @@ a:hover { color: var(--ink-primary); }
     }
 }
 
-/* ---------- Phone proportions: the account pages, to the sign-in page's scale ---------- */
+/* ---------- Phone proportions: every page to the sign-in page's scale (`.front` already has it) ---------- */
 @media (width <= 767px) {
-    /* Sora draws about 12% larger than Outfit: evening out x-heights keeps 16px rows from reading as 18px.
+    /* Sora draws about 12% larger than Outfit: evening out x-heights keeps its 16px from reading as 18px.
        `!important` because every `font` shorthand resets it; 12px notes are left alone to stay legible. */
-    .stage :not(.footnote, .page-meta, .release-kind, .about-label) { font-size-adjust: 0.49 !important; }
-    .stage .item { gap: 12px; min-height: 56px; padding-block: 10px; }
-    .stage .item .lead { --lead: 40px; }
-    .stage .item > .btn { min-height: 36px; padding-inline: 14px; font-size: var(--t-label); }
-    /* The press area stays 44px tall around the smaller button. */
-    .stage .item > .btn::after { content: ""; position: absolute; inset: -4px 0; }
+    :is(.door:not(.front), .dialog) :not(.footnote, .page-meta, .release-kind, .about-label, .door > .muted) {
+        font-size-adjust: 0.49 !important;
+    }
+    /* A row's button stands as tall as its icon circle, which is as tall as its two lines. */
+    .stage .item > .btn { min-height: var(--lead); padding-inline: 14px; font-size: var(--t-label); }
 }
 
 /* ---------- Phone shape: what you press is round, what holds it is a squircle ---------- */
