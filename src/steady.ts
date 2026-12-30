@@ -40,9 +40,10 @@ const late = (event: AnimationEvent) => {
 };
 
 const pauseAll = () => {
-    document.addEventListener?.("animationstart", late);
+    if (typeof document.addEventListener === "function") document.addEventListener("animationstart", late);
+    if (typeof document.getAnimations !== "function") return;
     // Batch reads before writes: interleaving playState/getComputedTiming with pause() forces a style recalc per animation.
-    const toPause = (document.getAnimations?.() ?? []).filter((a) => a.playState === "running" && ambient(a));
+    const toPause = document.getAnimations().filter((a) => a.playState === "running" && ambient(a));
     for (const a of toPause) {
         a.pause();
         held.add(a);
@@ -50,7 +51,7 @@ const pauseAll = () => {
 };
 
 const resumeAll = () => {
-    document.removeEventListener?.("animationstart", late);
+    if (typeof document.removeEventListener === "function") document.removeEventListener("animationstart", late);
     const toPlay = [...held].filter((a) => a.playState === "paused");
     held.clear();
     for (const a of toPlay) a.play();

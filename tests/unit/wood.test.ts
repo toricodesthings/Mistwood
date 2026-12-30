@@ -175,8 +175,12 @@ describe("paint", () => {
 
     it("keeps the snow and motes light", () => {
         const out = paint(COMPOSITION);
-        const spans = (cls: string) =>
-            out.match(new RegExp(`class="layer ${cls}"[^>]*>(.*?)</div>`))![1].split("<span").length - 1;
+        const spans = (cls: string) => {
+            const start = out.indexOf(`class="layer ${cls}"`);
+            const openEnd = out.indexOf(">", start);
+            const close = out.indexOf("</div>", openEnd);
+            return out.slice(openEnd + 1, close).split("<span").length - 1;
+        };
         expect([spans("snowfall mid"), spans("snowfall near")]).toEqual([5, 2]);
         expect([spans("motes far"), spans("motes mid"), spans("motes near")]).toEqual([20, 10, 3]);
     });

@@ -290,18 +290,18 @@ export type Kind = keyof typeof COUNT;
 
 /** Every variant of every kind. `wild` draws the kinds that joined the wood later, so the rest keep their shapes. */
 export function variants(r: Rand, wild: Rand, lit: number): Record<Kind, string[]> {
-    const draw: Record<Kind, () => string> = {
-        far: () => pine(r, { ...PINE, hem: 2 }, 0.16, lit),
-        back: () => pine(r, { ...PINE, hem: 3 }, 0.24, lit),
-        mid: () => pine(r, PINE, 0.42, lit),
-        spire: () => pine(wild, SPIRE, 0.42, lit),
-        fir: () => pine(wild, FIR, 0.42, lit),
-        snag: () => snag(wild, lit),
-        tuft: () => tuft(r),
-        stone: () => stone(r, lit),
-        drift: () => drift(r, lit),
-    };
-    const kind = (k: Kind) => range(COUNT[k], () => draw[k]());
+    const draw = new Map<Kind, () => string>([
+        ["far", () => pine(r, { ...PINE, hem: 2 }, 0.16, lit)],
+        ["back", () => pine(r, { ...PINE, hem: 3 }, 0.24, lit)],
+        ["mid", () => pine(r, PINE, 0.42, lit)],
+        ["spire", () => pine(wild, SPIRE, 0.42, lit)],
+        ["fir", () => pine(wild, FIR, 0.42, lit)],
+        ["snag", () => snag(wild, lit)],
+        ["tuft", () => tuft(r)],
+        ["stone", () => stone(r, lit)],
+        ["drift", () => drift(r, lit)],
+    ]);
+    const kind = (k: Kind) => range(COUNT[k], () => draw.get(k)!());
     return {
         far: kind("far"),
         back: kind("back"),
@@ -320,15 +320,25 @@ export const symbols = (kind: Kind, bodies: string[]): string =>
 
 // Redraws a variant in place, with no transform: Chrome gives each transformed shape that stands apart its own layer.
 export function stamp(body: string, x: number, y: number, sx: number, sy: number): string {
-    const by: Record<string, (n: number) => number> = {
-        cx: (n) => x + n * sx,
-        cy: (n) => y + n * sy,
-        rx: (n) => n * Math.abs(sx),
-        ry: (n) => n * Math.abs(sy),
+    const scaleAttr = (name: string, n: number): number => {
+        switch (name) {
+            case "cx":
+                return x + n * sx;
+            case "cy":
+                return y + n * sy;
+            case "rx":
+                return n * Math.abs(sx);
+            case "ry":
+                return n * Math.abs(sy);
+            default:
+                return n;
+        }
     };
     return body
-        .replace(/ d="[^"]*"/g, (d) => d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, a, b) => at([x + a * sx, y + b * sy])))
-        .replace(/ (cx|cy|rx|ry)="([^"]*)"/g, (_, name: string, n) => ` ${name}="${f(by[name](Number(n)))}"`);
+        .replace(/ d="[^"]*"/g, (d) =>
+            d.replace(/(?<![\d.-])(-?[\d.]+) (-?[\d.]+)/g, (_, a, b) => at([x + a * sx, y + b * sy])),
+        )
+        .replace(/ (cx|cy|rx|ry)="([^"]*)"/g, (_, name: string, n) => ` ${name}="${f(scaleAttr(name, Number(n)))}"`);
 }
 
 interface Limb {

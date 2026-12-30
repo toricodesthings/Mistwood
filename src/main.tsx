@@ -18,7 +18,7 @@ if (path === "/sign-in") {
     if (!hasVerifier) render(<SignIn />, root);
     // A signed-in person who reached the page anyway (the Worker's fast path missed) moves on.
     if (hasVerifier || !freshSignIn) {
-        auth.getSession().then(async ({ data }) => {
+        void auth.getSession().then(async ({ data }) => {
             if (!data) {
                 // The handover page came without the wood: fetch the whole sign-in page instead.
                 if (inTransit(params)) {
@@ -34,7 +34,7 @@ if (path === "/sign-in") {
 } else if (path === "/allow") {
     document.title = "Allow · Mistwood";
     render(<Allow />, root);
-    auth.getSession().then(({ data }) => {
+    void auth.getSession().then(({ data }) => {
         if (data) render(<Allow email={data.user.email} />, root);
         else location.replace(`/sign-in${location.search}`);
     });

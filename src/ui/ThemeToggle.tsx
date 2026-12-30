@@ -18,7 +18,7 @@ export function ThemeToggle() {
                 localStorage.setItem("theme", next);
             } catch {}
         };
-        if (!document.startViewTransition || prefersReducedMotion()) return apply();
+        if (typeof document.startViewTransition !== "function" || prefersReducedMotion()) return apply();
 
         const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
         const x = box.left + box.width / 2;
@@ -26,17 +26,19 @@ export function ThemeToggle() {
         const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
         setHold("theme", true);
         const vt = document.startViewTransition(apply);
-        vt.ready.then(() =>
-            root.animate(
-                { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
-                {
-                    duration: 560,
-                    easing: "cubic-bezier(0.23, 1, 0.32, 1)",
-                    pseudoElement: "::view-transition-new(root)",
-                },
-            ),
-        );
-        vt.finished.finally(() => setHold("theme", false));
+        void vt.ready
+            .then(() =>
+                root.animate(
+                    { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+                    {
+                        duration: 560,
+                        easing: "cubic-bezier(0.23, 1, 0.32, 1)",
+                        pseudoElement: "::view-transition-new(root)",
+                    },
+                ),
+            )
+            .catch(() => {});
+        void vt.finished.finally(() => setHold("theme", false)).catch(() => {});
     };
 
     return (

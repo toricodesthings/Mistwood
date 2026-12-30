@@ -2,7 +2,51 @@
 // Points are kept as integers at the path's own decimal precision, so every rewritten point lands exactly where it was.
 
 const ARITY: Record<string, number> = { M: 2, L: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, T: 2, Z: 0 };
-const TOKEN = /[MLHVCSQTZmlhvcsqtz]|-?(?:\d+\.?\d*|\.\d+)/g;
+const COMMANDS = new Set("MLHVCSQTZmlhvcsqtz");
+
+const isDigit = (ch: string | undefined): boolean => ch !== undefined && ch >= "0" && ch <= "9";
+
+function readDigits(s: string, i: number): number {
+    while (isDigit(s[i])) i += 1;
+    return i;
+}
+
+function readExponent(s: string, i: number): number {
+    if (s[i] !== "e") return i;
+    const expStart = s[i + 1] === "-" ? i + 2 : i + 1;
+    const expEnd = readDigits(s, expStart);
+    return expEnd > expStart ? expEnd : i;
+}
+
+export function readNumberEnd(s: string, start: number, allowExp = false): number {
+    let i = s[start] === "-" ? start + 1 : start;
+    const intEnd = readDigits(s, i);
+    i = intEnd;
+    let hasDigit = intEnd > (s[start] === "-" ? start + 1 : start);
+    if (s[i] === ".") {
+        const fracEnd = readDigits(s, i + 1);
+        hasDigit = hasDigit || fracEnd > i + 1;
+        i = fracEnd;
+    }
+    if (!hasDigit) return start;
+    return allowExp ? readExponent(s, i) : i;
+}
+
+function tokenizePath(d: string): string[] {
+    const tokens: string[] = [];
+    for (let i = 0; i < d.length;) {
+        const ch = d[i];
+        if (COMMANDS.has(ch)) {
+            tokens.push(ch);
+            i += 1;
+            continue;
+        }
+        const end = readNumberEnd(d, i);
+        if (end > i) tokens.push(d.slice(i, end));
+        i = end > i ? end : i + 1;
+    }
+    return tokens;
+}
 
 type Segment = { cmd: string; args: number[] };
 type Pen = { x: number; y: number; sx: number; sy: number };
@@ -21,12 +65,12 @@ const origin = (pen: Pen, cmd: string, n: number): number[] =>
 
 // Parses path data (no arcs) into absolute segments in integer units of 10^-scale; undefined when malformed.
 export function absolute(d: string, scale: number): Segment[] | undefined {
-    const tokens = d.match(TOKEN) ?? [];
+    const tokens = tokenizePath(d);
     const pen: Pen = { x: 0, y: 0, sx: 0, sy: 0 };
     const out: Segment[] = [];
     let cmd = "";
     for (let i = 0; i < tokens.length;) {
-        const lettered = /[a-z]/i.test(tokens[i]);
+        const lettered = COMMANDS.has(tokens[i]);
         if (lettered) cmd = tokens[i++];
         const upper = cmd.toUpperCase();
         const n = ARITY[upper];
@@ -46,7 +90,14 @@ const decimals = (d: string) => Math.max(0, ...(d.match(/\.\d+/g) ?? []).map((m)
 
 function format(v: number, scale: number): string {
     const fixed = (Math.abs(v) / 10 ** scale).toFixed(scale);
-    const s = (scale ? fixed.replace(/0+$/, "").replace(/\.$/, "") : fixed).replace(/^0\./, ".");
+    let s = fixed;
+    if (scale) {
+        let end = s.length;
+        while (end > 0 && s[end - 1] === "0") end -= 1;
+        if (end > 0 && s[end - 1] === ".") end -= 1;
+        s = s.slice(0, end);
+    }
+    if (s.startsWith("0.")) s = s.slice(1);
     return v < 0 && s !== "0" ? `-${s}` : s;
 }
 

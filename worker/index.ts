@@ -26,17 +26,17 @@ function shouldRedirectToSignIn(request: Request, url: URL): boolean {
     return isProtected && neonCookies(request).length === 0 && !url.searchParams.has("neon_auth_session_verifier");
 }
 
-const ACCOUNT_API: Record<string, { method: string; handle: (request: Request, env: Env) => Promise<Response> }> = {
-    "/api/account/delete": { method: "POST", handle: deleteAccount },
-    "/api/account/revoke": { method: "POST", handle: revokeApps },
-    "/api/account/picture": { method: "PUT", handle: savePicture },
-};
+const ACCOUNT_API = new Map<string, { method: string; handle: (request: Request, env: Env) => Promise<Response> }>([
+    ["/api/account/delete", { method: "POST", handle: deleteAccount }],
+    ["/api/account/revoke", { method: "POST", handle: revokeApps }],
+    ["/api/account/picture", { method: "PUT", handle: savePicture }],
+]);
 
 function dispatchApi(request: Request, env: Env, url: URL): Response | Promise<Response> | undefined {
     const { pathname } = url;
     const { method } = request;
     if (pathname.startsWith(AUTH_PROXY_PREFIX)) return proxyAuth(request, env, url);
-    const exact = ACCOUNT_API[pathname];
+    const exact = ACCOUNT_API.get(pathname);
     if (exact && method === exact.method) return exact.handle(request, env);
     if (method === "GET" && pathname.startsWith(PICTURE_PATH)) return servePicture(url, env);
     if (method === "GET" && pathname.startsWith(RETURN_PATH)) return returnToApp(url);

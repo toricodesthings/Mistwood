@@ -22,6 +22,8 @@ const readUsers = (sql: postgres.Sql) =>
 const readAccounts = (sql: postgres.Sql) =>
     sql<AuthAccount[]>`select id, "accountId", "providerId", "userId", "createdAt", "updatedAt" from neon_auth.account`;
 
+const writeLine = (line: string) => process.stdout.write(`${line.replace(/[\r\n]+/g, " ")}\n`);
+
 try {
     const [users, accounts, mistwoodUsers, mistwoodAccounts, consents] = await Promise.all([
         readUsers(source),
@@ -40,7 +42,7 @@ try {
         clientIds,
     );
 
-    console.log(
+    writeLine(
         `Cadence has ${users.length} people. Already in Mistwood: ${plan.alreadyImported}. ` +
             `To add: ${plan.users.length} people, ${plan.accounts.length} sign-in links, ${plan.consents.length} allowed-app records.`,
     );
@@ -75,7 +77,7 @@ try {
             console.error(`Check failed: ${missing.length} people are not in Mistwood with the same ID and email.`);
             process.exitCode = 1;
         } else {
-            console.log(`Done: all ${users.length} people are in Mistwood with their Cadence IDs.`);
+            writeLine(`Done: all ${users.length} people are in Mistwood with their Cadence IDs.`);
         }
     }
 } finally {

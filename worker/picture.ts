@@ -56,10 +56,11 @@ export async function servePicture(url: URL, env: Env): Promise<Response> {
     const id = url.pathname.slice(PICTURE_PATH.length);
     if (!env.DATABASE_URL || !USER_ID.test(id)) return reply(404);
     // Read back as base64: Workers have no Buffer for the driver's bytea parser.
-    const [row] = await db(env.DATABASE_URL)
+    const rows = await db(env.DATABASE_URL)
         .select({ b64: sql<string>`encode(${profilePicture.webp}, 'base64')` })
         .from(profilePicture)
         .where(eq(sql`${profilePicture.userId}::text`, id));
+    const row = rows.at(0);
     if (!row) return reply(404);
     return new Response(
         Uint8Array.from(atob(row.b64), (c) => c.charCodeAt(0)),

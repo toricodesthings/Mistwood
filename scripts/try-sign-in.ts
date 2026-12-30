@@ -10,6 +10,7 @@ const CLIENT_ID = process.env.MISTWOOD_CLIENT_ID ?? "jTwQTnwFsIpjKhVoIxIfFliLVRx
 const RESOURCE = "https://check.mistwood.app";
 const REDIRECT = "http://127.0.0.1:61900/callback";
 
+const writeLine = (line: string) => process.stdout.write(`${line.replace(/[\r\n]+/g, " ")}\n`);
 const b64url = (buffer: Buffer) => buffer.toString("base64url");
 const claims = (jwt: string) => JSON.parse(Buffer.from(jwt.split(".")[1], "base64url").toString());
 
@@ -43,10 +44,10 @@ const code = await new Promise<string>((resolve, reject) => {
         if (got) resolve(got);
         else reject(new Error(url.searchParams.get("error_description") ?? "no code returned"));
     }).listen(61900, "127.0.0.1", () => {
-        console.log(`Opening ${authorize.origin}${authorize.pathname} …`);
+        writeLine(`Opening ${authorize.origin}${authorize.pathname} …`);
         spawn(process.platform === "darwin" ? "open" : "xdg-open", [authorize.href], { stdio: "ignore" }).on(
             "error",
-            () => console.log(`Open this URL yourself:\n${authorize.href}`),
+            () => writeLine(`Open this URL yourself: ${authorize.href}`),
         );
     });
 });
@@ -69,9 +70,9 @@ async function token(params: Record<string, string>) {
 
 const first = await token({ grant_type: "authorization_code", code, redirect_uri: REDIRECT, code_verifier: verifier });
 const { iss, aud, sub, scope, exp } = claims(first.access_token!);
-console.log({ iss, aud, sub, scope, exp: new Date(exp * 1000).toISOString() });
+writeLine(JSON.stringify({ iss, aud, sub, scope, exp: new Date(exp * 1000).toISOString() }));
 
 if (first.refresh_token) {
     const next = await token({ grant_type: "refresh_token", refresh_token: first.refresh_token });
-    console.log("refreshed, new exp:", new Date(claims(next.access_token!).exp * 1000).toISOString());
+    writeLine(`refreshed, new exp: ${new Date(claims(next.access_token!).exp * 1000).toISOString()}`);
 }

@@ -1,5 +1,5 @@
 export function appColor(color: [night: string, dawn: string]): string {
-    if (typeof CSS !== "undefined" && CSS.supports?.("color", "light-dark(white,black)")) {
+    if (typeof CSS !== "undefined" && CSS.supports("color", "light-dark(white,black)")) {
         return `light-dark(${color[1]}, ${color[0]})`;
     }
     if (typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: light)").matches) {

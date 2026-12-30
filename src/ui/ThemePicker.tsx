@@ -82,7 +82,7 @@ export function ThemePicker({ value, systemTheme, onChange }: ThemePickerProps) 
         if (target instanceof HTMLElement && target.parentElement) {
             const nextIndex = THEME_OPTIONS.findIndex((o) => o.choice === next);
             const radios = target.parentElement.querySelectorAll<HTMLButtonElement>('[role="radio"]');
-            radios[nextIndex]?.focus();
+            if (nextIndex >= 0 && nextIndex < radios.length) radios.item(nextIndex).focus();
         }
     };
 

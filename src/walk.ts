@@ -120,7 +120,7 @@ function start(wood: HTMLElement) {
     };
     run(0);
     addEventListener("resize", onResize);
-    steady().then(() => {
+    void steady().then(() => {
         setParallaxPaused(true);
         rate = 1;
         for (const a of [...animations, ...fades]) {

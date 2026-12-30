@@ -238,7 +238,7 @@ function trunk(
     for (const [i, { id, y, reach }] of lights.entries()) {
         const edge = (side === "l" ? R : L).filter((p) => i && Math.abs(Number(p.split(",")[1]) - y) < reach);
         const facing = edge.map((p) => p.replace(",", " "));
-        const [from, to] = [edge[0], edge[edge.length - 1]].map((p) => p?.split(",")[1]);
+        const [from, to] = [edge.at(0), edge.at(-1)].map((p) => p?.split(",")[1]);
         const bank = i ? `M${facing.join("L")}L${x} ${to}L${x} ${from}Z` : "";
         out += `<path d="${warm[i]}${bank}" fill="url(#${id})" fill-opacity=".6"/>`;
     }
@@ -466,13 +466,12 @@ export function paint(c: Composition): string {
             )
             .join("");
     const grove: { body: string; x: number; y: number; w: number; h: number }[] = [];
-    const deal = Object.fromEntries(Object.entries(COUNT).map(([kind, count]) => [kind, dealer(rs, count)])) as Record<
-        Kind,
-        (seam?: boolean) => number
-    >;
+    const deal = new Map<Kind, (seam?: boolean) => number>(
+        Object.entries(COUNT).map(([kind, count]) => [kind as Kind, dealer(rs, count)]),
+    );
     const pick = (kind: Kind, r: () => number, seam = false) => {
         spend(r, 1 + 4 * (PINE_TIERS + Math.floor(r() * 2)));
-        return deal[kind](seam);
+        return deal.get(kind)!(seam);
     };
     const pine = (kind: Kind, x: number, base: number, h: number, w: number, r: () => number, fill = "") => {
         const n = pick(kind, r, x < 0 && x > -SEAM);
@@ -749,7 +748,7 @@ export function paint(c: Composition): string {
     const outlineOf = (body: string) => body.match(/ d="([^"]*)"/)?.[1] ?? "";
     const tuft = (x: number, y: number, s: number, r = rand, shown = true): string => {
         spend(r, 2 * (5 + Math.floor(r() * 4)));
-        const body = stamp(shapes.tuft[deal.tuft()], x, y, rs() < 0.5 ? -s : s, s);
+        const body = stamp(shapes.tuft[deal.get("tuft")!()], x, y, rs() < 0.5 ? -s : s, s);
         if (!shown) return "";
         if (!lampLit(lights, [x, y])) return body;
         const id = `lt${catches.length}`;
@@ -765,7 +764,7 @@ export function paint(c: Composition): string {
     const stone = (x: number, y: number, r: number): string => {
         const sx = (face(x) * r) / 10;
         wear += use("wear", x, y, sx, r / 10);
-        const body = stamp(shapes.stone[deal.stone()], x, y, sx, r / 10);
+        const body = stamp(shapes.stone[deal.get("stone")!()], x, y, sx, r / 10);
         catches.push({ at: [x, y], half: r * 1.2, d: outlineOf(body), solid: true });
         return body;
     };
@@ -788,11 +787,11 @@ export function paint(c: Composition): string {
         const r = 6 + (y - HORIZON) * 0.05 * (0.5 + rand());
         if (!offPath(x, y, r * 2) || inPond(x, y, r * 2)) continue;
         // The middle of the meadow is kept clear.
-        if (x > 690 && x < 1000) deal.stone();
+        if (x > 690 && x < 1000) deal.get("stone")!();
         else stones += stone(x, y, r);
     }
     const snowDrift = (x: number, y: number, rx: number): string =>
-        stamp(shapes.drift[deal.drift()], x, y, (face(x) * rx) / 100, rx / 100);
+        stamp(shapes.drift[deal.get("drift")!()], x, y, (face(x) * rx) / 100, rx / 100);
     let drifts = "";
     for (let i = 0; i < 16; i++) {
         const y = HORIZON + 90 + rand() * (H - HORIZON - 90);

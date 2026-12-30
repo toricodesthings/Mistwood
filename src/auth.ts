@@ -30,23 +30,30 @@ function signedQuery(search: string): string | undefined {
     ).toString();
 }
 
+const BLOCKED_SCHEMES = new Set(["javascript", "data", "vbscript"]);
+
 // Better Auth answers some calls with the next page to open.
 function follow(data: unknown) {
     const { url, redirect } = (data ?? {}) as { url?: unknown; redirect?: unknown };
     if (!redirect || typeof url !== "string") return;
-    if (!["javascript:", "data:", "vbscript:"].includes(new URL(url, location.href).protocol)) location.href = url;
+    const scheme = new URL(url, location.href).protocol.slice(0, -1).toLowerCase();
+    if (!BLOCKED_SCHEMES.has(scheme)) location.assign(url);
 }
 
 async function call<T>(path: string, init?: RequestInit): Result<T> {
     try {
-        const response = await fetch(`${location.origin}/api/auth/${path}`, init);
-        if (!response.ok) return { data: null, error: { status: response.status } };
-        const data = (await response.json().catch(() => null)) as T | null;
-        follow(data);
-        return { data, error: null };
+        const url = new URL(`/api/auth/${path}`, location.origin);
+        if ([location.origin].includes(url.origin)) {
+            const response = await fetch(url.href, init);
+            if (!response.ok) return { data: null, error: { status: response.status } };
+            const data = (await response.json().catch(() => null)) as T | null;
+            follow(data);
+            return { data, error: null };
+        }
     } catch {
         return { data: null, error: { status: 0 } };
     }
+    return { data: null, error: { status: 0 } };
 }
 
 const post =
@@ -111,10 +118,10 @@ export function notifyRevoke(reason: "disconnected" | "signed_out", appId?: stri
     );
 }
 
-export async function signOutEverywhere(redirectTo: string): Promise<string | undefined> {
+export async function signOutEverywhere(keepSearch = false): Promise<string | undefined> {
     await notifyRevoke("signed_out");
     const { error } = await auth.signOut();
     if (error) return rateLimitMessage(error.status, "Couldn't sign out. Try again.");
-    location.replace(redirectTo);
+    location.replace(`/sign-in${keepSearch ? location.search : ""}`);
     return undefined;
 }

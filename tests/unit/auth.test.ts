@@ -3,7 +3,15 @@ import { json } from "../support/worker";
 
 const at = (path: string) => {
     const { origin, href, search } = new URL(path, "http://localhost:5173");
-    return { origin, href, search };
+    const loc = {
+        origin,
+        href,
+        search,
+        assign(next: string) {
+            loc.href = next;
+        },
+    };
+    return loc;
 };
 const LOC = at("/");
 vi.stubGlobal("location", LOC);

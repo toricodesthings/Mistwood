@@ -138,9 +138,61 @@ const ABOUT_NOTES = [
 ] as const;
 
 type LegalName = "terms" | "privacy";
-type Legal = { lede: string; updated: string; sections: { title: string; html: string }[] };
+type LegalTag = "p" | "ul" | "ol" | "li" | "a" | "strong" | "em" | "code";
+type LegalNode = string | { tag: LegalTag; href?: string; children: LegalNode[] };
+type Legal = { lede: string; updated: string; sections: { title: string; nodes: LegalNode[] }[] };
 const LEGAL_HTML: Record<LegalName, string> = { terms: termsHtml, privacy: privacyHtml };
 const legalCache = new Map<LegalName, Legal>();
+const LEGAL_TAGS = new Set<string>(["p", "ul", "ol", "li", "a", "strong", "em", "code"]);
+
+function sanitizeLegalHref(raw: string | null): string | undefined {
+    if (!raw) return undefined;
+    if (raw === "/terms") return "/about/terms";
+    if (raw === "/privacy") return "/about/privacy";
+    if (raw.startsWith("/") && !raw.startsWith("//")) return raw;
+    if (raw.startsWith("mailto:")) return raw;
+    return undefined;
+}
+
+function toLegalNode(node: ChildNode): LegalNode | undefined {
+    if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? "";
+    if (node.nodeType !== Node.ELEMENT_NODE) return undefined;
+    const el = node as Element;
+    const tag = el.tagName.toLowerCase();
+    if (!LEGAL_TAGS.has(tag)) return undefined;
+    const children = [...el.childNodes].map(toLegalNode).filter((child): child is LegalNode => child !== undefined);
+    const href = tag === "a" ? sanitizeLegalHref(el.getAttribute("href")) : undefined;
+    return { tag: tag as LegalTag, ...(href ? { href } : {}), children };
+}
+
+function renderLegalNodes(nodes: LegalNode[]): ComponentChildren {
+    return nodes.map((node, index) => {
+        if (typeof node === "string") return node;
+        const children = renderLegalNodes(node.children);
+        switch (node.tag) {
+            case "p":
+                return <p key={index}>{children}</p>;
+            case "ul":
+                return <ul key={index}>{children}</ul>;
+            case "ol":
+                return <ol key={index}>{children}</ol>;
+            case "li":
+                return <li key={index}>{children}</li>;
+            case "a":
+                return (
+                    <a key={index} href={node.href}>
+                        {children}
+                    </a>
+                );
+            case "strong":
+                return <strong key={index}>{children}</strong>;
+            case "em":
+                return <em key={index}>{children}</em>;
+            case "code":
+                return <code key={index}>{children}</code>;
+        }
+    });
+}
 
 export function parseLegal(html: string): Legal {
     const tidy = (t: string) => t.replace(/\s+/g, " ").trim();
@@ -150,12 +202,10 @@ export function parseLegal(html: string): Legal {
         updated: tidy(article.querySelector("time")!.textContent!),
         sections: [...article.querySelectorAll("section")].map((s) => ({
             title: tidy(s.querySelector("h2")!.textContent!),
-            html: [...s.children]
-                .filter((c) => c.tagName !== "H2")
-                .map((c) => c.outerHTML)
-                .join("")
-                .replaceAll('href="/terms"', 'href="/about/terms"')
-                .replaceAll('href="/privacy"', 'href="/about/privacy"'),
+            nodes: [...s.childNodes]
+                .filter((c) => c.nodeType === Node.ELEMENT_NODE && c.nodeName !== "H2")
+                .map(toLegalNode)
+                .filter((node): node is LegalNode => node !== undefined),
         })),
     };
 }
@@ -176,7 +226,7 @@ export function openAccount(root: HTMLElement, play: boolean) {
     // The page's script may run before the wood below it has arrived.
     if (document.readyState === "loading") addEventListener("DOMContentLoaded", () => arrive(play), { once: true });
     else arrive(play);
-    loadAccount().then((initial) =>
+    void loadAccount().then((initial) =>
         initial
             ? render(
                   <LocationProvider>
@@ -305,17 +355,7 @@ const NavRow = ({
     </a>
 );
 
-const DocPart = ({
-    n,
-    title,
-    html,
-    children,
-}: {
-    n: number;
-    title: string;
-    html?: string;
-    children?: ComponentChildren;
-}) => (
+const DocPart = ({ n, title, children }: { n: number; title: string; children: ComponentChildren }) => (
     <section class="doc-part">
         <h2>
             <span class="doc-num" aria-hidden="true">
@@ -323,9 +363,7 @@ const DocPart = ({
             </span>
             {title}
         </h2>
-        <div class="doc-body" dangerouslySetInnerHTML={html ? { __html: html } : undefined}>
-            {html ? undefined : children}
-        </div>
+        <div class="doc-body">{children}</div>
     </section>
 );
 
@@ -730,7 +768,9 @@ function LegalView({ name }: RouteProps & { name: LegalName }) {
     return (
         <div class="doc">
             {legal.sections.map((s, i) => (
-                <DocPart key={s.title} n={i + 1} title={s.title} html={s.html} />
+                <DocPart key={s.title} n={i + 1} title={s.title}>
+                    {renderLegalNodes(s.nodes)}
+                </DocPart>
             ))}
         </div>
     );
@@ -850,7 +890,14 @@ function DeleteView({ ctx }: RouteProps & { ctx: AccountCtx }) {
                 <>
                     {del.error && <Notice>{del.error}</Notice>}
                     <Section title="Prove it's you" note={`We'll send a code to ${email}.`}>
-                        <Button variant="lit" wide disabled={busy} onClick={del.sendCode}>
+                        <Button
+                            variant="lit"
+                            wide
+                            disabled={busy}
+                            onClick={() => {
+                                void del.sendCode();
+                            }}
+                        >
                             Send me a code
                         </Button>
                     </Section>
@@ -891,7 +938,14 @@ function DeleteView({ ctx }: RouteProps & { ctx: AccountCtx }) {
             {del.phase === "failed" && (
                 <div class="stack-lg">
                     {del.error && <Notice>{del.error}</Notice>}
-                    <Button variant="lit" wide disabled={busy} onClick={del.runDelete}>
+                    <Button
+                        variant="lit"
+                        wide
+                        disabled={busy}
+                        onClick={() => {
+                            void del.runDelete();
+                        }}
+                    >
                         Try again
                     </Button>
                     {keepButton}
@@ -1027,7 +1081,7 @@ function useDeleteFlow(
     const deleteAccount = (event: SubmitEvent) => {
         event.preventDefault();
         if (code.length < 6 || !matchesDeletePhrase(phrase)) return;
-        return runDelete();
+        void runDelete();
     };
 
     return { phase, code, setCode, phrase, setPhrase, error, cancelDelete, sendCode, runDelete, deleteAccount };
@@ -1076,13 +1130,15 @@ export function Account({ initial }: { initial: AccountData }) {
         });
     };
 
-    const attempt = async (fn: () => Promise<string | undefined>, reload = false) => {
-        setBusy(true);
-        setActionError("");
-        const err = await fn();
-        if (err) setActionError(err);
-        if (reload) await refresh();
-        if (err || reload) setBusy(false);
+    const attempt = (fn: () => Promise<string | undefined>, reload = false) => {
+        void (async () => {
+            setBusy(true);
+            setActionError("");
+            const err = await fn();
+            if (err) setActionError(err);
+            if (reload) await refresh();
+            if (err || reload) setBusy(false);
+        })();
     };
 
     const run = (action: Promise<{ error: { status: number } | null }>, fallback: string) =>
@@ -1111,7 +1167,7 @@ export function Account({ initial }: { initial: AccountData }) {
             return undefined;
         });
 
-    const signOutHere = () => attempt(() => signOutEverywhere("/sign-in"));
+    const signOutHere = () => attempt(() => signOutEverywhere());
 
     const disconnectApp = (key: string, consentIds: string[]) =>
         attempt(async () => {

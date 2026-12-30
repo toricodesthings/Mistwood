@@ -50,9 +50,10 @@ export function setCookies(...values: string[]) {
 export function routeFetch(routes: Record<string, () => Response | Promise<Response>>) {
     const mock = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => {
         const url = String(input);
-        const key = Object.keys(routes).find((prefix) => url.startsWith(prefix));
-        if (!key) throw new Error(`unexpected fetch ${url}`);
-        return routes[key]();
+        const match = Object.entries(routes).find(([prefix]) => url.startsWith(prefix));
+        if (!match) throw new Error(`unexpected fetch ${url}`);
+        const [, handle] = match;
+        return handle();
     });
     vi.stubGlobal("fetch", mock);
     return mock;

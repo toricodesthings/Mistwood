@@ -1,13 +1,13 @@
 import { readFileSync } from "node:fs";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import preact from "@preact/preset-vite";
-import { defineConfig } from "vite";
+import { defineConfig, type HtmlTagDescriptor } from "vite";
 import { markBeyond } from "./src/crop.ts";
 import { compactPaths, flatOpacity } from "./src/svg-path.ts";
 import { COMPOSITION, paint } from "./src/wood.ts";
 
 const woodHtml = markBeyond(flatOpacity(compactPaths(paint(COMPOSITION))));
-const logoSvg = readFileSync(new URL("./src/assets/logo.svg", import.meta.url), "utf8");
+const logoSvg = readFileSync("src/assets/logo.svg", "utf8");
 
 export default defineConfig({
     // Keep preact-iso unbundled in dev so it shares Preact's hook instance.
@@ -41,19 +41,37 @@ export default defineConfig({
                     const preloads = entry?.type === "chunk" ? entry.imports.filter((f) => !html.includes(f)) : [];
                     // Early, so account pages don't find it late, but behind all that the sign-in form needs.
                     const account = Object.values(bundle ?? {}).find((c) => c.type === "chunk" && c.name === "Account");
-                    const tags = [
-                        `<script type="module" crossorigin src="/${src}"></script>`,
-                        ...preloads.map((f) => `<link rel="modulepreload" crossorigin href="/${f}">`),
-                        account
-                            ? `<link rel="modulepreload" crossorigin fetchpriority="low" href="/${account.fileName}">`
-                            : "",
-                    ].join("");
-                    return (
-                        html
-                            .replace('<script src="/theme.js"></script>', `$&${tags}`)
-                            // Last, so the form is in place and working while the wood is still downloading.
-                            .replace("</body>", () => `${woodHtml}</body>`)
-                    );
+                    const tags: HtmlTagDescriptor[] = [
+                        {
+                            tag: "script",
+                            attrs: { type: "module", crossorigin: true, src: `/${src}` },
+                            injectTo: "head-prepend",
+                        },
+                        ...preloads.map((f): HtmlTagDescriptor => ({
+                            tag: "link",
+                            attrs: { rel: "modulepreload", crossorigin: true, href: `/${f}` },
+                            injectTo: "head-prepend",
+                        })),
+                        ...(account
+                            ? [
+                                  {
+                                      tag: "link",
+                                      attrs: {
+                                          rel: "modulepreload",
+                                          crossorigin: true,
+                                          fetchpriority: "low",
+                                          href: `/${account.fileName}`,
+                                      },
+                                      injectTo: "head-prepend",
+                                  } satisfies HtmlTagDescriptor,
+                              ]
+                            : []),
+                    ];
+                    return {
+                        // Last, so the form is in place and working while the wood is still downloading.
+                        html: html.replace("</body>", () => `${woodHtml}</body>`),
+                        tags,
+                    };
                 },
             },
         },

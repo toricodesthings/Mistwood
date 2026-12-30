@@ -35,14 +35,16 @@ export function Allow({ email }: { email?: string }) {
         );
     }
 
-    const act = async (fn: () => Promise<string | undefined>) => {
-        setBusy(true);
-        setError("");
-        const failed = await fn();
-        if (failed) {
-            setError(failed);
-            setBusy(false);
-        }
+    const act = (fn: () => Promise<string | undefined>) => {
+        void (async () => {
+            setBusy(true);
+            setError("");
+            const failed = await fn();
+            if (failed) {
+                setError(failed);
+                setBusy(false);
+            }
+        })();
     };
 
     const answer = (accept: boolean) =>
@@ -90,11 +92,7 @@ export function Allow({ email }: { email?: string }) {
                         <div class="grow">
                             <p class="muted wrap">Signed in as {email}</p>
                         </div>
-                        <Button
-                            variant="quiet"
-                            disabled={busy}
-                            onClick={() => act(() => signOutEverywhere(`/sign-in${location.search}`))}
-                        >
+                        <Button variant="quiet" disabled={busy} onClick={() => act(() => signOutEverywhere(true))}>
                             Sign out
                         </Button>
                     </div>

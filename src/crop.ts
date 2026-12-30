@@ -1,5 +1,5 @@
 // Build-time only: marks the scenery a tall phone never shows, so its browser can skip it.
-import { absolute } from "./svg-path";
+import { absolute, readNumberEnd } from "./svg-path";
 import { pose } from "./walk";
 
 type Matrix = [a: number, b: number, c: number, d: number, e: number, f: number];
@@ -29,28 +29,66 @@ export function strip(d: number): [left: number, right: number] {
     return [left - SLACK, right + SLACK];
 }
 
-const attr = (tag: string, name: string) => tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1];
+function attr(tag: string, name: string): string | undefined {
+    const needle = `${name}="`;
+    let from = 0;
+    while (from < tag.length) {
+        const pos = tag.indexOf(needle, from);
+        if (pos === -1) return undefined;
+        const prev = tag[pos - 1];
+        if (pos > 0 && (prev === " " || prev === "\t" || prev === "\n" || prev === "\r")) {
+            const start = pos + needle.length;
+            const end = tag.indexOf('"', start);
+            return end === -1 ? undefined : tag.slice(start, end);
+        }
+        from = pos + 1;
+    }
+    return undefined;
+}
 const num = (tag: string, name: string) => Number(attr(tag, name) ?? 0);
-const numbers = (s: string) => (s.match(/-?(?:\d+\.?\d*|\.\d+)(?:e-?\d+)?/g) ?? []).map(Number);
 
-const STEPS: Record<string, (v: number[]) => Matrix> = {
-    translate: ([x, y = 0]) => [1, 0, 0, 1, x, y],
-    scale: ([x, y = x]) => [x, 0, 0, y, 0, 0],
-    rotate: ([deg, x = 0, y = 0]) => {
-        const [c, s] = [Math.cos((deg * Math.PI) / 180), Math.sin((deg * Math.PI) / 180)];
-        return [c, s, -s, c, x - c * x + s * y, y - s * x - c * y];
-    },
-    matrix: (v) => v as Matrix,
-};
+function numbers(s: string): number[] {
+    const out: number[] = [];
+    for (let i = 0; i < s.length;) {
+        const end = readNumberEnd(s, i, true);
+        if (end > i) out.push(Number(s.slice(i, end)));
+        i = end > i ? end : i + 1;
+    }
+    return out;
+}
+
+const STEPS = new Map<string, (v: number[]) => Matrix>([
+    ["translate", ([x, y = 0]) => [1, 0, 0, 1, x, y]],
+    ["scale", ([x, y = x]) => [x, 0, 0, y, 0, 0]],
+    [
+        "rotate",
+        ([deg, x = 0, y = 0]) => {
+            const [c, s] = [Math.cos((deg * Math.PI) / 180), Math.sin((deg * Math.PI) / 180)];
+            return [c, s, -s, c, x - c * x + s * y, y - s * x - c * y];
+        },
+    ],
+    ["matrix", (v) => v as Matrix],
+]);
 const move = (points: Point[], [a, b, c, d, e, f]: Matrix) =>
     points.map(([x, y]): Point => [a * x + c * y + e, b * x + d * y + f]);
 
+function parseTransforms(value: string): [name: string, args: string][] {
+    const out: [string, string][] = [];
+    for (const part of value.split(")")) {
+        const open = part.indexOf("(");
+        if (open === -1) continue;
+        const name = part.slice(0, open).trim();
+        if (name) out.push([name, part.slice(open + 1)]);
+    }
+    return out;
+}
+
 // A node's own `transform`, last step first; undefined for a step this doesn't know.
 const placed = (tag: string, points: Point[] | undefined) =>
-    [...(attr(tag, "transform") ?? "").matchAll(/(\w+)\(([^)]*)\)/g)].reduceRight<Point[] | undefined>(
-        (at, [, name, args]) => at && STEPS[name] && move(at, STEPS[name](numbers(args))),
-        points,
-    );
+    parseTransforms(attr(tag, "transform") ?? "").reduceRight<Point[] | undefined>((at, [name, args]) => {
+        const step = STEPS.get(name);
+        return at && step ? move(at, step(numbers(args))) : undefined;
+    }, points);
 
 const box = (x: number, y: number, w: number, h: number): Point[] => [
     [x, y],
@@ -72,22 +110,31 @@ function traced(d: string): Point[] | undefined {
 }
 
 // Points each shape stays between, before its own transform; a kind that isn't here is always kept.
-const SHAPES: Record<string, (tag: string) => Point[] | undefined> = {
-    path: (tag) => traced(attr(tag, "d") ?? ""),
-    polygon: (tag) => pairs(numbers(attr(tag, "points") ?? "")),
-    circle: (tag) => {
-        const r = num(tag, "r");
-        return box(num(tag, "cx") - r, num(tag, "cy") - r, 2 * r, 2 * r);
-    },
-    ellipse: (tag) => {
-        const [rx, ry] = [num(tag, "rx"), num(tag, "ry")];
-        return box(num(tag, "cx") - rx, num(tag, "cy") - ry, 2 * rx, 2 * ry);
-    },
-    rect: (tag) =>
-        /\s(?:width|height)="[^"]*%"/.test(tag)
-            ? undefined
-            : box(num(tag, "x"), num(tag, "y"), num(tag, "width"), num(tag, "height")),
-};
+const SHAPES = new Map<string, (tag: string) => Point[] | undefined>([
+    ["path", (tag) => traced(attr(tag, "d") ?? "")],
+    ["polygon", (tag) => pairs(numbers(attr(tag, "points") ?? ""))],
+    [
+        "circle",
+        (tag) => {
+            const r = num(tag, "r");
+            return box(num(tag, "cx") - r, num(tag, "cy") - r, 2 * r, 2 * r);
+        },
+    ],
+    [
+        "ellipse",
+        (tag) => {
+            const [rx, ry] = [num(tag, "rx"), num(tag, "ry")];
+            return box(num(tag, "cx") - rx, num(tag, "cy") - ry, 2 * rx, 2 * ry);
+        },
+    ],
+    [
+        "rect",
+        (tag) =>
+            /\s(?:width|height)="[^"]*%"/.test(tag)
+                ? undefined
+                : box(num(tag, "x"), num(tag, "y"), num(tag, "width"), num(tag, "height")),
+    ],
+]);
 
 const GROUPS = new Set(["g", "symbol", "use", "svg", "div"]);
 const UNSEEN = new Set(["defs", "symbol", "clipPath", "filter"]);
@@ -123,7 +170,8 @@ export function markBeyond(html: string): string {
 
     const bounds = (node: Node): Point[] | undefined => {
         const { tag, kind } = node;
-        if (SHAPES[kind]) return placed(tag, SHAPES[kind](tag));
+        const shape = SHAPES.get(kind);
+        if (shape) return placed(tag, shape(tag));
         if (!GROUPS.has(kind) || /\s[xy]="/.test(tag)) return undefined;
         const copy = ids.get(attr(tag, "href")?.slice(1) ?? "");
         if (kind === "use") return copy && placed(tag, bounds(copy));

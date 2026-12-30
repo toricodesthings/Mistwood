@@ -29,12 +29,14 @@ export function transition(update: () => void | Promise<void>, onDone?: () => vo
         await new Promise<void>((resolve) => queueMicrotask(() => queueMicrotask(resolve)));
     });
 
-    vt.finished.finally(() => {
-        active = Math.max(0, active - 1);
-        if (active === 0) {
-            delete root.dataset.vt;
-            setHold("vt", false);
-        }
-        onDone?.();
-    });
+    void vt.finished
+        .finally(() => {
+            active = Math.max(0, active - 1);
+            if (active === 0) {
+                delete root.dataset.vt;
+                setHold("vt", false);
+            }
+            onDone?.();
+        })
+        .catch(() => {});
 }

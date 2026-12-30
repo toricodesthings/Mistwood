@@ -40,16 +40,21 @@ async function verifyDeleteOtp(request: Request, env: Env, email: string): Promi
     return ((await check.json().catch(() => null)) as { success?: boolean } | null)?.success === true;
 }
 
+const ALLOWED_NEON_HOSTS = new Set(["console.neon.tech"]);
+
 async function deleteNeonUser(env: Env, userId: string): Promise<boolean> {
-    const removed = await fetch(
+    const url = new URL(
         `https://console.neon.tech/api/v2/projects/${encodeURIComponent(env.NEON_PROJECT_ID!)}/branches/${encodeURIComponent(env.NEON_BRANCH_ID!)}/auth/users/${encodeURIComponent(userId)}`,
-        {
+    );
+    if (ALLOWED_NEON_HOSTS.has(url.hostname)) {
+        const removed = await fetch(url.href, {
             method: "DELETE",
             headers: { authorization: `Bearer ${env.NEON_API_KEY!}` },
             signal: AbortSignal.timeout(ERASE_TIMEOUT_MS),
-        },
-    ).catch(() => undefined);
-    return Boolean(removed && (removed.ok || removed.status === 404));
+        }).catch(() => undefined);
+        return Boolean(removed && (removed.ok || removed.status === 404));
+    }
+    return false;
 }
 
 const hasNeonConfig = (env: Env) => Boolean(env.NEON_API_KEY && env.NEON_PROJECT_ID && env.NEON_BRANCH_ID);

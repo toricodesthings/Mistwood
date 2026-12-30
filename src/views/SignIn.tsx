@@ -112,7 +112,12 @@ export function SignIn() {
                             <h1>Check your email</h1>
                             <p class="soft">Enter the code we sent to {email}</p>
                         </div>
-                        <form class="stack-lg" onSubmit={verify}>
+                        <form
+                            class="stack-lg"
+                            onSubmit={(event) => {
+                                void verify(event);
+                            }}
+                        >
                             <CodeField
                                 id="code"
                                 label="Code"
@@ -164,14 +169,21 @@ export function SignIn() {
                                         icon={id}
                                         wide
                                         disabled={busy}
-                                        onClick={() => social(id)}
+                                        onClick={() => {
+                                            void social(id);
+                                        }}
                                     >
                                         Continue with {label}
                                     </Button>
                                 ))}
                             </div>
                             <div class="divider">or</div>
-                            <form class="stack" onSubmit={sendCode}>
+                            <form
+                                class="stack"
+                                onSubmit={(event) => {
+                                    void sendCode(event);
+                                }}
+                            >
                                 <Field
                                     id="email"
                                     label="Email"

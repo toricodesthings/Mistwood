@@ -150,7 +150,12 @@ export function AvatarEditor({
                     {error && open && <p class="muted">{error}</p>}
                     <Dialog.Footer>
                         <Button onClick={() => setOpen(false)}>Cancel</Button>
-                        <Button variant="lit" onClick={apply}>
+                        <Button
+                            variant="lit"
+                            onClick={() => {
+                                void apply();
+                            }}
+                        >
                             Apply
                         </Button>
                     </Dialog.Footer>

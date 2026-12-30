@@ -47,9 +47,15 @@ export function fetchNeonAuth(
     const cookies = neonCookies(request);
     if (cookies.length > 0) headers.set("cookie", cookies.join("; "));
 
-    const upstream = new URL(`${env.NEON_AUTH_BASE_URL}/${path}`);
+    const base = new URL(env.NEON_AUTH_BASE_URL);
+    const normalizedBase = base.href.endsWith("/") ? base : new URL(`${base.href}/`);
+    const upstream = new URL(path.replace(/^\/+/, ""), normalizedBase);
     upstream.search = search;
-    return fetch(upstream, { method: request.method, headers, body, redirect: "manual" });
+    const allowedOrigins = new Set([base.origin]);
+    if (allowedOrigins.has(upstream.origin) && upstream.pathname.startsWith(base.pathname)) {
+        return fetch(upstream, { method: request.method, headers, body, redirect: "manual" });
+    }
+    return Promise.resolve(reply(400));
 }
 
 interface SessionResult {
@@ -100,11 +106,12 @@ function emailOf(body: ArrayBuffer): string | undefined {
 
 async function withinIpLimits(env: Env, request: Request, path: string): Promise<boolean> {
     const ip = clientIp(request);
-    const checks = [env.AUTH_LIMITER?.limit({ key: ip })];
+    const checks: Promise<{ success: boolean }>[] = [];
+    if (env.AUTH_LIMITER) checks.push(env.AUTH_LIMITER.limit({ key: ip }));
     if (request.method === "POST" && SENSITIVE_PATHS.some((prefix) => path.startsWith(prefix))) {
-        checks.push(env.AUTH_SENSITIVE_LIMITER?.limit({ key: ip }));
+        if (env.AUTH_SENSITIVE_LIMITER) checks.push(env.AUTH_SENSITIVE_LIMITER.limit({ key: ip }));
     }
-    return (await Promise.all(checks)).every((result) => !result || result.success);
+    return (await Promise.all(checks)).every((result) => result.success);
 }
 
 function isColdSessionCheck(request: Request, path: string, url: URL): boolean {
