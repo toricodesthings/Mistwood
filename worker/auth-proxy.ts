@@ -98,8 +98,10 @@ interface SessionResult extends Session {
 async function fetchSession(env: Env, request: Request, search: string, origin: string): Promise<SessionResult> {
     const response = await fetchNeonAuth(env, request, "get-session", search, origin).catch(() => undefined);
     if (!response) return { status: "network_error" };
-    const data = response.ok ? ((await response.json().catch(() => null)) as Session | null) : null;
-    return { response, user: data?.user, session: data?.session, status: response.status };
+    const data = response.ok ? ((await response.json().catch(() => undefined)) as Session | null | undefined) : null;
+    // An unreadable answer is a failed lookup, not "no session".
+    const status = data === undefined ? "network_error" : response.status;
+    return { response, user: data?.user, session: data?.session, status };
 }
 
 export async function sessionUser(

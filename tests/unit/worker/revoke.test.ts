@@ -113,6 +113,13 @@ describe("revokeApps: session lookup failures", () => {
     });
 });
 
+describe("revokeApps: unreadable session", () => {
+    it("answers 502, not 401, when the issuer's 200 isn't JSON", async () => {
+        routeFetch({ [SESSION]: () => new Response("<html>") });
+        expect((await revoke()).status).toBe(502);
+    });
+});
+
 describe("revokeApps: telling apps", () => {
     it("tells every erasing app with the shared secret, the user's id and the reason", async () => {
         const mock = bothApps();
