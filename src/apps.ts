@@ -1,4 +1,5 @@
 import cadenceLogo from "./assets/cadence.png";
+import mistwoodLogo from "./assets/logo.svg";
 import wispLogo from "./assets/wisp.svg";
 
 export interface MistwoodApp {
@@ -25,7 +26,7 @@ export const APPS: MistwoodApp[] = [
         id: "check",
         name: "Mistwood check test",
         color: ["#9fb0b4", "#56646e"],
-        logo: "/logo.svg",
+        logo: mistwoodLogo,
         clientIds: ["jTwQTnwFsIpjKhVoIxIfFliLVRxRFmbe"],
         resource: "https://check.mistwood.app",
     },

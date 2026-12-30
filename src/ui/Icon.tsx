@@ -1,4 +1,4 @@
-import logo from "../../public/logo.svg?raw";
+import logo from "../assets/logo.svg?raw";
 
 export type IconName =
     | "mail"

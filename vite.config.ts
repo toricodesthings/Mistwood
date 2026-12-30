@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import preact from "@preact/preset-vite";
 import { defineConfig } from "vite";
@@ -6,6 +7,7 @@ import { compactPaths, flatOpacity } from "./src/svg-path.ts";
 import { COMPOSITION, paint } from "./src/wood.ts";
 
 const woodHtml = markBeyond(flatOpacity(compactPaths(paint(COMPOSITION))));
+const logoSvg = readFileSync(new URL("./src/assets/logo.svg", import.meta.url), "utf8");
 
 export default defineConfig({
     // Keep preact-iso unbundled in dev so it shares Preact's hook instance.
@@ -13,6 +15,21 @@ export default defineConfig({
     plugins: [
         preact(),
         cloudflare(),
+        {
+            name: "public-logo",
+            configureServer(server) {
+                server.middlewares.use((req, res, next) => {
+                    if (req.url?.split("?")[0] !== "/logo.svg") return next();
+                    res.setHeader("content-type", "image/svg+xml");
+                    res.end(logoSvg);
+                });
+            },
+            generateBundle() {
+                if (this.environment.name === "client") {
+                    this.emitFile({ type: "asset", fileName: "logo.svg", source: logoSvg });
+                }
+            },
+        },
         {
             name: "wood",
             transformIndexHtml: {
