@@ -90,18 +90,34 @@ describe("auth client", () => {
         expect(page.href).toBe(href);
     });
 
-    it("trades a provider's one-time code for the session, and clears it only once that worked", async () => {
+    it("trades a provider's one-time code for the session and clears it from the address", async () => {
         const replaceState = vi.fn();
         vi.stubGlobal("history", { state: null, replaceState });
         vi.stubGlobal("location", at("/sign-in?neon_auth_session_verifier=t%2B1&theme=x"));
-        const refused = stubFetch(async () => json(null));
-        expect(await auth.getSession()).toEqual({ data: null, error: null });
-        expect(sentCall(refused).url).toBe(`${LOC.origin}/api/auth/get-session?neon_auth_session_verifier=t%2B1`);
-        expect(replaceState).not.toHaveBeenCalled();
-
-        stubFetch(async () => json({ session: { id: "s" }, user: { id: "u" } }));
+        const mock = stubFetch(async () => json({ session: { id: "s" }, user: { id: "u" } }));
         expect((await auth.getSession()).data?.user.id).toBe("u");
+        expect(sentCall(mock).url).toBe(`${LOC.origin}/api/auth/get-session?neon_auth_session_verifier=t%2B1`);
         expect(replaceState).toHaveBeenCalledWith(null, "", `${LOC.origin}/sign-in?theme=x`);
+    });
+
+    it("drops a refused code and still finds the session this browser already has", async () => {
+        const replaceState = vi.fn();
+        vi.stubGlobal("history", { state: null, replaceState });
+        vi.stubGlobal("location", at("/sign-in?neon_auth_session_verifier=stale"));
+        const mock = stubFetch(async () => json({ session: { id: "s" }, user: { id: "u" } }));
+        mock.mockResolvedValueOnce(json({ code: "SESSION_CHALLENGE_COOKIE_NOT_FOUND" }, 400));
+        expect((await auth.getSession()).data?.user.id).toBe("u");
+        expect(sentCall(mock, 1).url).toBe(`${LOC.origin}/api/auth/get-session`);
+        expect(replaceState).toHaveBeenCalledWith(null, "", `${LOC.origin}/sign-in`);
+    });
+
+    it("keeps the code while offline, so a reload can try it again", async () => {
+        const replaceState = vi.fn();
+        vi.stubGlobal("history", { state: null, replaceState });
+        vi.stubGlobal("location", at("/sign-in?neon_auth_session_verifier=t"));
+        stubFetch(() => Promise.reject(new TypeError("offline")));
+        expect((await auth.getSession()).error).toEqual({ status: 0 });
+        expect(replaceState).not.toHaveBeenCalled();
     });
 });
 

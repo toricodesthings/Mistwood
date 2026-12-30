@@ -4,6 +4,10 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Fixed
+
+- Signing in with Google or GitHub no longer keeps returning to the sign-in page after one failed try.
+
 ## [1.5.2] - 2026-12-29
 
 ### Fixed

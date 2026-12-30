@@ -67,16 +67,17 @@ const post =
 
 // Back from a provider, the page's address carries a one-time code that turns into the session.
 async function getSession() {
+    type Session = { session: { id: string }; user: SessionUser };
     const page = new URL(location.href);
     const verifier = page.searchParams.get(VERIFIER);
-    const result = await call<{ session: { id: string }; user: SessionUser }>(
-        `get-session${verifier ? `?${new URLSearchParams({ [VERIFIER]: verifier })}` : ""}`,
-    );
-    if (verifier && result.data?.session) {
-        page.searchParams.delete(VERIFIER);
-        history.replaceState(history.state, "", page.href);
-    }
-    return result;
+    if (!verifier) return call<Session>("get-session");
+    const result = await call<Session>(`get-session?${new URLSearchParams({ [VERIFIER]: verifier })}`);
+    // Offline: the code may still be good, so a reload can try it again.
+    if (result.error?.status === 0) return result;
+    // Left in the address, a refused code hides a signed-in session and rides into the next provider's callbackURL.
+    page.searchParams.delete(VERIFIER);
+    history.replaceState(history.state, "", page.href);
+    return result.data?.session ? result : call<Session>("get-session");
 }
 
 // Written by hand rather than with @neon/auth's client, which is over half the sign-in page's script.
