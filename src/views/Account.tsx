@@ -66,38 +66,34 @@ export type View =
     | "browse"
     | "delete";
 
-export const VIEWS: { id: View; path: string; icon: IconName; label: string; lede?: string }[] = [
-    { id: "profile", path: "/", icon: "user", label: "Profile", lede: "How you appear in every app in the wood." },
+export const VIEWS: { id: View; path: string; icon: IconName; label: string }[] = [
+    { id: "profile", path: "/", icon: "user", label: "Profile" },
     {
         id: "ways",
         path: "/ways",
         icon: "idcard",
         label: "Ways to sign in",
-        lede: "No passwords. Any of these opens your account.",
     },
     {
         id: "devices",
         path: "/devices",
         icon: "monitor",
         label: "Devices",
-        lede: "Where your Mistwood account is signed in.",
     },
     {
         id: "apps",
         path: "/apps",
         icon: "apps",
         label: "Connected apps",
-        lede: "Apps you let in. Each keeps its own data.",
     },
     {
         id: "settings",
         path: "/settings",
         icon: "sliders",
         label: "Settings",
-        lede: "How Mistwood looks and moves on this device.",
     },
     { id: "about", path: "/about", icon: "info", label: "About" },
-    { id: "help", path: "/help", icon: "help", label: "Help", lede: "Short answers to what people ask most." },
+    { id: "help", path: "/help", icon: "help", label: "Help" },
     { id: "terms", path: "/about/terms", icon: "terms", label: "Terms" },
     { id: "privacy", path: "/about/privacy", icon: "privacy", label: "Privacy" },
     {
@@ -105,9 +101,8 @@ export const VIEWS: { id: View; path: string; icon: IconName; label: string; led
         path: "/more",
         icon: "compass",
         label: "Browse",
-        lede: "Settings, about, help, and the fine print.",
     },
-    { id: "delete", path: "/delete", icon: "alert", label: "Delete account", lede: "This can't be undone." },
+    { id: "delete", path: "/delete", icon: "alert", label: "Delete account" },
 ];
 
 const viewById = (id: View) => VIEWS.find((v) => v.id === id)!;
@@ -139,7 +134,7 @@ const ABOUT_NOTES = [
 type LegalName = "terms" | "privacy";
 type LegalTag = "p" | "ul" | "ol" | "li" | "a" | "strong" | "em" | "code";
 type LegalNode = string | { tag: LegalTag; href?: string; children: LegalNode[] };
-type Legal = { lede: string; updated: string; sections: { title: string; nodes: LegalNode[] }[] };
+type Legal = { updated: string; sections: { title: string; nodes: LegalNode[] }[] };
 const LEGAL_HTML: Record<LegalName, string> = { terms: termsHtml, privacy: privacyHtml };
 const legalCache = new Map<LegalName, Legal>();
 const LEGAL_TAGS = new Set<string>(["p", "ul", "ol", "li", "a", "strong", "em", "code"]);
@@ -197,7 +192,6 @@ export function parseLegal(html: string): Legal {
     const tidy = (t: string) => t.replace(/\s+/g, " ").trim();
     const article = new DOMParser().parseFromString(html, "text/html").querySelector("article")!;
     return {
-        lede: tidy(article.querySelector(":scope > .soft")!.textContent!),
         updated: tidy(article.querySelector("time")!.textContent!),
         sections: [...article.querySelectorAll("section")].map((s) => ({
             title: tidy(s.querySelector("h2")!.textContent!),
@@ -848,19 +842,22 @@ function SettingsView({ ctx }: RouteProps & { ctx: AccountCtx }) {
 }
 
 function BrowseView({ ctx }: RouteProps & { ctx: AccountCtx }) {
+    const nav = (id: View) => {
+        const v = viewById(id);
+        return <NavRow key={id} href={v.path} icon={v.icon} label={v.label} onNavigate={ctx.navigate} />;
+    };
     return (
-        <div class="rows">
-            <NavRow href="/settings" icon="sliders" label="Settings" onNavigate={ctx.navigate} />
-            {ABOUT_VIEWS.map((id) => {
-                const v = viewById(id);
-                return <NavRow key={id} href={v.path} icon={v.icon} label={v.label} onNavigate={ctx.navigate} />;
-            })}
-            <Button unstyled class="item leave" disabled={ctx.busy} onClick={ctx.signOutHere}>
-                {lead("signout")}
-                <div class="grow">
-                    <b>Sign out</b>
-                </div>
-            </Button>
+        <div class="stack-lg">
+            <div class="group rows">{nav("settings")}</div>
+            <div class="group rows">{ABOUT_VIEWS.map(nav)}</div>
+            <div class="group rows">
+                <Button unstyled class="item leave" disabled={ctx.busy} onClick={ctx.signOutHere}>
+                    {lead("signout")}
+                    <div class="grow">
+                        <b>Sign out</b>
+                    </div>
+                </Button>
+            </div>
         </div>
     );
 }
@@ -1090,19 +1087,16 @@ function useDeleteFlow(
 const CardHead = ({
     heading,
     label,
-    lede,
     updated,
 }: {
     heading: (el: HTMLHeadingElement | null) => void;
     label: string;
-    lede?: string;
     updated?: string;
 }) => (
     <header class="page-head">
         <h1 ref={heading} tabIndex={-1}>
             {label}
         </h1>
-        {lede && <p class="soft">{lede}</p>}
         {updated && <p class="page-meta">{updated}</p>}
     </header>
 );
@@ -1227,12 +1221,7 @@ export function Account({ initial }: { initial: AccountData }) {
                         data-leaving={leaving ? "" : undefined}
                         onAnimationEnd={onBodyAnimationEnd}
                     >
-                        <CardHead
-                            heading={heading}
-                            label={meta.label}
-                            lede={activeLegal?.lede ?? meta.lede}
-                            updated={activeLegal?.updated}
-                        />
+                        <CardHead heading={heading} label={meta.label} updated={activeLegal?.updated} />
                         {noticeText && <Notice vt="account-notice">{noticeText}</Notice>}
                         <Router>
                             <ProfileView path="/" default ctx={ctx} />

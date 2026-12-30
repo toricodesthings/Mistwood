@@ -1261,9 +1261,7 @@ a:hover { color: var(--ink-primary); }
 .side-group + .side-group { padding-top: 24px; }
 .group-note + .rows { margin-top: 8px; }
 .rows > a.item { color: inherit; text-decoration: none; }
-/* Sign out sits last in Browse on phone, set apart from the links above it. */
-.rows > .item.leave { margin-top: 16px; border: 0; font: inherit; color: inherit; text-align: start; cursor: pointer; }
-.rows > .item.leave::before { display: none; }
+.rows > .item.leave { border: 0; font: inherit; color: inherit; text-align: start; cursor: pointer; }
 .item.danger b, .item.danger .lead { color: var(--feedback-error); }
 /* Bleeds the hover pane past the text edge so the content doesn't shift, like a side-nav link. */
 .rows > .item.danger { margin-inline: -14px; padding-inline: 14px; border-radius: var(--r-item); corner-shape: var(--corner); }
@@ -1492,6 +1490,22 @@ a:hover { color: var(--ink-primary); }
     .stage > .door { width: 100%; height: 100%; margin-inline-start: 0; max-height: none; }
     .stage > .door > .card-body { flex: 1; }
     .desktop-only { display: none !important; }
+    /* One card per group inside the full-height container, under a centred title. */
+    .stage .card-body { gap: 12px; padding: 24px 12px; }
+    .stage .page-head { align-items: center; margin-bottom: 8px; text-align: center; }
+    .stage .page-meta { align-self: center; }
+    .stage .chips { justify-content: center; }
+    .stage .about { margin-top: 0; }
+    .stage .doc { display: flex; flex-direction: column; gap: 12px; }
+    .stage :is(.group, .doc-part) {
+        padding: 16px;
+        border: 0;
+        border-radius: var(--r-item);
+        corner-shape: var(--corner);
+        background: var(--item-fill);
+        box-shadow: var(--shadow-item);
+    }
+    .stage .group.rows { padding-block: 4px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
