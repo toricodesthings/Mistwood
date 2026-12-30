@@ -1,4 +1,5 @@
 import cadenceLogo from "./assets/cadence.png";
+import wispLogo from "./assets/wisp.svg";
 
 export interface MistwoodApp {
     id: string;
@@ -42,6 +43,15 @@ export const APPS: MistwoodApp[] = [
         ],
         resource: "https://api.cadenceapp.cloud",
         eraseUrl: "https://api.cadenceapp.cloud/api/v1/mistwood/erase",
+    },
+    {
+        id: "wisp",
+        name: "Wisp",
+        color: ["#c8daf5", "#4a5f85"],
+        logo: wispLogo,
+        clientIds: ["OWlCiKRfyGvLbSjLRZpCutcvUmcEMnaU", "eZsptIpDemHUMTQtEHazaoXzhUTkUiSJ"],
+        resource: "https://wisp.mistwood.link",
+        loopbackPorts: [47831, 47832],
     },
 ];
 
