@@ -1,0 +1,16 @@
+---
+exclude_paths:
+    - ".agents/**"
+    - ".claude/**"
+    - "drizzle/meta/**"
+    - "tests/fixtures/**"
+engines:
+    eslint9:
+        exclude_paths:
+            - "tests/**"
+    lizard:
+        exclude_paths:
+            - "tests/**"
+    semgrep:
+        exclude_paths:
+            - "pnpm-lock.yaml"
