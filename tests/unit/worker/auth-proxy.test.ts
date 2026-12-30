@@ -116,7 +116,7 @@ describe("sessionUser", () => {
     it.each([
         ["rejected session", () => json({ message: "no" }, 401), { user: undefined, status: 401 }],
         ["null body", () => json(null), { user: undefined, status: 200 }],
-        ["non-JSON body", () => new Response("<html>", { status: 200 }), { user: undefined, status: 200 }],
+        ["non-JSON body", () => new Response("<html>", { status: 200 }), { status: "network_error" }],
         ["network error", () => Promise.reject(new TypeError("down")), { status: "network_error" }],
     ])("handles %s", async (_, impl, expected) => {
         routeFetch({ [NEON]: impl });
