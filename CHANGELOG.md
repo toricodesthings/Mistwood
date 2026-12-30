@@ -4,6 +4,8 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-29
+
 Wisp can now use your Mistwood account.
 
 ### Added
