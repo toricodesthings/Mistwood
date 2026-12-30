@@ -11,6 +11,8 @@ neon=(pnpm dlx neonctl@9.26.0 neon-auth --project-id "$project" --branch "$branc
 # Email codes stop working when email+password is off, so it stays on; the organization plugin is unused.
 password=(config email-password update --enabled --email-verification-method otp --revoke-sessions-on-password-reset)
 
+"${neon[@]}" config organization update --enabled false
+
 domain=https://accounts.mistwood.link
 "${neon[@]}" domain list | grep -qxF "$domain" || "${neon[@]}" domain add "$domain"
 

@@ -149,6 +149,15 @@ describe("signing out", () => {
         expect(sentCall(mock, 1).body).toEqual({ token: "t-2" });
     });
 
+    it("still signs out a browser whose session is already gone", async () => {
+        const page = at("/devices");
+        vi.stubGlobal("location", { ...page, replace: vi.fn() });
+        const mock = stubFetch(async () => json({}));
+        mock.mockResolvedValueOnce(new Response(null, { status: 401 }));
+        expect(await signOut()).toBeUndefined();
+        expect(paths(mock)).toEqual(["/api/account/revoke", `${LOC.origin}/api/auth/sign-out`]);
+    });
+
     it.each([
         ["another device", () => signOutDevice(device)],
         ["this device", () => signOut()],

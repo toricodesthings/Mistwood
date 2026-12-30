@@ -116,7 +116,8 @@ export function notifyRevoke(
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ reason, ...target }),
     }).then(
-        (response) => response.ok,
+        // 401: no session is left, so this browser has nothing to end and can still sign out.
+        (response) => response.ok || response.status === 401,
         () => false,
     );
 }

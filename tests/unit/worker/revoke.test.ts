@@ -106,6 +106,13 @@ describe("revokeApps: gate", () => {
     });
 });
 
+describe("revokeApps: session lookup failures", () => {
+    it.each([500, 429])("answers 502, not 401, when the issuer answers %i", async (status) => {
+        routeFetch({ [SESSION]: () => json({}, status) });
+        expect((await revoke()).status).toBe(502);
+    });
+});
+
 describe("revokeApps: telling apps", () => {
     it("tells every erasing app with the shared secret, the user's id and the reason", async () => {
         const mock = bothApps();

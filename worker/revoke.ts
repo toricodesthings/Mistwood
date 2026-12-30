@@ -92,7 +92,8 @@ export async function revokeApps(request: Request, env: Env): Promise<Response> 
     const { user, session, status } = await sessionUser(request, env, gate.origin);
     if (!user?.id) {
         console.warn({ event: "revoke_unauthenticated", status });
-        return reply(401);
+        // 401 lets the page sign out anyway, so it must mean "no session", never "couldn't ask".
+        return reply(status === 200 || status === 401 ? 401 : 502);
     }
 
     const raw = await readBoundedBody(request, MAX_BODY_BYTES);
