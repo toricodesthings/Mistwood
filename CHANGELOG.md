@@ -4,6 +4,10 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Fixed
+
+- A square corner inside the account card on iPhone.
+
 ## [1.5.5] - 2026-12-30
 
 Phone pages are sized to match the sign-in page.
