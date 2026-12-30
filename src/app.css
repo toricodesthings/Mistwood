@@ -1687,8 +1687,12 @@ a:hover { color: var(--ink-primary); }
     :is(.door:not(.front), .dialog) :not(.footnote, .page-meta, .release-kind, .about-label, .door > .muted) {
         font-size-adjust: 0.49 !important;
     }
-    /* A row's button stands as tall as its icon circle, which is as tall as its two lines. */
+    /* Two 20px lines, the icon circle and the button all stand 40px tall. */
+    .stage .item { --lead: 40px; gap: 12px; min-height: 56px; padding-block: 10px; }
+    .stage .item .grow > * { line-height: 20px; }
     .stage .item > .btn { min-height: var(--lead); padding-inline: 14px; font-size: var(--t-label); }
+    /* The press area stays 44px tall around the 40px button. */
+    .stage .item > .btn::after { content: ""; position: absolute; inset: -2px 0; }
 }
 
 /* ---------- Phone shape: what you press is round, what holds it is a squircle ---------- */
