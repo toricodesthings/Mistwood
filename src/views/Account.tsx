@@ -33,6 +33,7 @@ import { transition, vtName } from "../transition";
 import { AppChip } from "../ui/AppChip";
 import { AvatarEditor } from "../ui/AvatarEditor";
 import { CodeField } from "../ui/CodeField";
+import { dockScrub } from "../ui/dockScrub";
 import { Field } from "../ui/Field";
 import { Icon, Mark, MarkSvg, type IconName } from "../ui/Icon";
 import { Notice } from "../ui/Notice";
@@ -65,14 +66,13 @@ export type View =
     | "browse"
     | "delete";
 
-export const VIEWS: { id: View; path: string; icon: IconName; label: string; short?: string; lede?: string }[] = [
+export const VIEWS: { id: View; path: string; icon: IconName; label: string; lede?: string }[] = [
     { id: "profile", path: "/", icon: "user", label: "Profile", lede: "How you appear in every app in the wood." },
     {
         id: "ways",
         path: "/ways",
         icon: "idcard",
         label: "Ways to sign in",
-        short: "Sign-in",
         lede: "No passwords. Any of these opens your account.",
     },
     {
@@ -87,7 +87,6 @@ export const VIEWS: { id: View; path: string; icon: IconName; label: string; sho
         path: "/apps",
         icon: "apps",
         label: "Connected apps",
-        short: "Apps",
         lede: "Apps you let in. Each keeps its own data.",
     },
     {
@@ -106,7 +105,6 @@ export const VIEWS: { id: View; path: string; icon: IconName; label: string; sho
         path: "/more",
         icon: "compass",
         label: "Browse",
-        short: "More",
         lede: "Settings, about, help, and the fine print.",
     },
     { id: "delete", path: "/delete", icon: "alert", label: "Delete account", lede: "This can't be undone." },
@@ -402,17 +400,18 @@ function Side({
     const pillRef = useRef<HTMLElement | null>(null);
     const observerRef = useRef<ResizeObserver | null>(null);
 
-    const placePill = (animate: boolean) => {
+    const placePill = (animate: boolean, target?: HTMLElement | null) => {
         const pill = pillRef.current;
         if (!pill) return;
         const side = pill.parentElement!;
-        const linkEl = [...side.querySelectorAll<HTMLElement>('.rail-link[aria-current="page"]')].find(
-            (el) => el.offsetWidth > 0,
-        );
+        const linkEl =
+            target ??
+            [...side.querySelectorAll<HTMLElement>('.rail-link[aria-current="page"]')].find((el) => el.offsetWidth > 0);
         if (!linkEl) return;
         const sr = side.getBoundingClientRect();
         const lr = linkEl.getBoundingClientRect();
         if (!animate) pill.removeAttribute("data-live");
+        pill.style.setProperty("--w", `${lr.width}px`);
         pill.style.translate = `${lr.left - sr.left + side.scrollLeft}px ${lr.top - sr.top + side.scrollTop}px`;
         if (!animate) {
             pill.getBoundingClientRect();
@@ -430,8 +429,11 @@ function Side({
         observerRef.current = observer;
     };
 
+    // Held in state so a re-render mid-gesture keeps the same press.
+    const [scrub] = useState(() => dockScrub((item) => placePill(true, item)));
+
     const link = (id: View) => {
-        const { path: href, icon, label, short } = viewById(id);
+        const { path: href, icon, label } = viewById(id);
         const current = isCurrentNavLink(id, view);
         return (
             <a
@@ -451,14 +453,11 @@ function Side({
             >
                 <Icon name={icon} />
                 <span class="long">{label}</span>
-                <span class="short" aria-hidden="true">
-                    {short ?? label}
-                </span>
             </a>
         );
     };
     return (
-        <aside class="side">
+        <aside class="side" {...scrub}>
             <i class="side-pill" aria-hidden="true" ref={mountPill} />
             <a class="side-head" href="/" onClick={onNavClick("/", onNavigate)}>
                 <MarkSvg />

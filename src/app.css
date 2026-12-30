@@ -1154,7 +1154,6 @@ a:hover { color: var(--ink-primary); }
     font: 520 var(--t-body)/1 var(--font-display);
     white-space: nowrap;
 }
-.side .rail-link .short { display: none; }
 .side-foot { margin-top: auto; }
 
 .stage { display: grid; grid-template-columns: minmax(0, 1fr); place-items: safe center; min-height: 0; padding: 72px 48px; }
@@ -1182,6 +1181,7 @@ a:hover { color: var(--ink-primary); }
 
 @media (prefers-reduced-motion: no-preference) {
     .side-pill[data-live] { transition: translate var(--spring-glide); }
+    .side[data-held] .side-pill[data-live] { transition: translate var(--spring-snap), scale var(--spring-snap); }
     .stage > .door > .card-body { animation: view-in 220ms var(--ease-out-expo) backwards; }
     .stage > .door > .card-body[data-leaving] { animation: view-out 110ms ease-out forwards; }
 }
@@ -1367,6 +1367,10 @@ a:hover { color: var(--ink-primary); }
 .tile svg { color: var(--ink-soft); }
 
 /* ---------- Responsive, hover, and preferences ---------- */
+@media (hover: hover) and (width <= 767px) {
+    .side .rail-link:hover .long { opacity: 1; translate: -50% 0; }
+}
+
 @media (hover: hover) {
     .btn:not(:disabled, .lit, .quiet):hover {
         background: var(--hover-fill);
@@ -1418,11 +1422,12 @@ a:hover { color: var(--ink-primary); }
         translate: -50% 0;
         z-index: 3;
         flex-direction: row;
-        align-items: center;
-        width: max-content;
-        max-width: calc(100% - 16px);
-        gap: 8px;
-        padding: 8px;
+        width: min(100% - 40px, 384px);
+        padding: 6px;
+        touch-action: none;
+        -webkit-touch-callout: none;
+        -webkit-user-select: none;
+        user-select: none;
         overflow: visible;
         border-radius: 999px;
         corner-shape: round;
@@ -1433,25 +1438,51 @@ a:hover { color: var(--ink-primary); }
         box-shadow: inset 0 1px 0 var(--lens-top), inset 0 0 0 1px var(--glass-edge-line), var(--shadow-ambient);
         animation: none;
     }
-    .side-head, .side-group + .side-group::before, .side .rail-link .long,
+    .side-head, .side-group + .side-group::before,
     .side-group:has(> [href="/help"]), .side-foot { display: none; }
-    .side-nav, .side-group { flex-direction: row; gap: 2px; }
+    .side-nav, .side-group { flex: 1; flex-direction: row; gap: 4px; }
     .side-label, .side-head span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .side-group + .side-group { padding-top: 0; }
     .side .rail-link {
-        flex-direction: column;
+        position: relative;
         justify-content: center;
-        gap: 4px;
-        width: 64px;
+        flex: 1;
+        width: auto;
         height: 52px;
         padding: 0;
-        border-radius: 18px;
-        font: 520 var(--t-fine)/1 var(--font-display);
+        border-radius: 999px;
+        corner-shape: round;
     }
-    .side .rail-link .short { display: inline; }
-    .side .rail-link:hover { background: var(--hover-fill); }
+    .side .rail-link .icon { width: 24px; height: 24px; }
+    .side .rail-link:hover { background: transparent; }
     .side .rail-link[aria-current="page"] { background: transparent; }
-    .side-pill { width: 64px; height: 52px; border-radius: 18px; }
+    .side-nav:has([data-tip]) .rail-link[aria-current="page"] .icon { color: inherit; }
+    .side .rail-link[data-tip][data-tip] .icon { color: var(--accent-primary); }
+    /* The page's name: read by screen readers always, shown above the icon on hold, hover or keyboard focus. */
+    .side .rail-link .long {
+        position: absolute;
+        bottom: calc(100% + 16px);
+        left: 50%;
+        translate: -50% 4px;
+        padding: 8px 12px;
+        border-radius: 999px;
+        background: var(--ground-base);
+        box-shadow: inset 0 0 0 1px var(--glass-edge-line), var(--shadow-ambient);
+        color: var(--ink-primary);
+        font: 520 var(--t-label)/1 var(--font-display);
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 120ms ease-out, translate var(--spring-snap);
+    }
+    .side .rail-link:is([data-tip], :focus-visible) .long { opacity: 1; translate: -50% 0; }
+    .side-pill {
+        width: var(--w);
+        height: 52px;
+        border-radius: 999px;
+        corner-shape: round;
+        box-shadow: inset 0 1px 0 var(--lens-top), inset 0 0 0 1px var(--glass-edge-line);
+    }
+    .side[data-held] .side-pill { scale: 1.12; }
     .stage {
         grid-template-rows: minmax(0, 1fr);
         place-items: stretch;

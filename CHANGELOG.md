@@ -7,6 +7,7 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 ### Changed
 
 - On phones the account card fills the screen and scrolls inside.
+- The phone menu is icons only; hold it to see a page's name, or slide to pick one.
 
 ## [1.5.3] - 2026-12-30
 
