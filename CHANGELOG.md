@@ -4,6 +4,10 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Fixed
+
+- On phones, long text on About, Help, Terms and Privacy no longer looks larger than its heading.
+
 ## [1.5.4] - 2026-12-30
 
 A calmer, roomier account area on phones.

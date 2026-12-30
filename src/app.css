@@ -1481,6 +1481,8 @@ a:hover { color: var(--ink-primary); }
     .stage .card-body { gap: 12px; padding: 20px 12px; }
     .stage .page-head { align-items: center; margin-bottom: 4px; text-align: center; }
     .stage .page-meta { align-self: center; }
+    /* Sora draws about 12% taller than Outfit, so long text steps down to stay under its 16px heading. */
+    .stage :is(.about-note, .doc-body, .release) { font-size: var(--t-label); }
     .stage .doc { display: flex; flex-direction: column; gap: 12px; }
     .stage :is(.group, .doc-part) {
         padding: 16px;
