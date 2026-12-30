@@ -269,15 +269,28 @@ a:hover { color: var(--ink-primary); }
 /* Frosted core: extra tint fading in inside the rim band so the rim stays clear. */
 .door > .door-frost {
     position: absolute;
-    /* A blurred, inset rounded fill: WebKit squared off the two-mask version at the far corner. */
-    inset: 13px;
+    inset: 0;
     z-index: -1;
-    border-radius: calc(var(--r-card) - 13px);
+    border-radius: inherit;
     corner-shape: var(--corner);
     pointer-events: none;
     background: var(--frost);
-    filter: blur(6px);
     animation: none;
+    --fade: transparent 4px, #000 22px, #000 calc(100% - 22px), transparent calc(100% - 4px);
+    -webkit-mask: linear-gradient(90deg, var(--fade)), linear-gradient(180deg, var(--fade));
+    -webkit-mask-composite: source-in;
+    mask: linear-gradient(90deg, var(--fade)), linear-gradient(180deg, var(--fade));
+    mask-composite: intersect;
+}
+/* Phones and tablets: mobile WebKit squares off the two-mask fade at the far corner, so blur a rounded fill instead. */
+@media (width <= 767px), (pointer: coarse) {
+    .door > .door-frost {
+        inset: 13px;
+        border-radius: calc(var(--r-card) - 13px);
+        -webkit-mask: none;
+        mask: none;
+        filter: blur(6px);
+    }
 }
 
 .door > .muted { font-size: var(--t-fine); line-height: 1.5; }
