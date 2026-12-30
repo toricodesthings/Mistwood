@@ -1682,6 +1682,18 @@ a:hover { color: var(--ink-primary); }
     }
 }
 
+/* ---------- Phone proportions: the account pages, to the sign-in page's scale ---------- */
+@media (width <= 767px) {
+    /* Sora draws about 12% larger than Outfit: evening out x-heights keeps 16px rows from reading as 18px.
+       `!important` because every `font` shorthand resets it; 12px notes are left alone to stay legible. */
+    .stage :not(.footnote, .page-meta, .release-kind, .about-label) { font-size-adjust: 0.49 !important; }
+    .stage .item { gap: 12px; min-height: 56px; padding-block: 10px; }
+    .stage .item .lead { --lead: 40px; }
+    .stage .item > .btn { min-height: 36px; padding-inline: 14px; font-size: var(--t-label); }
+    /* The press area stays 44px tall around the smaller button. */
+    .stage .item > .btn::after { content: ""; position: absolute; inset: -4px 0; }
+}
+
 /* ---------- Phone shape: what you press is round, what holds it is a squircle ---------- */
 @media (width <= 767px) {
     /* Plain radii that approximate the squircle where `corner-shape` is missing (WebKit). */
