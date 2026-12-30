@@ -5,7 +5,7 @@ import { Button } from "./primitives/Button";
 export interface ThemePickerProps {
     value: ThemeChoice;
     systemTheme: ResolvedTheme;
-    onChange: (next: ThemeChoice) => void;
+    onChange: (next: ThemeChoice, origin: Element) => void;
 }
 
 interface ThemeOption {
@@ -77,7 +77,7 @@ export function ThemePicker({ value, systemTheme, onChange }: ThemePickerProps) 
         const next = nextThemeChoice(value, event.key);
         if (!next) return;
         event.preventDefault();
-        onChange(next);
+        onChange(next, event.currentTarget as Element);
         const target = event.currentTarget;
         if (target instanceof HTMLElement && target.parentElement) {
             const nextIndex = THEME_OPTIONS.findIndex((o) => o.choice === next);
@@ -99,7 +99,7 @@ export function ThemePicker({ value, systemTheme, onChange }: ThemePickerProps) 
                         tabIndex={selected ? 0 : -1}
                         class="theme-card"
                         data-selected={selected ? "" : undefined}
-                        onClick={() => onChange(option.choice)}
+                        onClick={(event) => onChange(option.choice, event.currentTarget)}
                         onKeyDown={onKeyDown}
                     >
                         <MiniPreview choice={option.choice} />

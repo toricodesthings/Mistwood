@@ -4,12 +4,15 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+A calmer, roomier account area on phones.
+
 ### Changed
 
 - On phones the account card fills the screen and scrolls inside.
 - On phones page titles are centred and each group sits in its own card.
 - On phones buttons and fields are fully round, and cards have softer corners.
 - Page titles are smaller on phones.
+- Choosing a theme in Settings now reveals it smoothly, as on the sign-in page.
 - Account pages drop repeated headings and links; explanations are short notes under each card.
 - Account pages no longer show a line of text under the title.
 - The phone menu is icons only; hold it to see a page's name, or slide to pick one.

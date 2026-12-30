@@ -1,6 +1,5 @@
 import { useState } from "preact/hooks";
-import { prefersReducedMotion } from "../settings";
-import { setHold } from "../steady";
+import { revealTheme } from "../transition";
 import { Button } from "./primitives/Button";
 
 const root = document.documentElement;
@@ -18,27 +17,7 @@ export function ThemeToggle() {
                 localStorage.setItem("theme", next);
             } catch {}
         };
-        if (typeof document.startViewTransition !== "function" || prefersReducedMotion()) return apply();
-
-        const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
-        const x = box.left + box.width / 2;
-        const y = box.top + box.height / 2;
-        const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-        setHold("theme", true);
-        const vt = document.startViewTransition(apply);
-        void vt.ready
-            .then(() =>
-                root.animate(
-                    { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
-                    {
-                        duration: 560,
-                        easing: "cubic-bezier(0.23, 1, 0.32, 1)",
-                        pseudoElement: "::view-transition-new(root)",
-                    },
-                ),
-            )
-            .catch(() => {});
-        void vt.finished.finally(() => setHold("theme", false)).catch(() => {});
+        revealTheme(apply, event.currentTarget as Element);
     };
 
     return (

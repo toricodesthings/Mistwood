@@ -22,6 +22,7 @@ import {
     loadSettings,
     prefersReducedMotion,
     previewTheme,
+    resolveTheme,
     saveSettings,
     settingsEqual,
     syncAppliedTheme,
@@ -29,7 +30,7 @@ import {
     type ThemeChoice,
 } from "../settings";
 import { setHold } from "../steady";
-import { transition, vtName } from "../transition";
+import { revealTheme, transition, vtName } from "../transition";
 import { AppChip } from "../ui/AppChip";
 import { AvatarEditor } from "../ui/AvatarEditor";
 import { CodeField } from "../ui/CodeField";
@@ -761,15 +762,21 @@ function SettingsView({ ctx }: RouteProps & { ctx: AccountCtx }) {
     }).current;
     const dirty = !settingsEqual(draft, saved);
 
-    const onThemeChange = (theme: ThemeChoice) => {
-        setDraft((current) => ({ ...current, theme }));
-        previewTheme(theme);
+    // A choice that looks the same as what's on screen has nothing to reveal.
+    const showTheme = (theme: ThemeChoice, origin: Element, apply: () => void) => {
+        const show = () => {
+            apply();
+            previewTheme(theme);
+        };
+        if (resolveTheme(theme) === document.documentElement.dataset.theme) show();
+        else revealTheme(show, origin);
     };
 
-    const discard = () => {
-        setDraft(saved);
-        previewTheme(saved.theme);
-    };
+    const onThemeChange = (theme: ThemeChoice, origin: Element) =>
+        showTheme(theme, origin, () => setDraft((current) => ({ ...current, theme })));
+
+    const discard = (event: MouseEvent) =>
+        showTheme(saved.theme, event.currentTarget as Element, () => setDraft(saved));
 
     const apply = () => {
         saveSettings(draft);
