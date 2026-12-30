@@ -1,8 +1,6 @@
 import type { MistwoodApp } from "../../src/apps";
 import type { Env } from "../env";
 
-const ALLOWED_PROTOCOLS = new Set(["https:", "http:"]);
-
 function trimTrailingSlashes(value: string): string {
     let end = value.length;
     while (end > 0 && value[end - 1] === "/") end -= 1;
@@ -24,14 +22,22 @@ export function revokeUrlFor(env: Env, app: MistwoodApp): string | undefined {
     return erase?.endsWith("/erase") ? `${erase.slice(0, -"/erase".length)}/revoke` : undefined;
 }
 
-export function postAppWebhook(url: string, secret: string, payload: object, timeoutMs: number): Promise<Response> {
+export function postAppWebhook(
+    env: Env,
+    url: string,
+    secret: string,
+    payload: object,
+    timeoutMs: number,
+): Promise<Response> {
     const parsed = new URL(url);
-    if (ALLOWED_PROTOCOLS.has(parsed.protocol)) {
+    if (parsed.protocol === "https:" || (env.DEV_MODE === "on" && parsed.protocol === "http:")) {
         return fetch(parsed.href, {
             method: "POST",
             headers: { authorization: `Bearer ${secret}`, "content-type": "application/json" },
             body: JSON.stringify(payload),
             signal: AbortSignal.timeout(timeoutMs),
+            // A followed redirect can turn the POST into a GET whose 200 would count as "erased".
+            redirect: "manual",
         });
     }
     return Promise.reject(new Error("Invalid webhook URL"));

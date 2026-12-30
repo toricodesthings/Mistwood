@@ -4,16 +4,17 @@ import { neonCookies, sessionUser } from "./auth-proxy";
 import type { Env } from "./env";
 import { eraseUrlFor, postAppWebhook, secretFor } from "./lib/app-webhook";
 import { checkOriginAndRate } from "./lib/gate";
-import { NO_STORE, reply } from "./lib/http";
+import { NO_STORE, parseJson, readBoundedBody, reply } from "./lib/http";
 
 const ERASE_TIMEOUT_MS = 10_000;
+const MAX_BODY_BYTES = 1_024;
 
 async function eraseApp(env: Env, app: MistwoodApp, sub: string): Promise<boolean> {
     const secret = secretFor(env, app);
     const url = eraseUrlFor(env, app);
     if (!url || !secret) return false;
     try {
-        return (await postAppWebhook(url, secret, { sub }, ERASE_TIMEOUT_MS)).ok;
+        return (await postAppWebhook(env, url, secret, { sub }, ERASE_TIMEOUT_MS)).ok;
     } catch {
         return false;
     }
@@ -27,8 +28,7 @@ function expiredCookies(request: Request): Headers {
     return headers;
 }
 
-async function verifyDeleteOtp(request: Request, env: Env, email: string): Promise<boolean> {
-    const otp = ((await request.json().catch(() => null)) as { otp?: unknown } | null)?.otp;
+async function verifyDeleteOtp(env: Env, email: string, otp: unknown): Promise<boolean> {
     if (typeof otp !== "string") return false;
     const check = await fetch(`${env.NEON_AUTH_BASE_URL}/email-otp/check-verification-otp`, {
         method: "POST",
@@ -65,7 +65,9 @@ export async function deleteAccount(request: Request, env: Env): Promise<Respons
 
     const { user } = await sessionUser(request, env, gate.origin);
     if (!user?.id || !user.email) return reply(401);
-    if (!(await verifyDeleteOtp(request, env, user.email))) return reply(403);
+    const raw = await readBoundedBody(request, MAX_BODY_BYTES);
+    if (!raw) return reply(413);
+    if (!(await verifyDeleteOtp(env, user.email, parseJson(raw)?.otp))) return reply(403);
 
     const erasing = APPS.filter((app) => app.eraseUrl);
     const results = await Promise.all(erasing.map((app) => eraseApp(env, app, user.id!)));

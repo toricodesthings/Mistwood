@@ -1,6 +1,6 @@
 import { useState } from "preact/hooks";
 import { appForClient } from "../apps";
-import { auth, signOutEverywhere } from "../auth";
+import { auth, signOut } from "../auth";
 import { scopeLines, type Scope } from "../consent";
 import { Button } from "../ui/primitives/Button";
 import { Icon, Mark, type IconName } from "../ui/Icon";
@@ -92,7 +92,7 @@ export function Allow({ email }: { email?: string }) {
                         <div class="grow">
                             <p class="muted wrap">Signed in as {email}</p>
                         </div>
-                        <Button variant="quiet" disabled={busy} onClick={() => act(() => signOutEverywhere(true))}>
+                        <Button variant="quiet" disabled={busy} onClick={() => act(() => signOut(true))}>
                             Sign out
                         </Button>
                     </div>

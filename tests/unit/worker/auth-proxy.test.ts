@@ -164,10 +164,10 @@ describe("proxyAuth: request gate", () => {
 
     it("rejects oversized declared or actual bodies with 413, and accepts exactly the limit", async () => {
         const mock = routeFetch({ [NEON]: () => json({}) });
-        expect((await proxy(post("/api/auth/update-user", "{}", { "content-length": "16385" }))).status).toBe(413);
-        expect((await proxy(post("/api/auth/update-user", "x".repeat(16_385)))).status).toBe(413);
+        expect((await proxy(post("/api/auth/sign-out", "{}", { "content-length": "16385" }))).status).toBe(413);
+        expect((await proxy(post("/api/auth/sign-out", "x".repeat(16_385)))).status).toBe(413);
         expect(mock).not.toHaveBeenCalled();
-        expect((await proxy(post("/api/auth/update-user", "x".repeat(16_384)))).status).toBe(200);
+        expect((await proxy(post("/api/auth/sign-out", "x".repeat(16_384)))).status).toBe(200);
     });
 });
 
@@ -261,8 +261,41 @@ describe("proxyAuth: rate limits", () => {
                     makeEnv({ AUTH_EMAIL_LIMITER }),
                 )
             ).status,
-        ).toBe(200);
+        ).toBe(404);
         expect(AUTH_EMAIL_LIMITER.limit).not.toHaveBeenCalled();
+    });
+});
+
+describe("proxyAuth: what gets forwarded", () => {
+    it.each([
+        "sign-up/email",
+        "sign-in/email",
+        "organization/create",
+        "get-session/",
+        "email-otp//send-verification-otp",
+    ])("answers 404 for %s without asking Neon", async (path) => {
+        const mock = routeFetch({});
+        expect((await proxy(post(`/api/auth/${path}`, {}))).status).toBe(404);
+        expect(mock).not.toHaveBeenCalled();
+    });
+
+    it("takes a password on dev only", async () => {
+        routeFetch({ [NEON]: () => json({}) });
+        const env = makeEnv({ DEV_MODE: "on" });
+        expect((await proxy(post("/api/auth/sign-in/email", {}), env)).status).toBe(200);
+        expect((await proxy(post("/api/auth/sign-up/email", {}), env)).status).toBe(404);
+    });
+
+    it.each([
+        ["a foreign picture", { image: "https://tracker.example/x.png" }, 400],
+        ["a look-alike origin", { image: `${ORIGIN}.evil.test/api/picture/x` }, 400],
+        ["a null picture", { image: null }, 400],
+        ["a body that isn't JSON", "image=x", 400],
+        ["Mistwood's picture", { image: `${ORIGIN}/api/picture/x?v=1` }, 200],
+        ["a name alone", { name: "x" }, 200],
+    ])("checks update-user with %s", async (_, body, status) => {
+        routeFetch({ [NEON]: () => json({}) });
+        expect((await proxy(post("/api/auth/update-user", body))).status).toBe(status);
     });
 });
 

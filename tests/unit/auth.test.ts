@@ -16,7 +16,7 @@ const at = (path: string) => {
 const LOC = at("/");
 vi.stubGlobal("location", LOC);
 
-const { auth, notifyRevoke, TOO_MANY } = await import("../../src/auth");
+const { auth, notifyRevoke, signOut, signOutDevice, TOO_MANY } = await import("../../src/auth");
 const { tooManyTries } = await import("../../worker/auth-proxy");
 const stubFetch = (impl: () => Promise<Response>) => {
     const mock = vi.fn(impl);
@@ -117,7 +117,7 @@ describe("notifyRevoke", () => {
         expect(init.headers).toEqual({ "content-type": "application/json" });
         expect(JSON.parse(init.body as string)).toEqual({ reason: "signed_out" });
 
-        await notifyRevoke("disconnected", "cadence");
+        await notifyRevoke("disconnected", { appId: "cadence" });
         expect(JSON.parse((mock.mock.calls[1] as unknown as [string, RequestInit])[1].body as string)).toEqual({
             reason: "disconnected",
             appId: "cadence",
@@ -129,6 +129,33 @@ describe("notifyRevoke", () => {
         expect(await notifyRevoke("signed_out")).toBe(false);
         stubFetch(() => Promise.reject(new TypeError("offline")));
         expect(await notifyRevoke("signed_out")).toBe(false);
+    });
+});
+
+describe("signing out", () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        vi.stubGlobal("location", LOC);
+    });
+    const device = { id: "s-2", token: "t-2", updatedAt: "" };
+    const paths = (mock: ReturnType<typeof stubFetch>) => mock.mock.calls.map((_, i) => sentCall(mock, i).url);
+
+    it("ends the device's app tokens before its session", async () => {
+        vi.stubGlobal("location", at("/devices"));
+        const mock = stubFetch(async () => json({}));
+        expect(await signOutDevice(device)).toEqual({ data: {}, error: null });
+        expect(paths(mock)).toEqual(["/api/account/revoke", `${LOC.origin}/api/auth/revoke-session`]);
+        expect(sentCall(mock).body).toEqual({ reason: "signed_out", sessionId: "s-2" });
+        expect(sentCall(mock, 1).body).toEqual({ token: "t-2" });
+    });
+
+    it.each([
+        ["another device", () => signOutDevice(device)],
+        ["this device", () => signOut()],
+    ])("keeps the session of %s when its app tokens couldn't be ended", async (_, run) => {
+        const mock = stubFetch(async () => new Response(null, { status: 502 }));
+        expect(await run()).toBeTruthy();
+        expect(paths(mock)).toEqual(["/api/account/revoke"]);
     });
 });
 

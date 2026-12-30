@@ -4,6 +4,11 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Fixed
+
+- Signing out a device now signs it out of your apps too, and leaves your other devices alone.
+- Security hardening.
+
 ## [1.5.1] - 2026-12-29
 
 ### Changed

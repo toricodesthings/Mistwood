@@ -31,10 +31,7 @@ describe("Worker end-to-end routing", () => {
         const mock = routeFetch({ [NEON]: () => json({}) });
         const e = env();
         const send = () =>
-            worker.fetch(
-                post("/api/auth/email-otp/check-verification-otp", {}, { "cf-connecting-ip": "203.0.113.9" }),
-                e,
-            );
+            worker.fetch(post("/api/auth/sign-in/email-otp", {}, { "cf-connecting-ip": "203.0.113.9" }), e);
         expect([(await send()).status, (await send()).status, (await send()).status]).toEqual([200, 200, 429]);
         expect(mock).toHaveBeenCalledTimes(2);
     });

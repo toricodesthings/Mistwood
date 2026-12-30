@@ -4,11 +4,10 @@ import { db } from "./db/client";
 import { profilePicture } from "./db/schema";
 import type { Env } from "./env";
 import { checkOriginAndRate } from "./lib/gate";
-import { readBoundedBody, reply } from "./lib/http";
+import { PICTURE_PATH, clientIp, isUuid, readBoundedBody, reply, tooManyTries } from "./lib/http";
 
-export const PICTURE_PATH = "/api/picture/";
+export { PICTURE_PATH };
 export const MAX_PICTURE_BYTES = 65_536;
-const USER_ID = /^[\w-]{1,64}$/;
 
 const ascii = (bytes: Uint8Array, from: number, to: number) => String.fromCharCode(...bytes.subarray(from, to));
 
@@ -47,19 +46,31 @@ export async function savePicture(request: Request, env: Env): Promise<Response>
     const bytes = new Uint8Array(raw);
     if (!isWebp(bytes)) return reply(400);
 
-    const updatedAt = await upsertPicture(env.DATABASE_URL!, user.id, bytes);
+    // The driver's error message repeats the parameters (user ID, picture), so it is never logged.
+    const updatedAt = await upsertPicture(env.DATABASE_URL!, user.id, bytes).catch(() => undefined);
+    if (!updatedAt) {
+        console.warn({ event: "picture_save_error" });
+        return reply(502);
+    }
     return reply(200, { url: `${gate.origin}${PICTURE_PATH}${user.id}?v=${updatedAt.getTime()}` });
 }
 
 // Public on purpose: every connected app shows this picture from its own origin.
-export async function servePicture(url: URL, env: Env): Promise<Response> {
+export async function servePicture(request: Request, env: Env, url: URL): Promise<Response> {
     const id = url.pathname.slice(PICTURE_PATH.length);
-    if (!env.DATABASE_URL || !USER_ID.test(id)) return reply(404);
+    if (!env.DATABASE_URL || !isUuid(id)) return reply(404);
+    const limit = await env.AUTH_LIMITER?.limit({ key: clientIp(request) });
+    if (limit && !limit.success) return tooManyTries();
     // Read back as base64: Workers have no Buffer for the driver's bytea parser.
     const rows = await db(env.DATABASE_URL)
         .select({ b64: sql<string>`encode(${profilePicture.webp}, 'base64')` })
         .from(profilePicture)
-        .where(eq(sql`${profilePicture.userId}::text`, id));
+        .where(eq(profilePicture.userId, id))
+        .catch(() => undefined);
+    if (!rows) {
+        console.warn({ event: "picture_read_error" });
+        return reply(502);
+    }
     const row = rows.at(0);
     if (!row) return reply(404);
     return new Response(

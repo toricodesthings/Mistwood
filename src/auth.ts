@@ -107,21 +107,31 @@ export const TOO_MANY = "Too many tries. Wait a minute and try again.";
 export const rateLimitMessage = (status: number | undefined, fallback: string): string =>
     status === 429 ? TOO_MANY : fallback;
 
-export function notifyRevoke(reason: "disconnected" | "signed_out", appId?: string) {
+export function notifyRevoke(
+    reason: "disconnected" | "signed_out",
+    target: { appId?: string; sessionId?: string } = {},
+) {
     return fetch("/api/account/revoke", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ reason, ...(appId ? { appId } : {}) }),
+        body: JSON.stringify({ reason, ...target }),
     }).then(
         (response) => response.ok,
         () => false,
     );
 }
 
-export async function signOutEverywhere(keepSearch = false): Promise<string | undefined> {
-    await notifyRevoke("signed_out");
+// App tokens go first: ending the session unties them from it, and they could no longer be found.
+export async function signOutDevice({ id, token }: DeviceSession) {
+    if (!(await notifyRevoke("signed_out", { sessionId: id }))) return { error: { status: 0 } };
+    return auth.revokeSession({ token });
+}
+
+export async function signOut(keepSearch = false): Promise<string | undefined> {
+    const failed = "Couldn't sign out. Try again.";
+    if (!(await notifyRevoke("signed_out"))) return failed;
     const { error } = await auth.signOut();
-    if (error) return rateLimitMessage(error.status, "Couldn't sign out. Try again.");
+    if (error) return rateLimitMessage(error.status, failed);
     location.replace(`/sign-in${keepSearch ? location.search : ""}`);
     return undefined;
 }

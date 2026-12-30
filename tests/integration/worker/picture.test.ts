@@ -41,9 +41,15 @@ describe("Worker picture routes", () => {
 
     it("serves a saved picture through GET /api/picture/:id", async () => {
         sql.mockResolvedValue([{ b64: Buffer.from(WEBP).toString("base64") }]);
-        const res = await worker.fetch(new Request(`${ORIGIN}/api/picture/user-1`), env);
+        const res = await worker.fetch(new Request(`${ORIGIN}/api/picture/11111111-1111-4111-8111-111111111111`), env);
         expect(res.status).toBe(200);
         expect(res.headers.get("content-type")).toBe("image/webp");
         expect(new Uint8Array(await res.arrayBuffer())).toEqual(WEBP);
+    });
+
+    it("answers 404 for anything but a UUID without touching the database", async () => {
+        const res = await worker.fetch(new Request(`${ORIGIN}/api/picture/user-1`), env);
+        expect(res.status).toBe(404);
+        expect(sql).not.toHaveBeenCalled();
     });
 });

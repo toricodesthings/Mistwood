@@ -15,6 +15,13 @@
             "when": 1796883329565,
             "tag": "0001_revoke_oauth_tokens",
             "breakpoints": true
+        },
+        {
+            "idx": 2,
+            "version": "7",
+            "when": 1798604668002,
+            "tag": "0002_revoke_session_tokens",
+            "breakpoints": true
         }
     ]
 }

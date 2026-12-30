@@ -11,7 +11,8 @@ import {
     auth,
     notifyRevoke,
     rateLimitMessage,
-    signOutEverywhere,
+    signOut,
+    signOutDevice,
     type Consent,
     type DeviceSession,
     type SessionUser,
@@ -606,7 +607,7 @@ function DevicesView({ ctx }: RouteProps & { ctx: AccountCtx }) {
                 onClick={() =>
                     s.id === sessionId
                         ? ctx.signOutHere()
-                        : ctx.run(auth.revokeSession({ token: s.token }), "Couldn't sign out that device. Try again.")
+                        : ctx.run(signOutDevice(s), "Couldn't sign out that device. Try again.")
                 }
             >
                 Sign out
@@ -1167,12 +1168,12 @@ export function Account({ initial }: { initial: AccountData }) {
             return undefined;
         });
 
-    const signOutHere = () => attempt(() => signOutEverywhere());
+    const signOutHere = () => attempt(() => signOut());
 
     const disconnectApp = (key: string, consentIds: string[]) =>
         attempt(async () => {
             // The app ends its sessions first, so a failure keeps the row for a retry.
-            const failed = (await notifyRevoke("disconnected", key))
+            const failed = (await notifyRevoke("disconnected", { appId: key }))
                 ? (await Promise.all(consentIds.map((id) => auth.oauth2.deleteConsent({ id })))).find((r) => r.error)
                       ?.error
                 : { status: 0 };

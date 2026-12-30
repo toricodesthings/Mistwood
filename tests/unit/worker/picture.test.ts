@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { COOKIE, NEON, ORIGIN, json, makeEnv, routeFetch } from "../../support/worker";
+import { COOKIE, NEON, ORIGIN, json, limiter, makeEnv, routeFetch } from "../../support/worker";
 
 // Stands in for the two Drizzle chains picture.ts builds; each ends in the `sql` mock.
 const sql = vi.fn();
@@ -32,6 +32,11 @@ const WEBP: Uint8Array<ArrayBuffer> = new Uint8Array([
     ...new TextEncoder().encode("WEBPVP8 "),
 ]);
 const env = makeEnv({ DATABASE_URL: "postgres://db" });
+const ID = "11111111-1111-4111-8111-111111111111";
+const serve = (path: string, over = env) => {
+    const url = new URL(`${ORIGIN}${path}`);
+    return servePicture(new Request(url), over, url);
+};
 const put = (body: Uint8Array<ArrayBuffer>, headers: Record<string, string> = {}) =>
     new Request(`${ORIGIN}/api/account/picture`, {
         method: "PUT",
@@ -93,15 +98,36 @@ describe("savePicture", () => {
 describe("servePicture", () => {
     it("serves the stored WebP, cached for good when versioned", async () => {
         sql.mockResolvedValue([{ b64: btoa(String.fromCharCode(...WEBP)) }]);
-        const res = await servePicture(new URL(`${ORIGIN}/api/picture/user-1?v=1`), env);
+        const res = await serve(`/api/picture/${ID}?v=1`);
         expect(res.headers.get("content-type")).toBe("image/webp");
         expect(res.headers.get("cache-control")).toContain("immutable");
         expect(new Uint8Array(await res.arrayBuffer())).toEqual(WEBP);
     });
 
-    it("answers 404 for an unknown user or a malformed id", async () => {
+    it("answers 404 for an unknown user, and for anything but a UUID without a query", async () => {
         sql.mockResolvedValue([]);
-        expect((await servePicture(new URL(`${ORIGIN}/api/picture/user-1`), env)).status).toBe(404);
-        expect((await servePicture(new URL(`${ORIGIN}/api/picture/a%27b`), env)).status).toBe(404);
+        expect((await serve(`/api/picture/${ID}`)).status).toBe(404);
+        sql.mockClear();
+        expect((await serve("/api/picture/user-1")).status).toBe(404);
+        expect((await serve("/api/picture/a%27b")).status).toBe(404);
+        expect(sql).not.toHaveBeenCalled();
+    });
+
+    it("is rate limited before it queries", async () => {
+        const limited = makeEnv({ DATABASE_URL: "postgres://db", AUTH_LIMITER: limiter(false) });
+        expect((await serve(`/api/picture/${ID}`, limited)).status).toBe(429);
+        expect(sql).not.toHaveBeenCalled();
+    });
+});
+
+describe("database failures", () => {
+    it("answers 502 and logs no parameters", async () => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+        sql.mockRejectedValue(new Error(`Failed query: x params: ${ID}`));
+        signedIn();
+        expect((await savePicture(put(WEBP), env)).status).toBe(502);
+        expect((await serve(`/api/picture/${ID}`)).status).toBe(502);
+        expect(JSON.stringify(warn.mock.calls)).not.toContain(ID);
+        warn.mockRestore();
     });
 });

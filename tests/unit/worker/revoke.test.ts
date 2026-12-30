@@ -30,7 +30,8 @@ const SESSION = `${NEON}/get-session`;
 const results = async (res: Response) => ((await res.json()) as { results: unknown[] }).results;
 const warn = vi.spyOn(console, "warn");
 const session = () => json({ user: { id: "user-1", email: "a@b.c" } });
-const revoke = (body: unknown = {}, env: Env = makeEnv()) => revokeApps(post("/api/account/revoke", body), env);
+const DISCONNECT = { reason: "disconnected" };
+const revoke = (body: unknown = DISCONNECT, env: Env = makeEnv()) => revokeApps(post("/api/account/revoke", body), env);
 const bothApps = () =>
     routeFetch({ [SESSION]: session, "https://alpha.test/revoke": ok204, "https://beta.test/revoke": ok204 });
 
@@ -106,7 +107,7 @@ describe("revokeApps: gate", () => {
 });
 
 describe("revokeApps: telling apps", () => {
-    it("tells every erasing app with the shared secret, the user's id and the default reason", async () => {
+    it("tells every erasing app with the shared secret, the user's id and the reason", async () => {
         const mock = bothApps();
         const res = await revoke();
         expect(res.status).toBe(200);
@@ -127,28 +128,12 @@ describe("revokeApps: telling apps", () => {
             authorization: "Bearer alpha-secret",
             "content-type": "application/json",
         });
-        expect(JSON.parse(calls[0][1].body as string)).toEqual({ sub: "user-1", reason: "signed_out" });
+        expect(JSON.parse(calls[0][1].body as string)).toEqual({ sub: "user-1", reason: "disconnected" });
         expect(String(calls[1][0])).toBe("https://beta.test/revoke");
         expect((calls[1][1].headers as Record<string, string>).authorization).toBe("Bearer beta-secret");
     });
 
-    it.each([
-        ["disconnected", "disconnected"],
-        ["signed_out", "signed_out"],
-        ["anything else", "signed_out"],
-        [42, "signed_out"],
-        [undefined, "signed_out"],
-    ])("maps reason %j to %s", async (reason, expected) => {
-        const mock = routeFetch({ [SESSION]: session, "https://alpha.test/revoke": ok204 });
-        await revoke({ appId: "alpha", reason });
-        const call = mock.mock.calls.find(([u]) => String(u).endsWith("/revoke"))!;
-        expect(JSON.parse((call[1] as RequestInit).body as string).reason).toBe(expected);
-    });
-
-    it.each([
-        ["non-JSON body", "nope"],
-        ["non-string appId", { appId: 7 }],
-    ])("tells every erasing app for %s", async (_, body) => {
+    it.each([[{ ...DISCONNECT, appId: 7 }], [DISCONNECT]])("tells every erasing app for %j", async (body) => {
         const mock = bothApps();
         expect((await revoke(body)).status).toBe(200);
         expect(urls(mock).filter((u) => u.endsWith("/revoke"))).toHaveLength(2);
@@ -156,7 +141,9 @@ describe("revokeApps: telling apps", () => {
 
     it("tells only the named app when appId is given", async () => {
         const mock = routeFetch({ [SESSION]: session, "https://beta.test/revoke": ok204 });
-        expect(await results(await revoke({ appId: "beta" }))).toEqual([{ app: "beta", ok: true, status: 204 }]);
+        expect(await results(await revoke({ ...DISCONNECT, appId: "beta" }))).toEqual([
+            { app: "beta", ok: true, status: 204 },
+        ]);
         expect(urls(mock).some((u) => u.includes("alpha.test"))).toBe(false);
     });
 
@@ -165,7 +152,7 @@ describe("revokeApps: telling apps", () => {
         ["non-erasing", "quiet"],
     ])("has nothing to tell for a %s appId and answers 200 with no results", async (_, appId) => {
         const mock = routeFetch({ [SESSION]: session });
-        const res = await revoke({ appId });
+        const res = await revoke({ ...DISCONNECT, appId });
         expect(res.status).toBe(200);
         expect(await res.json()).toEqual({ results: [] });
         expect(urls(mock)).toEqual([SESSION]);
@@ -207,7 +194,7 @@ describe("revokeApps: failures", () => {
 
     it("reports missing_config without calling the app when its secret is absent", async () => {
         const mock = routeFetch({ [SESSION]: session });
-        const res = await revoke({ appId: "alpha" }, makeEnv({ ERASE_SECRET_ALPHA: undefined }));
+        const res = await revoke({ ...DISCONNECT, appId: "alpha" }, makeEnv({ ERASE_SECRET_ALPHA: undefined }));
         expect(res.status).toBe(502);
         expect(await results(res)).toEqual([{ app: "alpha", ok: false, status: "missing_config" }]);
         expect(urls(mock)).toEqual([SESSION]);
@@ -225,8 +212,8 @@ describe("revokeApps: tokens at the issuer", () => {
 
     it.each([
         ["named app on disconnect", { appId: "alpha", reason: "disconnected" }, ["a"]],
-        ["every registered app on sign-out", {}, ["a", "b", "q"]],
-        ["unregistered app under its client ID", { appId: "stray-client" }, ["stray-client"]],
+        ["every registered app without an appId", DISCONNECT, ["a", "b", "q"]],
+        ["unregistered app under its client ID", { ...DISCONNECT, appId: "stray-client" }, ["stray-client"]],
     ])("ends tokens for %s", async (_, body, expected) => {
         bothApps();
         expect((await revoke(body)).status).toBe(200);
@@ -236,17 +223,17 @@ describe("revokeApps: tokens at the issuer", () => {
     it("answers 502 when the issuer can't end the tokens, even if every app confirmed", async () => {
         execute.mockRejectedValue(new Error("db down"));
         routeFetch({ [SESSION]: session, "https://alpha.test/revoke": ok204 });
-        const res = await revoke({ appId: "alpha" });
+        const res = await revoke({ ...DISCONNECT, appId: "alpha" });
         expect(res.status).toBe(502);
         expect(await results(res)).toEqual([{ app: "alpha", ok: true, status: 204 }]);
-        expect(warn).toHaveBeenCalledWith({ event: "revoke_tokens_error", message: "db down" });
+        expect(warn).toHaveBeenCalledWith({ event: "revoke_tokens_error" });
     });
 });
 
 describe("revoke URL", () => {
     const hit = async (over: Record<string, unknown> = {}) => {
         const mock = routeFetch({ [SESSION]: session, "https://": ok204 });
-        await revoke({ appId: "alpha" }, makeEnv(over));
+        await revoke({ ...DISCONNECT, appId: "alpha" }, makeEnv(over));
         return urls(mock).filter((u) => u !== SESSION);
     };
 

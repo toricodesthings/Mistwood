@@ -38,7 +38,7 @@ function dispatchApi(request: Request, env: Env, url: URL): Response | Promise<R
     if (pathname.startsWith(AUTH_PROXY_PREFIX)) return proxyAuth(request, env, url);
     const exact = ACCOUNT_API.get(pathname);
     if (exact && method === exact.method) return exact.handle(request, env);
-    if (method === "GET" && pathname.startsWith(PICTURE_PATH)) return servePicture(url, env);
+    if (method === "GET" && pathname.startsWith(PICTURE_PATH)) return servePicture(request, env, url);
     if (method === "GET" && pathname.startsWith(RETURN_PATH)) return returnToApp(url);
     return undefined;
 }

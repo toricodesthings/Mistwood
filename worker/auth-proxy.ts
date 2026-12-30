@@ -1,7 +1,16 @@
 // Adapted from Cadence apps/frontend/worker.ts (proxy, cookies, limits).
 import { canContinue } from "../src/consent";
 import type { Env } from "./env";
-import { NO_STORE, clientIp, readBoundedBody, reply, sameOrigin, tooManyTries } from "./lib/http";
+import {
+    NO_STORE,
+    PICTURE_PATH,
+    clientIp,
+    parseJson,
+    readBoundedBody,
+    reply,
+    sameOrigin,
+    tooManyTries,
+} from "./lib/http";
 
 export { NO_STORE, tooManyTries };
 export const AUTH_PROXY_PREFIX = "/api/auth/";
@@ -13,6 +22,24 @@ const REQUEST_HEADERS = ["authorization", "content-type", "referer", "user-agent
 const RESPONSE_HEADERS = ["content-type", "location", "x-neon-ret-request-id"];
 const SENSITIVE_PATHS = ["sign-in/", "email-otp/"];
 const MAIL_PATHS = ["email-otp/send-verification-otp"];
+// Exactly what src/auth.ts calls; everything else the issuer offers stays behind this door.
+const FORWARDED_PATHS = new Set([
+    "get-session",
+    "sign-in/social",
+    "sign-in/email-otp",
+    "email-otp/send-verification-otp",
+    "oauth2/continue",
+    "oauth2/consent",
+    "oauth2/get-consents",
+    "oauth2/delete-consent",
+    "list-sessions",
+    "revoke-session",
+    "sign-out",
+    "list-accounts",
+    "link-social",
+    "unlink-account",
+    "update-user",
+]);
 
 export function neonCookies(request: Request): string[] {
     return (request.headers.get("cookie") ?? "")
@@ -58,30 +85,32 @@ export function fetchNeonAuth(
     return Promise.resolve(reply(400));
 }
 
-interface SessionResult {
-    response?: Response;
+interface Session {
     user?: { id?: string; email?: string };
+    session?: { id?: string };
+}
+
+interface SessionResult extends Session {
+    response?: Response;
     status: number | "network_error";
 }
 
 async function fetchSession(env: Env, request: Request, search: string, origin: string): Promise<SessionResult> {
     const response = await fetchNeonAuth(env, request, "get-session", search, origin).catch(() => undefined);
     if (!response) return { status: "network_error" };
-    const user = response.ok
-        ? ((await response.json().catch(() => null)) as { user?: { id?: string; email?: string } } | null)?.user
-        : undefined;
-    return { response, user, status: response.status };
+    const data = response.ok ? ((await response.json().catch(() => null)) as Session | null) : null;
+    return { response, user: data?.user, session: data?.session, status: response.status };
 }
 
 export async function sessionUser(
     request: Request,
     env: Env,
     origin: string,
-): Promise<{ user?: { id?: string; email?: string }; status: number | "network_error" }> {
+): Promise<Omit<SessionResult, "response">> {
     if (neonCookies(request).length === 0 && !request.headers.get("authorization")) return { status: 401 };
     const lookup = new Request(request.url, { method: "GET", headers: request.headers });
-    const { user, status } = await fetchSession(env, lookup, "", origin);
-    return { user, status };
+    const { user, session, status } = await fetchSession(env, lookup, "", origin);
+    return { user, session, status };
 }
 
 function appendCookies(target: Headers, upstream: Response) {
@@ -96,13 +125,21 @@ async function sha256Hex(text: string): Promise<string> {
 }
 
 function emailOf(body: ArrayBuffer): string | undefined {
-    try {
-        const email = (JSON.parse(new TextDecoder().decode(body)) as { email?: unknown }).email;
-        return typeof email === "string" && email.trim() ? email.trim().toLowerCase() : undefined;
-    } catch {
-        return undefined;
-    }
+    const email = parseJson(body)?.email;
+    return typeof email === "string" && email.trim() ? email.trim().toLowerCase() : undefined;
 }
+
+// Every connected app loads `image` from wherever it points, so only Mistwood's own picture may be set.
+function setsForeignImage(body: ArrayBuffer, origin: string): boolean {
+    const data = parseJson(body);
+    if (!data) return true;
+    const { image } = data;
+    return image !== undefined && !(typeof image === "string" && image.startsWith(`${origin}${PICTURE_PATH}`));
+}
+
+// dev alone also takes a password, for end-to-end tests.
+const isForwarded = (env: Env, path: string) =>
+    FORWARDED_PATHS.has(path) || (env.DEV_MODE === "on" && path === "sign-in/email");
 
 async function withinIpLimits(env: Env, request: Request, path: string): Promise<boolean> {
     const ip = clientIp(request);
@@ -123,9 +160,15 @@ function isColdSessionCheck(request: Request, path: string, url: URL): boolean {
     );
 }
 
-async function readAndLimitBody(request: Request, env: Env, path: string): Promise<{ body: ArrayBuffer } | Response> {
+async function readAndLimitBody(
+    request: Request,
+    env: Env,
+    path: string,
+    origin: string,
+): Promise<{ body?: ArrayBuffer } | Response> {
     const body = await readBoundedBody(request, MAX_BODY_BYTES);
     if (!body) return reply(413);
+    if (path === "update-user" && setsForeignImage(body, origin)) return reply(400);
     if (request.method === "POST" && MAIL_PATHS.some((prefix) => path.startsWith(prefix))) {
         const email = emailOf(body);
         const limit = email ? await env.AUTH_EMAIL_LIMITER?.limit({ key: await sha256Hex(email) }) : undefined;
@@ -144,22 +187,24 @@ function forwardResponse(upstream: Response): Response {
     return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers });
 }
 
+async function refusePath(request: Request, env: Env, path: string): Promise<Response | undefined> {
+    if (!(await withinIpLimits(env, request, path))) return tooManyTries();
+    return isForwarded(env, path) ? undefined : reply(404);
+}
+
 export async function proxyAuth(request: Request, env: Env, url: URL): Promise<Response> {
     const hasBody = request.method !== "GET" && request.method !== "HEAD";
     if (hasBody && !sameOrigin(request, url.origin)) return reply(403);
 
     const path = url.pathname.slice(AUTH_PROXY_PREFIX.length);
-    if (!(await withinIpLimits(env, request, path))) return tooManyTries();
+    const refused = await refusePath(request, env, path);
+    if (refused) return refused;
     if (!hasBody && isColdSessionCheck(request, path, url)) return Response.json(null, { headers: NO_STORE });
 
-    let body: ArrayBuffer | undefined;
-    if (hasBody) {
-        const parsed = await readAndLimitBody(request, env, path);
-        if (parsed instanceof Response) return parsed;
-        body = parsed.body;
-    }
+    const read = hasBody ? await readAndLimitBody(request, env, path, url.origin) : { body: undefined };
+    if (read instanceof Response) return read;
 
-    const upstream = await fetchNeonAuth(env, request, path, url.search, url.origin, body).catch(() => undefined);
+    const upstream = await fetchNeonAuth(env, request, path, url.search, url.origin, read.body).catch(() => undefined);
     return upstream ? forwardResponse(upstream) : reply(502);
 }
 

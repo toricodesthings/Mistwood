@@ -8,7 +8,8 @@ Never touches `neon_auth` directly, stores app data, logs secrets/PII, follows N
 
 - `db` (`worker/db/client.ts`) is the sole Drizzle/Neon driver primitive; DB driver packages are restricted outside `worker/db/` and `scripts/`.
 - Shared HTTP, request-gate, and app-webhook primitives live in `worker/lib/` (`http.ts`, `gate.ts`, `app-webhook.ts`); route handlers compose them rather than importing each other sideways.
-- `mistwood_worker` only executes `public.revoke_oauth_tokens` (a narrow `SECURITY DEFINER` function in `drizzle/0001_revoke_oauth_tokens.sql`).
+- `mistwood_worker` only executes two narrow `SECURITY DEFINER` functions: `public.revoke_oauth_tokens` (`drizzle/0001_revoke_oauth_tokens.sql`, disconnect) and `public.revoke_session_tokens` (`drizzle/0002_revoke_session_tokens.sql`, one device).
+- The proxy forwards only `FORWARDED_PATHS` (`worker/auth-proxy.ts`): a new call in `src/auth.ts` must be added there. `DEV_MODE` (`env.dev` only) adds password sign-in and `http:` app webhooks.
 
 ## Gotchas
 
