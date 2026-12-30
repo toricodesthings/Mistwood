@@ -23,8 +23,9 @@ const FALLBACK_COLOR: [string, string] = ["#9fb0b4", "#56646e"];
 export const APPS: MistwoodApp[] = [
     {
         id: "check",
-        name: "Mistwood check",
+        name: "Mistwood check test",
         color: ["#9fb0b4", "#56646e"],
+        logo: "/logo.svg",
         clientIds: ["jTwQTnwFsIpjKhVoIxIfFliLVRxRFmbe"],
         resource: "https://check.mistwood.app",
     },
