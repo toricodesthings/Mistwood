@@ -269,18 +269,15 @@ a:hover { color: var(--ink-primary); }
 /* Frosted core: extra tint fading in inside the rim band so the rim stays clear. */
 .door > .door-frost {
     position: absolute;
-    inset: 0;
+    /* A blurred, inset rounded fill: WebKit squared off the two-mask version at the far corner. */
+    inset: 13px;
     z-index: -1;
-    border-radius: inherit;
+    border-radius: calc(var(--r-card) - 13px);
     corner-shape: var(--corner);
     pointer-events: none;
     background: var(--frost);
+    filter: blur(6px);
     animation: none;
-    --fade: transparent 4px, #000 22px, #000 calc(100% - 22px), transparent calc(100% - 4px);
-    -webkit-mask: linear-gradient(90deg, var(--fade)), linear-gradient(180deg, var(--fade));
-    -webkit-mask-composite: source-in;
-    mask: linear-gradient(90deg, var(--fade)), linear-gradient(180deg, var(--fade));
-    mask-composite: intersect;
 }
 
 .door > .muted { font-size: var(--t-fine); line-height: 1.5; }
@@ -1492,7 +1489,8 @@ a:hover { color: var(--ink-primary); }
         background: var(--item-fill);
         box-shadow: var(--shadow-item);
     }
-    .stage .group.rows { padding-block: 4px; }
+    /* A card of rows: the rows bring their own padding, so the ends match the sides. */
+    .stage .group:has(> .item, > .rows > .item):not(:has(> .group-title)) { padding-block: 4px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -6,6 +6,8 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 
 ### Fixed
 
+- The account card no longer shows a square corner inside it on iPhone.
+- On phones the first and last rows in a card are no longer padded more than the rest.
 - On phones, long text on About, Help, Terms and Privacy no longer looks larger than its heading.
 
 ## [1.5.4] - 2026-12-30
