@@ -4,6 +4,8 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+Phone pages are sized to match the sign-in page.
+
 ### Fixed
 
 - Pages on phones are sized in proportion with the sign-in page.
