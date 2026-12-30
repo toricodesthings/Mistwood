@@ -185,8 +185,8 @@ a:hover { color: var(--ink-primary); }
 
 /* Shared layout, shape, and glass surfaces */
 .door, .stack, .stack-lg, .field, .scopes, .danger-zone, .rail, .side, .side-nav, .side-group,
-.card-body, .page-head, .group, .doc-body, .rows, .releases, .release, .release-group,
-.about, .about-block, .about-card, .about-note, .tile { display: flex; flex-direction: column; }
+.card-body, .page-head, .section, .group, .doc-body, .rows, .releases, .release, .release-group,
+.about, .about-block, .about-card, .about-note { display: flex; flex-direction: column; }
 
 .page, .mark, .pair-mw, .app-dot, .item .lead, .avatar, .avatar-veil, .dialog-x, .rail-link {
     display: grid;
@@ -200,13 +200,13 @@ a:hover { color: var(--ink-primary); }
 }
 
 .door, .dialog, .rail, ::view-transition-group(door) { border-radius: var(--r-card); corner-shape: var(--corner); }
-.item, .about-card, .tile, .crop, .danger-zone, .menu, .tabs { border-radius: var(--r-item); corner-shape: var(--corner); }
+.item, .about-card, .crop, .danger-zone, .menu, .tabs { border-radius: var(--r-item); corner-shape: var(--corner); }
 .btn, .input, .provider-group::before, .notice, .scopes li, .menu-item, .select-trigger, .tab, .tip, .rail-link, .side-pill {
     border-radius: var(--r-control);
     corner-shape: var(--corner);
 }
 
-.item, .about-card, .tile { background: var(--item-fill); box-shadow: var(--shadow-item); }
+.item, .about-card { background: var(--item-fill); box-shadow: var(--shadow-item); }
 .menu-label, .side-label, .release-kind, .about-label {
     font: 600 var(--t-fine)/1.2 var(--font-sans);
     letter-spacing: 0.08em;
@@ -1188,7 +1188,9 @@ a:hover { color: var(--ink-primary); }
 
 .page-head { gap: 8px; }
 .page-head .soft { margin: 0; }
+.section { gap: 8px; }
 .group { gap: 4px; }
+.footnote { margin: 0; padding-inline: 16px; color: var(--ink-soft); font-size: var(--t-fine); line-height: 1.6; text-align: center; text-wrap: pretty; }
 .group-title { margin: 0; font: 560 var(--t-body)/1.3 var(--font-display); color: var(--ink-primary); }
 .group-note { margin: 0; max-width: 60ch; color: var(--ink-soft); font-size: var(--t-label); line-height: 1.6; text-wrap: pretty; }
 .page-meta {
@@ -1259,7 +1261,6 @@ a:hover { color: var(--ink-primary); }
         linear-gradient(90deg, transparent, color-mix(in oklab, var(--ink-soft) 55%, transparent), transparent) center / 100% 1px no-repeat;
 }
 .side-group + .side-group { padding-top: 24px; }
-.group-note + .rows { margin-top: 8px; }
 .rows > a.item { color: inherit; text-decoration: none; }
 .rows > .item.leave { border: 0; font: inherit; color: inherit; text-align: start; cursor: pointer; }
 .item.danger b, .item.danger .lead { color: var(--feedback-error); }
@@ -1342,27 +1343,13 @@ a:hover { color: var(--ink-primary); }
 .release-group { gap: 6px; }
 .release-kind { color: var(--ink-muted); }
 
-/* About: chips, labelled cards, link tiles. */
+/* About: the notes and the changelog. */
 .about { gap: 28px; }
-.page-head + .about { margin-top: -20px; }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chips .page-meta { margin: 0; }
 .about-block { gap: 12px; }
 .about-label { margin: 0; padding-inline: 4px; color: var(--ink-soft); }
 .about-card { padding: 20px 24px; }
 .about-note { gap: 6px; padding-block: 16px; border-top: 1px solid var(--hairline); color: var(--ink-soft); line-height: 1.65; text-wrap: pretty; }
 .about-note h3 { margin: 0; font: 580 var(--t-body)/1.3 var(--font-display); color: var(--ink-primary); }
-.about-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-.tile {
-    align-items: center;
-    gap: 10px;
-    padding: 18px 8px;
-    font: 520 var(--t-label)/1.2 var(--font-display);
-    color: var(--ink-primary);
-    text-decoration: none;
-    transition: background-color 120ms ease-out, box-shadow 120ms ease-out;
-}
-.tile svg { color: var(--ink-soft); }
 
 /* ---------- Responsive, hover, and preferences ---------- */
 @media (hover: hover) and (width <= 767px) {
@@ -1382,7 +1369,7 @@ a:hover { color: var(--ink-primary); }
     .btn.quiet:not(:disabled):hover { background: var(--hover-fill); color: var(--ink-primary); }
     .btn.provider:not(:disabled):hover { background: transparent; }
     .btn:not(:disabled):hover :is(.icon-google, .icon-github) { color: color-mix(in oklch, var(--accent-ink) 82%, var(--brand)); }
-    .item:hover, .tile:hover { background: var(--hover-fill); box-shadow: var(--shadow-item), inset 0 0 0 1px var(--hover-ring); }
+    .item:hover { background: var(--hover-fill); box-shadow: var(--shadow-item), inset 0 0 0 1px var(--hover-ring); }
     .rows > .item:hover { background: none; box-shadow: none; }
     .item > .btn.quiet:not(:disabled):hover { box-shadow: inset 0 0 0 1px var(--hover-ring); }
     .rows > .item.danger:hover { background: var(--hover-fill); }
@@ -1494,8 +1481,6 @@ a:hover { color: var(--ink-primary); }
     .stage .card-body { gap: 12px; padding: 20px 12px; }
     .stage .page-head { align-items: center; margin-bottom: 4px; text-align: center; }
     .stage .page-meta { align-self: center; }
-    .stage .chips { justify-content: center; }
-    .stage .about { margin-top: 0; }
     .stage .doc { display: flex; flex-direction: column; gap: 12px; }
     .stage :is(.group, .doc-part) {
         padding: 16px;
@@ -1689,7 +1674,7 @@ a:hover { color: var(--ink-primary); }
     /* Plain radii that approximate the squircle where `corner-shape` is missing (WebKit). */
     :root { --r-card: 32px; --r-item: 24px; --r-control: 20px; --t-title: 22px; }
     .btn, .input, .menu-item, .select-trigger, .tabs, .tab, .tip, .provider-group::before, .pair-mw,
-    .tile, .item .lead, .app-dot, .app-logo, .app-logo.lg, .app-dot.lg, .rows > .item.danger,
+    .item .lead, .app-dot, .app-logo, .app-logo.lg, .app-dot.lg, .rows > .item.danger,
     .stage .group.rows:has(> .item:only-child) {
         border-radius: 999px;
         corner-shape: round;

@@ -290,14 +290,16 @@ const Section = ({
     note,
     children,
 }: {
-    title: string;
+    title?: string;
     note?: ComponentChildren;
-    children?: ComponentChildren;
+    children: ComponentChildren;
 }) => (
-    <section class="group">
-        <h2 class="group-title">{title}</h2>
-        {note && <p class="group-note">{note}</p>}
-        {children && <div class="rows">{children}</div>}
+    <section class="section">
+        <div class="group">
+            {title && <h2 class="group-title">{title}</h2>}
+            <div class="rows">{children}</div>
+        </div>
+        {note && <p class="footnote">{note}</p>}
     </section>
 );
 
@@ -486,7 +488,7 @@ function ProfileView({ ctx }: RouteProps & { ctx: AccountCtx }) {
     const { user } = ctx.data;
     return (
         <>
-            <Section title="Signed in as">
+            <Section>
                 <div class="item">
                     <AvatarEditor busy={ctx.busy} onApply={ctx.savePicture}>
                         {user.image && failedImage !== user.image ? (
@@ -539,18 +541,18 @@ function ProfileView({ ctx }: RouteProps & { ctx: AccountCtx }) {
 function WaysView({ ctx }: RouteProps & { ctx: AccountCtx }) {
     return (
         <>
-            <Section title="Always on">
+            <Section>
                 <Row
                     lead={lead("mail")}
                     title="Email code"
                     sub={
                         <>
-                            Sent to <span class="hl">{ctx.data.user.email}</span>
+                            Always on · Sent to <span class="hl">{ctx.data.user.email}</span>
                         </>
                     }
                 />
             </Section>
-            <Section title="Linked accounts" note="Sign in with one tap instead of waiting for a code.">
+            <Section note="Link one to sign in with one tap instead of waiting for a code.">
                 {PROVIDERS.map(({ id, name: label, icon }) => {
                     const on = ctx.data.linked.includes(id);
                     return (
@@ -592,7 +594,7 @@ function DevicesView({ ctx }: RouteProps & { ctx: AccountCtx }) {
             vt={vtName("device", s.id)}
             lead={lead(deviceKind(s.userAgent ?? ""))}
             title={deviceLabel(s.userAgent ?? "")}
-            sub={s.id === sessionId ? "Active now" : activeAgo(s.updatedAt)}
+            sub={s.id === sessionId ? "This device · Active now" : activeAgo(s.updatedAt)}
         >
             <Button
                 variant="quiet"
@@ -609,12 +611,9 @@ function DevicesView({ ctx }: RouteProps & { ctx: AccountCtx }) {
     );
     return (
         <>
-            <Section title="This device">{here.map(device)}</Section>
+            {here.length > 0 && <Section>{here.map(device)}</Section>}
             {others.length > 0 && (
-                <Section
-                    title="Other devices"
-                    note="Sign out any you don't recognise. It needs a new sign-in to come back."
-                >
+                <Section note="Sign out any you don't recognise. It needs a new sign-in to come back.">
                     {others.map(device)}
                 </Section>
             )}
@@ -624,7 +623,7 @@ function DevicesView({ ctx }: RouteProps & { ctx: AccountCtx }) {
 
 function AppsView({ ctx }: RouteProps & { ctx: AccountCtx }) {
     return (
-        <Section title="Apps" note="A connected app sees your name, email and picture.">
+        <Section note="A connected app sees your name, email and picture.">
             {appRows(ctx.connected).map((app) => {
                 const on = app.consentIds.length > 0;
                 return (
@@ -668,17 +667,12 @@ function AppsView({ ctx }: RouteProps & { ctx: AccountCtx }) {
 const RELEASES: Release[] = parseChangelog(changelog);
 const SHORT_DAY = new Intl.DateTimeFormat("en", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
-function AboutView({ onNavigate }: RouteProps & { onNavigate: (href: string) => void }) {
-    const version = RELEASES.find((r) => r.date)?.version;
+const AboutView = (_props: RouteProps) => <About />;
+
+function About() {
     return (
         <div class="about">
-            <div class="chips">
-                {version && <span class="page-meta">Version {version}</span>}
-                <span class="page-meta">Free, always</span>
-                <span class="page-meta">No tracking</span>
-            </div>
             <section class="about-block">
-                <h2 class="about-label">The wood</h2>
                 <div class="about-card">
                     {ABOUT_NOTES.map(([title, body]) => (
                         <div key={title} class="about-note">
@@ -688,17 +682,6 @@ function AboutView({ onNavigate }: RouteProps & { onNavigate: (href: string) => 
                     ))}
                 </div>
             </section>
-            <nav class="about-tiles" aria-label="More about Mistwood">
-                {(["help", "terms", "privacy"] as const).map((id) => {
-                    const v = viewById(id);
-                    return (
-                        <a key={id} class="tile" href={v.path} onClick={onNavClick(v.path, onNavigate)}>
-                            <Icon name={v.icon} />
-                            {v.label}
-                        </a>
-                    );
-                })}
-            </nav>
             <section class="about-block">
                 <h2 class="about-label">What's new</h2>
                 <div class="about-card">
@@ -795,10 +778,10 @@ function SettingsView({ ctx }: RouteProps & { ctx: AccountCtx }) {
 
     return (
         <div class="stack-lg" ref={onUnmount}>
-            <Section title="Appearance" note="Preview changes right away. Press Apply to remember them on this device.">
+            <Section>
                 <ThemePicker value={draft.theme} systemTheme={systemTheme()} onChange={onThemeChange} />
             </Section>
-            <Section title="Motion & glass" note="Changes take effect once you press Apply.">
+            <Section>
                 <Row
                     lead={lead("refresh")}
                     title="Reduced motion"
@@ -834,7 +817,8 @@ function SettingsView({ ctx }: RouteProps & { ctx: AccountCtx }) {
                     Apply
                 </Button>
             </div>
-            <Section title="Leave Mistwood" note="Every app erases your data first, then Mistwood forgets you.">
+            <p class="footnote">The theme previews right away. Nothing is saved until you press Apply.</p>
+            <Section note="Every app erases your data first, then Mistwood forgets you.">
                 <NavRow href="/delete" icon="alert" label="Delete account" danger onNavigate={ctx.navigate} />
             </Section>
         </div>
@@ -879,14 +863,15 @@ function DeleteView({ ctx }: RouteProps & { ctx: AccountCtx }) {
     );
     return (
         <>
-            <Section
-                title="What happens"
-                note={`${names.length > 0 ? names.join(", ") : "Each app"} erases your data first, then Mistwood forgets you. If anything doesn't finish, you'll see what and can try again.`}
-            />
+            <Section>
+                <p class="group-note">
+                    {`${names.length > 0 ? names.join(", ") : "Each app"} ${names.length > 1 ? "erase" : "erases"} your data first, then Mistwood forgets you. If anything doesn't finish, you'll see what and can try again.`}
+                </p>
+            </Section>
             {del.phase === "confirm" && (
                 <>
                     {del.error && <Notice>{del.error}</Notice>}
-                    <Section title="Prove it's you" note={`We'll send a code to ${email}.`}>
+                    <div class="section">
                         <Button
                             variant="lit"
                             wide
@@ -897,7 +882,8 @@ function DeleteView({ ctx }: RouteProps & { ctx: AccountCtx }) {
                         >
                             Send me a code
                         </Button>
-                    </Section>
+                        <p class="footnote">{`We'll send a code to ${email}.`}</p>
+                    </div>
                 </>
             )}
             {del.phase === "sent" && (
@@ -1229,7 +1215,7 @@ export function Account({ initial }: { initial: AccountData }) {
                             <DevicesView path="/devices" ctx={ctx} />
                             <AppsView path="/apps" ctx={ctx} />
                             <SettingsView path="/settings" ctx={ctx} />
-                            <AboutView path="/about" onNavigate={navigate} />
+                            <AboutView path="/about" />
                             <HelpView path="/help" onNavigate={navigate} />
                             <LegalView path="/about/terms" name="terms" />
                             <LegalView path="/about/privacy" name="privacy" />
