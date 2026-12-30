@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
     revokeApps: vi.fn(),
     savePicture: vi.fn(),
     servePicture: vi.fn(),
+    returnToApp: vi.fn(),
 }));
 
 vi.mock("../../../worker/auth-proxy", () => ({
@@ -25,6 +26,10 @@ vi.mock("../../../worker/picture", () => ({
     PICTURE_PATH: "/api/picture/",
     savePicture: mocks.savePicture,
     servePicture: mocks.servePicture,
+}));
+vi.mock("../../../worker/return", () => ({
+    RETURN_PATH: "/api/return/",
+    returnToApp: mocks.returnToApp,
 }));
 
 const { default: worker, ACCOUNT_PATHS } = await import("../../../worker/index");
@@ -61,6 +66,7 @@ describe("routing", () => {
         ["POST", "/api/account/revoke", "revokeApps", "{}"],
         ["PUT", "/api/account/picture", "savePicture", new Uint8Array([1])],
         ["GET", "/api/picture/user-1", "servePicture", undefined],
+        ["GET", "/api/return/wisp", "returnToApp", undefined],
     ] as const)("hands %s %s to %s", async (method, path, target, body) => {
         mocks[target].mockResolvedValue(new Response(target));
         const { res } = await call(path, { method, ...(body ? { body } : {}) });

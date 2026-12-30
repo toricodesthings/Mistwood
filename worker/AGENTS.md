@@ -1,7 +1,7 @@
 # worker/ — Cloudflare Worker, Neon Auth proxy, and Drizzle DB
 
 Cloudflare Worker (`wrangler.jsonc`) in TypeScript proxying Neon Managed Better Auth and talking to Postgres (`DATABASE_URL`) via Drizzle (`worker/db/`, migrations in `drizzle/`).
-Owns edge routing (`worker/index.ts`), `/api/auth/*` proxying (`worker/auth-proxy.ts`), deletion (`worker/delete.ts`), revocation (`worker/revoke.ts`), and profile pictures (`worker/picture.ts`).
+Owns edge routing (`worker/index.ts`), `/api/auth/*` proxying (`worker/auth-proxy.ts`), sign-in return (`worker/return.ts`), deletion (`worker/delete.ts`), revocation (`worker/revoke.ts`), and profile pictures (`worker/picture.ts`).
 Never touches `neon_auth` directly, stores app data, logs secrets/PII, follows Neon redirects, caches API responses (`NO_STORE`), or imports from `src/` beyond `src/apps.ts` and `src/consent.ts` (lint-enforced). Tests live in `tests/unit/worker/` and `tests/integration/worker/` (`tests/support/worker.ts`, `tests/fixtures/apps.ts`).
 
 ## Primitives and boundaries

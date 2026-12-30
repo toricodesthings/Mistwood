@@ -13,6 +13,8 @@ export interface MistwoodApp {
     listed?: boolean;
     /** Starts the app's own sign-in, which leads to the allow screen and creates the account there. */
     tryUrl?: string;
+    /** Fixed 127.0.0.1 ports of a desktop app that has no backend to return through. */
+    loopbackPorts?: number[];
 }
 
 const FALLBACK_COLOR: [string, string] = ["#9fb0b4", "#56646e"];

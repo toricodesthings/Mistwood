@@ -1,6 +1,7 @@
 import { AUTH_PROXY_PREFIX, NO_STORE, continueSignIn, neonCookies, proxyAuth } from "./auth-proxy";
 import { deleteAccount } from "./delete";
 import { PICTURE_PATH, savePicture, servePicture } from "./picture";
+import { RETURN_PATH, returnToApp } from "./return";
 import { revokeApps } from "./revoke";
 import { inTransit } from "../src/consent";
 import type { Env } from "./env";
@@ -25,14 +26,20 @@ function shouldRedirectToSignIn(request: Request, url: URL): boolean {
     return isProtected && neonCookies(request).length === 0 && !url.searchParams.has("neon_auth_session_verifier");
 }
 
-function dispatchApi(request: Request, env: Env, url: URL): Promise<Response> | undefined {
+const ACCOUNT_API: Record<string, { method: string; handle: (request: Request, env: Env) => Promise<Response> }> = {
+    "/api/account/delete": { method: "POST", handle: deleteAccount },
+    "/api/account/revoke": { method: "POST", handle: revokeApps },
+    "/api/account/picture": { method: "PUT", handle: savePicture },
+};
+
+function dispatchApi(request: Request, env: Env, url: URL): Response | Promise<Response> | undefined {
     const { pathname } = url;
     const { method } = request;
     if (pathname.startsWith(AUTH_PROXY_PREFIX)) return proxyAuth(request, env, url);
-    if (pathname === "/api/account/delete" && method === "POST") return deleteAccount(request, env);
-    if (pathname === "/api/account/revoke" && method === "POST") return revokeApps(request, env);
-    if (pathname === "/api/account/picture" && method === "PUT") return savePicture(request, env);
-    if (pathname.startsWith(PICTURE_PATH) && method === "GET") return servePicture(url, env);
+    const exact = ACCOUNT_API[pathname];
+    if (exact && method === exact.method) return exact.handle(request, env);
+    if (method === "GET" && pathname.startsWith(PICTURE_PATH)) return servePicture(url, env);
+    if (method === "GET" && pathname.startsWith(RETURN_PATH)) return returnToApp(url);
     return undefined;
 }
 

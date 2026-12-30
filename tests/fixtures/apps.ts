@@ -21,5 +21,6 @@ export const APPS = [
         color: ["#9fb0b4", "#56646e"],
         clientIds: ["q"],
         resource: "https://quiet.test",
+        loopbackPorts: [47831, 47832],
     },
 ];
