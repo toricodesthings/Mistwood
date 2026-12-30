@@ -6,7 +6,7 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 
 ### Added
 
-- Wisp can use your Mistwood account, and shows under Connected apps once you allow it.
+- Wisp can use your Mistwood account, and shows under Connected apps.
 
 ## [1.4.3] - 2026-12-29
 

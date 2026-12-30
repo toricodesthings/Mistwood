@@ -49,6 +49,7 @@ export const APPS: MistwoodApp[] = [
         name: "Wisp",
         color: ["#c8daf5", "#4a5f85"],
         logo: wispLogo,
+        listed: true,
         clientIds: ["OWlCiKRfyGvLbSjLRZpCutcvUmcEMnaU", "eZsptIpDemHUMTQtEHazaoXzhUTkUiSJ"],
         resource: "https://wisp.mistwood.link",
         loopbackPorts: [47831, 47832],

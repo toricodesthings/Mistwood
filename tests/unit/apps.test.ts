@@ -43,14 +43,14 @@ describe("appRows", () => {
     const cadence = APPS.find((app) => app.id === "cadence")!;
     const wisp = APPS.find((app) => app.id === "wisp")!;
 
-    it("lists Cadence with no consents when nothing is connected", () => {
+    it("lists Cadence and Wisp with no consents when nothing is connected", () => {
         expect(appRows([]).map(({ key, consentIds, tryUrl }) => [key, consentIds, tryUrl])).toEqual([
             ["cadence", [], cadence.tryUrl],
+            ["wisp", [], undefined],
         ]);
     });
 
-    it("keeps Wisp hidden until connected, then shows its row", () => {
-        expect(appRows([]).some((row) => row.key === "wisp")).toBe(false);
+    it("uses the connected row for Wisp once connected", () => {
         const rows = appRows(connectedApps([{ id: "c1", clientId: wisp.clientIds[0] }]));
         expect(rows.find((row) => row.key === "wisp")).toMatchObject({
             key: "wisp",
@@ -69,6 +69,7 @@ describe("appRows", () => {
         );
         expect(rows.map(({ key, consentIds }) => [key, consentIds])).toEqual([
             ["cadence", ["c2"]],
+            ["wisp", []],
             ["check", ["c1"]],
         ]);
     });
