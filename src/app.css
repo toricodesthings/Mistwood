@@ -1683,3 +1683,21 @@ a:hover { color: var(--ink-primary); }
         grid-template-columns: 1fr;
     }
 }
+
+/* ---------- Phone shape: what you press is round, what holds it is a squircle ---------- */
+@media (width <= 767px) {
+    /* Plain radii that approximate the squircle where `corner-shape` is missing (WebKit). */
+    :root { --r-card: 32px; --r-item: 24px; --r-control: 20px; }
+    .btn, .input, .menu-item, .select-trigger, .tabs, .tab, .tip, .provider-group::before, .pair-mw,
+    .tile, .item .lead, .app-dot, .app-logo, .app-logo.lg, .app-dot.lg, .rows > .item.danger,
+    .stage .group.rows:has(> .item:only-child) {
+        border-radius: 999px;
+        corner-shape: round;
+    }
+}
+
+@supports (corner-shape: superellipse(1.3)) {
+    @media (width <= 767px) {
+        :root { --r-card: 36px; --r-item: 28px; --r-control: 24px; }
+    }
+}
