@@ -4,6 +4,8 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [1.5.4] - 2026-12-30
+
 A calmer, roomier account area on phones.
 
 ### Changed
