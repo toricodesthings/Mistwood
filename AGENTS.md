@@ -1,6 +1,6 @@
 # Mistwood — repo rules for agents
 
-Shared account for the app family (Cadence, Wisp, Mixlog, …) at `accounts.mistwood.link`: a Preact UI (`src/`) behind a Cloudflare Worker (`worker/`), backed by Neon Managed Better Auth. `developer-docs/MANIFESTO.md` holds binding golden rules; read it before breaking or user-visible changes, and stop to name the rule if a request conflicts.
+Shared account for the app family at `accounts.mistwood.link`: Preact UI (`src/`), Cloudflare Worker (`worker/`), Neon Managed Better Auth. Before breaking or user-visible changes, read the binding rules in `developer-docs/MANIFESTO.md`; stop and name any rule a request breaks.
 
 ## Where to go
 
@@ -12,33 +12,32 @@ Shared account for the app family (Cadence, Wisp, Mixlog, …) at `accounts.mist
 
 ## Terms
 
-- Family app = `MistwoodApp` / `APPS` (`src/apps.ts`), `ConnectedApp` (_Avoid_: client, tenant, third-party app). Reserve `clientId` for Neon OAuth IDs.
+- Family app = `MistwoodApp` / `APPS` (`src/apps.ts`) (_Avoid_: client, tenant, third-party app); `clientId` means a Neon OAuth ID.
 - Mistwood account = `SessionUser` / `user.id` / `sub` (_Avoid_: customer, member, tenant). Lives in Neon `neon_auth.user`.
 - Profile picture = `profilePicture` (`worker/db/schema.ts`), `user.image` (_Avoid_: avatar in copy, Worker, DB).
-- Sign in = `/sign-in`, `SignIn` (`src/views/SignIn.tsx`), `continueSignIn` (`worker/auth-proxy.ts`) (_Avoid_: login, signup, register).
-- Ways to sign in = `PROVIDERS` (`google`, `github`), `linkSocial` / `unlinkAccount`, `emailOtp` (_Avoid_: identity provider, social login).
-- Allow = `/allow`, `Allow` (`src/views/Allow.tsx`), `oauth2.consent` (_Avoid_: authorize, grant, permission, or "consent" in copy).
+- Sign in = `/sign-in`, `SignIn` (_Avoid_: login, signup, register).
+- Ways to sign in = `PROVIDERS`, `emailOtp` (_Avoid_: identity provider, social login).
+- Allow = `/allow`, `oauth2.consent` (_Avoid_: authorize, grant, permission, or "consent" in copy).
 - Disconnect = `disconnectApp` (`src/views/Account.tsx`), `revokeApps` (`worker/revoke.ts`) (_Avoid_: unlink or "revoke" in copy).
 - Device = `DeviceSession` (`src/auth.ts`), `src/device.ts` (_Avoid_: session in copy).
-- Erase vs. delete = `eraseApp` (apps erase first) → `deleteAccount` (`worker/delete.ts`) (_Avoid_: deactivate, purge, close account).
-- Wood, walk, door = `paint` (`src/wood.ts`), `arrive` (`src/walk.ts`), `.door` glass surface (_Avoid_: background, splash, modal, card).
+- Erase vs. delete = apps `eraseApp` first, then `deleteAccount` (_Avoid_: deactivate, purge, close account).
+- Wood, walk, door = `paint`, `arrive`, `.door` (_Avoid_: background, splash, modal, card).
 
 ## Principles
 
 - **Zero-latency sign-in:** no extra redirects, round trips, or waterfalls (manifesto §4).
-- **No app data:** identity lives in Neon `mistwood` (`neon_auth` is Neon's); our only table holds profile pictures, and an app's copy never writes back (manifesto §1–2).
-- **Wireframes:** build options to pick from only when the user asks for them or the task is mainly design, such as a new screen. Build any other prompt directly, as one version, even one that changes how things look or pastes a template asking for "at least 3 options".
-- **First-party assets only:** bundle Outfit and Sora via `@fontsource-variable`; never load third-party fonts or scripts.
+- **No app data:** our only table holds profile pictures, and an app's copy never writes back (manifesto §1–2).
+- **Wireframes:** only when asked or the task is mainly design (a new screen); otherwise build one version, even if a pasted template asks for options.
 
 ## Gotchas
 
-- **One writer to `neon_auth`:** `scripts/import-cadence.ts` (`node --experimental-strip-types`, pure core in `scripts/import-plan.ts`) is the only writer to `neon_auth`; the Worker only calls `revoke_oauth_tokens` and `revoke_session_tokens` (`drizzle/`).
+- **One writer to `neon_auth`:** `scripts/import-cadence.ts`; the Worker only calls the functions in `drizzle/`.
 - **E2E sign-in:** `e2e_credentials.md` (root, git-ignored, agents may read it) holds the dev-only test account and how to sign in without an email code.
-- **Sibling references:** `../Cadence` and `../Wisp` are read-only, because their code is the reference for the family's shared look; `.claude/settings.json` denies edits there.
+- **Sibling references:** `../Cadence` and `../Wisp` are read-only references for the family's shared look.
 
 ## Commands and gates
 
-- Dev: `pnpm dev` (`CLOUDFLARE_ENV=dev vite`, `env.dev` → dev Neon branch); deploy: `pnpm run deploy` or push (Workers Builds); top-level `wrangler.jsonc` is prod, so any build without `CLOUDFLARE_ENV` ships prod; DB: `pnpm db:generate`, `pnpm db:check`, `pnpm db:migrate`.
+- Dev: `pnpm dev` (dev Neon branch); deploy: `pnpm run deploy` or push (Workers Builds); any build without `CLOUDFLARE_ENV` ships prod; DB: `pnpm db:generate`, `pnpm db:check`, `pnpm db:migrate`.
 - Required gates: `pnpm typecheck`, `pnpm lint` (`oxlint && oxfmt --check && jscpd`), `pnpm test` (`vitest run`), and, from the `tori-repo` skill's `scripts/`, `node scan.mjs .` and `python3 -I links.py developer-docs --skip archive`.
 - Version lives in `package.json`; release with `pnpm release` only when the user asks.
 
