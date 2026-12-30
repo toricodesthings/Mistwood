@@ -78,7 +78,8 @@ export function dockScrub(moveLens: (item: HTMLElement | null) => void) {
             if (event.pointerId === press?.id) end(false);
         },
         onClickCapture: (event: MouseEvent) => {
-            if (!swallow || !event.isTrusted) return;
+            // A keyboard or screen-reader click has no `detail`, and is never the stray one.
+            if (!swallow || !event.isTrusted || event.detail === 0) return;
             swallow = false;
             event.preventDefault();
             event.stopPropagation();
