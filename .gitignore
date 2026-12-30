@@ -13,3 +13,4 @@ vite.config.ts.timestamp-*
 /.agents/skills/typescript-best-practices
 coverage
 /e2e_credentials.md
+/.codacy/
