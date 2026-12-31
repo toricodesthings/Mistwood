@@ -88,6 +88,21 @@ describe("fetchNeonAuth", () => {
         expect(init.redirect).toBe("manual");
         expect(init.body).toBe(body);
     });
+
+    it.each([
+        ["another origin", "https://evil.test/get-session"],
+        ["a path above the issuer's", "../../admin"],
+    ])("never sends the session to %s", async (_, path) => {
+        const mock = routeFetch({});
+        expect((await fetchNeonAuth(makeEnv(), get("/", { cookie: COOKIE }), path, "", ORIGIN)).status).toBe(400);
+        expect(mock).not.toHaveBeenCalled();
+    });
+
+    it("reaches the same address when the issuer's base URL ends in a slash", async () => {
+        const mock = routeFetch({ [NEON]: () => json({}) });
+        await fetchNeonAuth(makeEnv({ NEON_AUTH_BASE_URL: `${NEON}/` }), get("/"), "get-session", "", ORIGIN);
+        expect(sent(mock).url).toBe(`${NEON}/get-session`);
+    });
 });
 
 describe("sessionUser", () => {
@@ -286,6 +301,7 @@ describe("proxyAuth: what gets forwarded", () => {
         ["a look-alike origin", { image: `${ORIGIN}.evil.test/api/picture/x` }, 400],
         ["a null picture", { image: null }, 400],
         ["a body that isn't JSON", "image=x", 400],
+        ["JSON that isn't an object", "42", 400],
         ["Mistwood's picture", { image: `${ORIGIN}/api/picture/x?v=1` }, 200],
         ["a name alone", { name: "x" }, 200],
     ])("checks update-user with %s", async (_, body, status) => {
@@ -531,6 +547,35 @@ describe("continueSignIn", () => {
             selected: true,
             oauth_query: signed,
         });
+    });
+
+    it("signs the app's odd but valid query exactly as it arrived", async () => {
+        const mock = routeFetch({
+            [`${NEON}/get-session`]: () => sessionOk(),
+            [`${NEON}/oauth2/continue`]: () => json({ url: "https://app.test/cb" }),
+        });
+        await visit("?sig=abc&flag&&%E0%A4=x&state=a%20b&neon_auth%5Fsession_verifier=v1");
+        expect(JSON.parse(new TextDecoder().decode(sent(mock, 1).init.body as ArrayBuffer)).oauth_query).toBe(
+            "sig=abc&flag&%E0%A4=x&state=a%20b",
+        );
+    });
+
+    it("continues with the cookies the exchange left, not ones it cleared or that aren't Neon's", async () => {
+        const mock = routeFetch({
+            [`${NEON}/get-session`]: () =>
+                sessionOk(
+                    "__Secure-neon-auth.session_token=fresh; Path=/",
+                    "__Secure-neon-auth.session_data=old; Max-Age=0",
+                    "tracking=1; Path=/",
+                    "malformed",
+                ),
+            [`${NEON}/oauth2/continue`]: () => json({ url: "https://app.test/cb" }),
+        });
+        const cookie = "__Secure-neon-auth.session_data=old; __Secure-neon-auth.kept=1; __Secure-neon-auth.broken";
+        await visit("?sig=abc&neon_auth_session_verifier=v1", { cookie });
+        expect(sent(mock, 1).headers.get("cookie")).toBe(
+            "__Secure-neon-auth.kept=1; __Secure-neon-auth.session_token=fresh",
+        );
     });
 
     it("continues app OAuth after fresh social sign-in even with prompt=login, or falls back to / if continue fails", async () => {

@@ -1,7 +1,18 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
 import worker from "../../../worker/index";
-import { COOKIE, NEON, get, json, makeEnv, routeFetch, sent, setCookies } from "../../support/worker";
+import {
+    COOKIE,
+    NEON,
+    ORIGIN,
+    get,
+    json,
+    makeEnv,
+    requestUrl,
+    routeFetch,
+    sent,
+    setCookies,
+} from "../../support/worker";
 
 const query = "response_type=code&client_id=c1&state=a%20b&scope=openid+email&sig=s1";
 
@@ -46,5 +57,24 @@ describe("Worker end-to-end routing", () => {
         expect(res.headers.get("location")).toBe("http://127.0.0.1:61900/callback?code=x");
         expect(mock).toHaveBeenCalledTimes(2);
         expect(e.ASSETS.fetch).not.toHaveBeenCalled();
+    });
+
+    it("lets through every call the page's own auth client makes", async () => {
+        vi.stubGlobal("location", new URL(`${ORIGIN}/`));
+        vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = requestUrl(input);
+            if (!url.startsWith(ORIGIN)) return json({});
+            const headers = { ...(init?.headers as Record<string, string>), origin: ORIGIN, cookie: COOKIE };
+            return worker.fetch(new Request(url, { ...init, headers }), makeEnv());
+        });
+        const { auth } = await import("../../../src/auth");
+        const calls = (group: object, prefix = ""): [string, () => Promise<{ error: unknown }>][] =>
+            Object.entries(group).flatMap(([name, value]) =>
+                typeof value === "function" ? [[prefix + name, value]] : calls(value, `${prefix}${name}.`),
+            );
+        const refused = await Promise.all(
+            calls(auth).map(async ([name, call]) => ((await call()).error ? [name] : [])),
+        );
+        expect(refused.flat()).toEqual([]);
     });
 });

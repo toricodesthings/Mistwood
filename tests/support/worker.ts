@@ -3,6 +3,8 @@ import type { Env } from "../../worker/env";
 
 export const ORIGIN = "https://account.test";
 export const NEON = "https://auth.test/accounts/auth";
+export const DATABASE_URL = "postgres://worker:test@ep-test.db.test/app";
+export const DATABASE = "https://api.db.test/sql";
 export const COOKIE = "__Secure-neon-auth.session_token=abc";
 
 export const makeEnv = (overrides: Record<string, unknown> = {}): Env =>
@@ -31,6 +33,14 @@ export const post = (path: string, body: unknown, headers: Record<string, string
     });
 
 export const json = (body: unknown, status = 200, headers?: HeadersInit) => Response.json(body, { status, headers });
+/** A result as Neon's HTTP endpoint returns it: every value is text. */
+export const dbResult = (row: Record<string, string> = {}) =>
+    json({
+        command: "SELECT",
+        rowCount: 1,
+        fields: Object.keys(row).map((name) => ({ name, dataTypeID: 25 })),
+        rows: [Object.values(row)],
+    });
 export const ok204 = () => new Response(null, { status: 204 });
 
 export function setCookies(...values: string[]) {

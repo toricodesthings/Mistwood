@@ -101,6 +101,19 @@ describe("/sign-in", () => {
         expect(res.headers.get("etag")).toBeNull();
     });
 
+    it("passes on an error page, and a page with no wood, whole", async () => {
+        const handover = (page: Response) =>
+            call(
+                "/sign-in?neon_auth_session_verifier=v&sig=1",
+                {},
+                makeEnv({ ASSETS: { fetch: vi.fn().mockResolvedValue(page), connect: vi.fn() } }),
+            );
+        const failed = new Response("no page", { status: 500 });
+        expect((await handover(failed)).res).toBe(failed);
+        const bare = '<body><div id="root"></div></body>';
+        expect(await (await handover(new Response(bare))).res.text()).toBe(bare);
+    });
+
     it.each(["?neon_auth_session_verifier=v", "?neon_auth_session_verifier=&sig=1", "?sig=1", ""])(
         "serves the page unchanged for /sign-in%s when the flow isn't a handover",
         async (query) => {

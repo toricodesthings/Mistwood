@@ -65,6 +65,7 @@ describe("savePicture", () => {
         ["another origin", put(WEBP, { origin: "https://evil.test" }), 403],
         ["a non-WebP type", put(WEBP, { "content-type": "image/png" }), 415],
         ["an oversize body", put(WEBP, { "content-length": "70000" }), 413],
+        ["a body of unknown size", put(WEBP, { "content-length": "" }), 411],
     ])("refuses %s before touching the session", async (_name, request, status) => {
         const fetch = signedIn();
         expect((await savePicture(request, env)).status).toBe(status);
@@ -81,9 +82,20 @@ describe("savePicture", () => {
         expect(sql).not.toHaveBeenCalled();
     });
 
-    it("refuses a visitor who is not signed in", async () => {
-        routeFetch({ [`${NEON}/get-session`]: () => json(null) });
-        expect((await savePicture(put(WEBP), env)).status).toBe(401);
+    it("refuses a body bigger than it declared", async () => {
+        signedIn();
+        const body = new Uint8Array(70_000);
+        body.set(WEBP);
+        expect((await savePicture(put(body, { "content-length": "20" }), env)).status).toBe(413);
+        expect(sql).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ["401 to a visitor who is not signed in", () => json(null), 401],
+        ["502, not 401, when the session can't be read", () => Promise.reject(new TypeError("down")), 502],
+    ])("answers %s", async (_, session, status) => {
+        routeFetch({ [`${NEON}/get-session`]: session });
+        expect((await savePicture(put(WEBP), env)).status).toBe(status);
     });
 
     it("is unavailable without a database", async () => {
@@ -98,6 +110,7 @@ describe("servePicture", () => {
         expect(res.headers.get("content-type")).toBe("image/webp");
         expect(res.headers.get("cache-control")).toContain("immutable");
         expect(new Uint8Array(await res.arrayBuffer())).toEqual(WEBP);
+        expect((await serve(`/api/picture/${ID}`)).headers.get("cache-control")).not.toContain("immutable");
     });
 
     it("answers 404 for an unknown user, and for anything but a UUID without a query", async () => {
