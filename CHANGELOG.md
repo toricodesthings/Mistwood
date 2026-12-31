@@ -4,6 +4,8 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [1.5.7] - 2026-12-31
+
 ### Fixed
 
 - Disconnecting an app from your account works again.
