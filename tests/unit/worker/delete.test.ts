@@ -134,9 +134,9 @@ describe("deleteAccount: fresh code", () => {
 });
 
 describe("deleteAccount: erasing apps", () => {
-    it("erases only apps that have an erase URL, each with its own secret and the user's id", async () => {
+    it("erases only apps that have an erase URL, each with its own trimmed secret and the user's id", async () => {
         const mock = happy();
-        await run();
+        await run(makeEnv({ ERASE_SECRET_ALPHA: " alpha-secret\n" }));
         const erased = mock.mock.calls.filter(([u]) => [ALPHA, BETA].includes(requestUrl(u))) as unknown as [
             string,
             RequestInit,

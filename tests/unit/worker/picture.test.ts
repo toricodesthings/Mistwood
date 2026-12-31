@@ -15,7 +15,7 @@ vi.mock("../../../worker/db/client", () => {
         }),
     };
 });
-const { isWebp, savePicture, servePicture } = await import("../../../worker/picture");
+const { savePicture, servePicture } = await import("../../../worker/picture");
 
 afterEach(() => {
     vi.unstubAllGlobals();
@@ -51,13 +51,6 @@ const put = (body: Uint8Array<ArrayBuffer>, headers: Record<string, string> = {}
     });
 const signedIn = () => routeFetch({ [`${NEON}/get-session`]: () => json({ user: { id: "user-1" } }) });
 
-describe("isWebp", () => {
-    it("accepts a RIFF/WEBP header and rejects anything else", () => {
-        expect(isWebp(WEBP)).toBe(true);
-        expect(isWebp(new TextEncoder().encode("\x89PNG\r\n\x1a\n........"))).toBe(false);
-    });
-});
-
 describe("savePicture", () => {
     it("stores the bytes and returns a versioned URL", async () => {
         signedIn();
@@ -79,9 +72,12 @@ describe("savePicture", () => {
         expect(sql).not.toHaveBeenCalled();
     });
 
-    it("refuses bytes that are not WebP", async () => {
+    it.each([
+        ["PNG", "\x89PNG\r\n\x1a\n........"],
+        ["another RIFF format", "RIFF....WAVEfmt "],
+    ])("refuses %s bytes sent as WebP", async (_, bytes) => {
         signedIn();
-        expect((await savePicture(put(new Uint8Array(20)), env)).status).toBe(400);
+        expect((await savePicture(put(new TextEncoder().encode(bytes)), env)).status).toBe(400);
         expect(sql).not.toHaveBeenCalled();
     });
 

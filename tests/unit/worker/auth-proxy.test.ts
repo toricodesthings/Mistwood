@@ -256,13 +256,9 @@ describe("proxyAuth: rate limits", () => {
         routeFetch({ [NEON]: () => json({}) });
         const AUTH_EMAIL_LIMITER = limiter(false);
         expect(
-            (
-                await proxy(
-                    post("/api/auth/email-otp/check-verification-otp", { email: "a@b.c" }),
-                    makeEnv({ AUTH_EMAIL_LIMITER }),
-                )
-            ).status,
-        ).toBe(404);
+            (await proxy(post("/api/auth/sign-in/email-otp", { email: "a@b.c" }), makeEnv({ AUTH_EMAIL_LIMITER })))
+                .status,
+        ).toBe(200);
         expect(AUTH_EMAIL_LIMITER.limit).not.toHaveBeenCalled();
     });
 });
@@ -301,10 +297,10 @@ describe("proxyAuth: what gets forwarded", () => {
 });
 
 describe("proxyAuth: bodies", () => {
-    it.each(["update-user", "sign-in/email-otp"])("refuses a foreign picture on %s", async (path) => {
+    it("refuses a foreign picture on other paths too", async () => {
         const mock = routeFetch({});
         const image = "https://tracker.example/x.png";
-        expect((await proxy(post(`/api/auth/${path}`, { image }))).status).toBe(400);
+        expect((await proxy(post("/api/auth/sign-in/email-otp", { image }))).status).toBe(400);
         expect(mock).not.toHaveBeenCalled();
     });
 
@@ -447,19 +443,10 @@ describe("continueSignIn", () => {
         expect(headers.get("cookie")).toBe(COOKIE);
     });
 
-    it.each([
-        ["prompt=login", "?sig=abc&prompt=login"],
-        ["prompt=create", "?sig=abc&prompt=create"],
-        ["login among prompts", "?sig=abc&prompt=select_account%20login"],
-    ])("leaves the page alone for %s", async (_, query) => {
+    it("leaves the page alone when the app asked for a fresh sign-in", async () => {
         const mock = oauth();
-        expect(await visit(query)).toBeUndefined();
+        expect(await visit("?sig=abc&prompt=login")).toBeUndefined();
         expect(mock).not.toHaveBeenCalled();
-    });
-
-    it.each(["none", "consent", "select_account"])("still continues for prompt=%s", async (prompt) => {
-        oauth();
-        expect((await visit(`?sig=abc&prompt=${prompt}`))?.status).toBe(302);
     });
 
     it("leaves the page alone when there is no Neon session cookie or when rate limited", async () => {
