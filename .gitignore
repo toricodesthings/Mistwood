@@ -9,6 +9,11 @@ dist
 vite.config.ts.timestamp-*
 /developer-docs/
 .playwright-mcp/
+.playwright-cli/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
 /.agents/skills/tori-*
 /.agents/skills/typescript-best-practices
 coverage
