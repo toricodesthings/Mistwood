@@ -20,11 +20,6 @@ vi.mock("../../../worker/db/client", () => ({ db: () => ({ execute }) }));
 const { revokeApps } = await import("../../../worker/revoke");
 
 const makeEnv = (over: Record<string, unknown> = {}) => baseEnv({ DATABASE_URL: "postgres://db", ...over });
-const revokedClients = () =>
-    (execute.mock.calls[0][0] as { queryChunks: unknown[] }).queryChunks
-        .filter(Array.isArray)
-        .find((chunk) => chunk.every((v) => typeof v === "string"));
-
 const SESSION = `${NEON}/get-session`;
 const results = async (res: Response) => ((await res.json()) as { results: unknown[] }).results;
 const warn = vi.spyOn(console, "warn");
@@ -203,16 +198,6 @@ describe("revokeApps: tokens at the issuer", () => {
         expect((await revoke({}, makeEnv({ DATABASE_URL: undefined }))).status).toBe(503);
         expect(mock).not.toHaveBeenCalled();
         expect(execute).not.toHaveBeenCalled();
-    });
-
-    it.each([
-        ["named app on disconnect", { appId: "alpha", reason: "disconnected" }, ["a"]],
-        ["every registered app without an appId", DISCONNECT, ["a", "b", "q"]],
-        ["unregistered app under its client ID", { ...DISCONNECT, appId: "stray-client" }, ["stray-client"]],
-    ])("ends tokens for %s", async (_, body, expected) => {
-        bothApps();
-        expect((await revoke(body)).status).toBe(200);
-        expect(revokedClients()).toEqual(expected);
     });
 
     it("answers 502 when the issuer can't end the tokens, even if every app confirmed", async () => {

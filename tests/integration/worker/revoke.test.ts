@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { APPS } from "../../../src/apps";
 import worker from "../../../worker/index";
 import {
     DATABASE,
@@ -57,6 +58,31 @@ describe("POST /api/account/revoke", () => {
                 body: JSON.stringify({ sub: USER_ID, reason: "disconnected" }),
             }),
         );
+    });
+});
+
+describe("POST /api/account/revoke: disconnecting an app", () => {
+    const clientsOf = (id: string) => APPS.find((app) => app.id === id)!.clientIds;
+
+    it.each([
+        ["an app with one client", { appId: "check" }, clientsOf("check")],
+        ["an app with several", { appId: "cadence" }, clientsOf("cadence")],
+        ["an app outside the registry, by its client ID", { appId: "stray-client" }, ["stray-client"]],
+        ["every registered app when none is named", {}, APPS.flatMap((app) => app.clientIds)],
+    ])("ends the tokens of %s", async (_, body, clientIds) => {
+        const mock = routeFetch({
+            [`${NEON}/get-session`]: session,
+            [DATABASE]: () => dbResult(),
+            [CADENCE_REVOKE]: ok204,
+        });
+        const res = await worker.fetch(post("/api/account/revoke", { reason: "disconnected", ...body }), env);
+        expect(res.status).toBe(200);
+        expect(queries(mock)).toEqual([
+            {
+                query: "select public.revoke_oauth_tokens($1::uuid, $2::text[])",
+                params: [USER_ID, `{${clientIds.map((id) => `"${id}"`).join(",")}}`],
+            },
+        ]);
     });
 });
 

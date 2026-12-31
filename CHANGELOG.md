@@ -15,6 +15,7 @@ Unified brand icons with a light-mode variant and fixed iPhone card edges.
 ### Fixed
 
 - A sharp-edged strip and square corner inside the card on iPhone.
+- Disconnecting an app from your account works again.
 
 ## [1.5.5] - 2026-12-30
 
