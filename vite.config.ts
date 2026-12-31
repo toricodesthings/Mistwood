@@ -7,7 +7,8 @@ import { compactPaths, flatOpacity } from "./src/svg-path.ts";
 import { COMPOSITION, paint } from "./src/wood.ts";
 
 const woodHtml = markBeyond(flatOpacity(compactPaths(paint(COMPOSITION))));
-const logoSvg = readFileSync("src/assets/logo.svg", "utf8");
+const logoSvg = readFileSync("src/assets/mistwood-logo.svg", "utf8");
+const logoLightSvg = readFileSync("src/assets/mistwood-logo-light.svg", "utf8");
 
 export default defineConfig({
     // Keep preact-iso unbundled in dev so it shares Preact's hook instance.
@@ -19,14 +20,22 @@ export default defineConfig({
             name: "public-logo",
             configureServer(server) {
                 server.middlewares.use((req, res, next) => {
-                    if (req.url?.split("?")[0] !== "/logo.svg") return next();
-                    res.setHeader("content-type", "image/svg+xml");
-                    res.end(logoSvg);
+                    const pathname = req.url?.split("?")[0];
+                    if (pathname === "/mistwood-logo.svg") {
+                        res.setHeader("content-type", "image/svg+xml");
+                        return res.end(logoSvg);
+                    }
+                    if (pathname === "/mistwood-logo-light.svg") {
+                        res.setHeader("content-type", "image/svg+xml");
+                        return res.end(logoLightSvg);
+                    }
+                    return next();
                 });
             },
             generateBundle() {
                 if (this.environment.name === "client") {
-                    this.emitFile({ type: "asset", fileName: "logo.svg", source: logoSvg });
+                    this.emitFile({ type: "asset", fileName: "mistwood-logo.svg", source: logoSvg });
+                    this.emitFile({ type: "asset", fileName: "mistwood-logo-light.svg", source: logoLightSvg });
                 }
             },
         },

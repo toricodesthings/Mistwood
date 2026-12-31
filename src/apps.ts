@@ -1,6 +1,6 @@
-import cadenceLogo from "./assets/cadence.png";
-import mistwoodLogo from "./assets/logo.svg";
-import wispLogo from "./assets/wisp.svg";
+import cadenceLogo from "./assets/cadence-logo.svg";
+import mistwoodLogo from "./assets/mistwood-logo.svg";
+import wispLogo from "./assets/wisp-logo.svg";
 
 export interface MistwoodApp {
     id: string;

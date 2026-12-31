@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 
 const read = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8");
 
-it.each(["src/assets/logo.svg", "public/favicon.svg"])(
+it.each(["src/assets/mistwood-logo.svg", "src/assets/mistwood-logo-light.svg", "public/favicon.svg"])(
     "%s stands alone and passes the page's CSP when inlined",
     (file) => {
         const svg = read(file);
