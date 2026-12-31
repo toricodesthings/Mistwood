@@ -113,6 +113,7 @@ type Answer = Response | (() => Response | Promise<Response>);
 /** Opens an address in the real app, with only the browser and the network stood in for. */
 export async function openPage(address: string, answers: Record<string, Answer>) {
     const url = new URL(address, ORIGIN);
+    const replies = new Map(Object.entries(answers));
     const root = new PageElement("div");
     const documentElement = new PageElement("html");
     const location = {
@@ -156,7 +157,7 @@ export async function openPage(address: string, answers: Record<string, Answer>)
         fetch: async (input: RequestInfo | URL, init?: RequestInit) => {
             const path = requestUrl(input).replace(ORIGIN, "").replace("/api/", "");
             calls.push({ path, body: typeof init?.body === "string" ? JSON.parse(init.body) : init?.body });
-            const answer = answers[path.split("?")[0]];
+            const answer = replies.get(path.split("?")[0]);
             if (!answer) return json(null, 404);
             return typeof answer === "function" ? answer() : answer.clone();
         },
