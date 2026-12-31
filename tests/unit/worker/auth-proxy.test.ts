@@ -255,10 +255,8 @@ describe("proxyAuth: rate limits", () => {
     it("applies the email limiter only to the send-code path", async () => {
         routeFetch({ [NEON]: () => json({}) });
         const AUTH_EMAIL_LIMITER = limiter(false);
-        expect(
-            (await proxy(post("/api/auth/sign-in/email-otp", { email: "a@b.c" }), makeEnv({ AUTH_EMAIL_LIMITER })))
-                .status,
-        ).toBe(200);
+        const request = post("/api/auth/sign-in/email-otp", { email: "a@b.c" });
+        expect((await proxy(request, makeEnv({ AUTH_EMAIL_LIMITER }))).status).toBe(200);
         expect(AUTH_EMAIL_LIMITER.limit).not.toHaveBeenCalled();
     });
 });
