@@ -5,9 +5,6 @@ describe("cropSquare", () => {
     it("shows the whole short side at zoom 1, centred on the long side", () => {
         expect(cropSquare(400, 200, 1, 200, 100)).toEqual({ size: 200, sx: 100, sy: 0 });
     });
-    it("halves the window at zoom 2", () => {
-        expect(cropSquare(400, 200, 2, 200, 100).size).toBe(100);
-    });
     it("keeps the window inside the picture", () => {
         expect(cropSquare(400, 200, 2, -50, 900)).toEqual({ size: 100, sx: 0, sy: 100 });
         expect(cropSquare(400, 200, 2, 900, 0)).toEqual({ size: 100, sx: 300, sy: 0 });

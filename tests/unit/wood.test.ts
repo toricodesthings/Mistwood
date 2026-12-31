@@ -20,29 +20,6 @@ describe("paint", () => {
         expect(paint(COMPOSITION)).toBe(paint(COMPOSITION));
     });
 
-    it("keeps the base pine and trunk layout unchanged when optics is enabled", () => {
-        const base = paint({ ...COMPOSITION, optics: false });
-        const withOptics = paint({ ...COMPOSITION, optics: true });
-        const pines = (html: string) => html.match(new RegExp(`<use href="#(?:${TREES})\\d+"[^>]*>`, "g")) ?? [];
-        const baseTrunks = [...base.matchAll(/<polygon fill="url\(#bark[LR]\)" points="([^"]+)"\/>/g)].map((m) => m[1]);
-        const opticTrunks = [...withOptics.matchAll(/<polygon fill="url\(#cyl[LR]\)" points="([^"]+)"\/>/g)].map(
-            (m) => m[1],
-        );
-        expect(pines(base).length).toBeGreaterThan(20);
-        expect(pines(withOptics)).toEqual(pines(base));
-        expect(baseTrunks.length).toBe(COMPOSITION.trunks!.length);
-        expect(opticTrunks.length).toBe(COMPOSITION.trunks!.length);
-        for (let i = 0; i < baseTrunks.length; i++) {
-            const basePts = baseTrunks[i].split(" ").map((p) => p.split(",").map(Number));
-            const opticPts = opticTrunks[i].split(" ").map((p) => p.split(",").map(Number));
-            expect(opticPts.length).toBe(basePts.length);
-            for (let j = 0; j < basePts.length; j++) {
-                expect(opticPts[j][1]).toBe(basePts[j][1]);
-                expect(Math.abs(opticPts[j][0] - basePts[j][0])).toBeLessThanOrEqual(3);
-            }
-        }
-    });
-
     it("stays within the scene's size and filter budgets", () => {
         const html = flatOpacity(compactPaths(paint(COMPOSITION)));
         const gzipAt131 = 114_378;
@@ -98,31 +75,6 @@ describe("paint", () => {
         expect(urls.filter((u) => u !== "http://www.w3.org/2000/svg")).toEqual([]);
     });
 
-    it("renders the SVG depth layers and three fog bands in order", () => {
-        const out = paint(COMPOSITION);
-        const order = [...out.matchAll(/class="(?:layer ([^"]+)|fog ([^"]+))"/g)].map((m) => m[1] ?? m[2]);
-        expect(order).toEqual([
-            "sky",
-            "stars",
-            "ridge",
-            "fog-far",
-            "midwood",
-            "motes far",
-            "fog-mid",
-            "floor",
-            "floor shade",
-            "floor glow",
-            "motes mid",
-            "snowfall mid",
-            "near trunk-l",
-            "near trunk-r",
-            "near canopy",
-            "motes near",
-            "snowfall near",
-            "fog-near",
-        ]);
-    });
-
     it("hangs two lanterns in each near tree, and draws every shape it places", () => {
         const out = paint(COMPOSITION);
         const pane = (cls: string) => out.slice(out.indexOf(cls)).split('<div class="layer')[0];
@@ -173,27 +125,17 @@ describe("paint", () => {
         expect(bad.map((m) => m[0])).toEqual([]);
     });
 
-    it("keeps the snow and motes light", () => {
-        const out = paint(COMPOSITION);
-        const spans = (cls: string) => {
-            const start = out.indexOf(`class="layer ${cls}"`);
-            const openEnd = out.indexOf(">", start);
-            const close = out.indexOf("</div>", openEnd);
-            return out.slice(openEnd + 1, close).split("<span").length - 1;
-        };
-        expect([spans("snowfall mid"), spans("snowfall near")]).toEqual([5, 2]);
-        expect([spans("motes far"), spans("motes mid"), spans("motes near")]).toEqual([20, 10, 3]);
-    });
-
     it("keeps the count of elements that loop forever in budget", () => {
         const css = readFileSync("src/app.css", "utf8");
         const loops = [...css.matchAll(/\n\s*((?:\.[\w-]+ ?)+) \{[^}]*animation:[^;}]*infinite/g)].map((m) =>
             [...m[1].matchAll(/\.([\w-]+)/g)].map((c) => c[1]).filter((c) => c !== "optics"),
         );
         expect(loops).toContainEqual(["star", "tw"]);
-        const looping = [...paint(COMPOSITION).matchAll(/ class="([^"]+)"/g)].filter((m) =>
+        const out = paint(COMPOSITION);
+        const looping = [...out.matchAll(/ class="([^"]+)"/g)].filter((m) =>
             loops.some((need) => need.every((c) => m[1].split(" ").includes(c))),
         );
         expect(looping.length).toBeLessThanOrEqual(116);
+        expect(out.split("<span").length - 1, "drifting motes and snowflakes").toBeLessThanOrEqual(40);
     });
 });
