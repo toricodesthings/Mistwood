@@ -72,7 +72,10 @@ async function disconnect(env: Env, sub: string, appId: string | undefined): Pro
         ? (APPS.find((app) => app.id === appId)?.clientIds ?? [appId])
         : APPS.flatMap((app) => app.clientIds);
     const [tokensEnded, results] = await Promise.all([
-        endTokens(env.DATABASE_URL!, sql`select public.revoke_oauth_tokens(${sub}::uuid, ${clientIds}::text[])`),
+        endTokens(
+            env.DATABASE_URL!,
+            sql`select public.revoke_oauth_tokens(${sub}::uuid, ${sql.param(clientIds)}::text[])`,
+        ),
         Promise.all(targets.map((app) => revokeApp(env, app, sub))),
     ]);
     return reply(tokensEnded && results.every((r) => r.ok) ? 200 : 502, { results });
