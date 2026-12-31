@@ -4,6 +4,8 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [1.5.6] - 2026-12-31
+
 Unified brand icons with a light-mode variant and fixed iPhone card edges.
 
 ### Changed
