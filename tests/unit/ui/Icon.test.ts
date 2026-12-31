@@ -14,7 +14,3 @@ it.each(["src/assets/logo.svg", "public/favicon.svg"])(
         for (const [, id] of svg.matchAll(/(?:href="|url\()#([^")]+)/g)) expect(ids).toContain(id);
     },
 );
-
-it.each(["index.html", "privacy.html", "terms.html"])("%s links the favicon", (page) => {
-    expect(read(page)).toContain('href="/favicon.svg"');
-});

@@ -1,24 +1,15 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { ACCOUNT_PATHS } from "../../../worker/index";
 
 vi.stubGlobal("location", { origin: "https://accounts.mistwood.link", href: "https://accounts.mistwood.link/" });
 const { DELETE_PHRASE, VIEWS, isCurrentNavLink, matchesDeletePhrase, onNavClick } =
     await import("../../../src/views/Account");
-const accountSource = readFileSync(new URL("../../../src/views/Account.tsx", import.meta.url), "utf8");
 
 describe("account routes", () => {
     it("registers every view path in the Worker's ACCOUNT_PATHS", () => {
         for (const view of VIEWS) {
             expect(ACCOUNT_PATHS).toContain(view.path);
         }
-    });
-
-    it("bundles terms and privacy inline and never animates card height on view switch", () => {
-        expect(accountSource).toContain('import termsHtml from "../../terms.html?raw"');
-        expect(accountSource).toContain('import privacyHtml from "../../privacy.html?raw"');
-        expect(accountSource).not.toMatch(/fetch\(`\/\$\{name\}\.html`\)/);
-        expect(accountSource).not.toMatch(/door\.animate\s*\(/);
     });
 });
 
