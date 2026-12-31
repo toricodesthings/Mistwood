@@ -106,9 +106,16 @@ describe("deleteAccount: fresh code", () => {
         ["a numeric otp", { otp: 123456 }],
         ["a null otp", { otp: null }],
         ["a body that isn't JSON", "nope"],
+        ["no body", undefined],
     ])("answers 403 for %s without asking Neon to check it", async (_, body) => {
         const mock = happy();
         expect((await run(makeEnv(), post("/api/account/delete", body))).status).toBe(403);
+        expect(urls(mock)).toEqual([SESSION]);
+    });
+
+    it("answers 413 for an oversized body without asking Neon to check it", async () => {
+        const mock = happy();
+        expect((await run(makeEnv(), post("/api/account/delete", { otp: "1".repeat(2_000) }))).status).toBe(413);
         expect(urls(mock)).toEqual([SESSION]);
     });
 
@@ -147,6 +154,7 @@ describe("deleteAccount: erasing apps", () => {
                 `Bearer ${String(url) === ALPHA ? "alpha-secret" : "beta-secret"}`,
             );
             expect(init.body).toBe(JSON.stringify({ sub: "user-1" }));
+            expect(init.redirect).toBe("manual");
         }
         expect(urls(mock).some((u) => u.includes("quiet.test"))).toBe(false);
     });
@@ -178,6 +186,13 @@ describe("deleteAccount: erasing apps", () => {
         const mock = happy();
         expect(await (await run(makeEnv(over))).json()).toEqual({ failed: ["Alpha"] });
         expect(urls(mock)).not.toContain(ALPHA);
+    });
+
+    it("never sends an app's secret over plain http outside dev", async () => {
+        const mock = happy();
+        const res = await run(makeEnv({ ERASE_URL_ALPHA: "http://alpha.test/erase" }));
+        expect(await res.json()).toEqual({ failed: ["Alpha"] });
+        expect(urls(mock).filter((url) => url.startsWith("http:"))).toEqual([]);
     });
 
     it("honours ERASE_URL_<ID>, trimmed and without trailing slashes", async () => {

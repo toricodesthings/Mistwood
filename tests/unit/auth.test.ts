@@ -166,12 +166,34 @@ describe("signing out", () => {
     });
 
     it("still signs out a browser whose session is already gone", async () => {
-        const page = at("/devices");
-        vi.stubGlobal("location", { ...page, replace: vi.fn() });
+        vi.stubGlobal("location", { ...at("/devices"), replace: vi.fn() });
         const mock = stubFetch(async () => json({}));
         mock.mockResolvedValueOnce(new Response(null, { status: 401 }));
         expect(await signOut()).toBeUndefined();
         expect(paths(mock)).toEqual(["/api/account/revoke", `${LOC.origin}/api/auth/sign-out`]);
+    });
+
+    it.each([
+        [true, "/sign-in?client_id=c&sig=x"],
+        [false, "/sign-in"],
+    ])("leaves for sign-in, keeping the app's request only when asked (%s)", async (keepSearch, destination) => {
+        const replace = vi.fn();
+        vi.stubGlobal("location", { ...at("/allow?client_id=c&sig=x"), replace });
+        stubFetch(async () => json({}));
+        await signOut(keepSearch);
+        expect(replace).toHaveBeenCalledExactlyOnceWith(destination);
+    });
+
+    it.each([
+        [429, TOO_MANY],
+        [500, "Couldn't sign out. Try again."],
+    ])("stays on the page and says why when signing out answers %i", async (status, message) => {
+        const replace = vi.fn();
+        vi.stubGlobal("location", { ...at("/devices"), replace });
+        const mock = stubFetch(async () => json({}, status));
+        mock.mockResolvedValueOnce(json({}));
+        expect(await signOut()).toBe(message);
+        expect(replace).not.toHaveBeenCalled();
     });
 
     it.each([

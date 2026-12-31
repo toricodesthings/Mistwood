@@ -1,43 +1,55 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { NEON, json, makeEnv, ok204, post, routeFetch } from "../../support/worker";
-
-const execute = vi.fn(async (_query: unknown) => ({ rows: [] }));
-vi.mock("../../../worker/db/client", () => ({ db: () => ({ execute }) }));
-const { default: worker } = await import("../../../worker/index");
+import worker from "../../../worker/index";
+import {
+    DATABASE,
+    DATABASE_URL,
+    NEON,
+    dbResult,
+    json,
+    makeEnv,
+    ok204,
+    post,
+    requestUrl,
+    routeFetch,
+} from "../../support/worker";
 
 const USER_ID = "11111111-1111-4111-8111-111111111111";
 const CADENCE_REVOKE = "http://localhost:8787/api/v1/mistwood/revoke";
 const env = makeEnv({
     ERASE_SECRET_CADENCE: "shared-secret",
     ERASE_URL_CADENCE: "http://localhost:8787/api/v1/mistwood/erase",
-    DATABASE_URL: "postgres://db",
+    DATABASE_URL,
     DEV_MODE: "on",
 });
 const OWN = "22222222-2222-4222-8222-222222222222";
 const OTHER = "33333333-3333-4333-8333-333333333333";
-const signedIn = () =>
-    routeFetch({ [`${NEON}/get-session`]: () => json({ user: { id: USER_ID }, session: { id: OWN } }) });
+const session = () => json({ user: { id: USER_ID }, session: { id: OWN } });
+const signedIn = (database: () => Response = dbResult) =>
+    routeFetch({ [`${NEON}/get-session`]: session, [DATABASE]: database });
 const signOutDevice = (body: object) =>
     worker.fetch(post("/api/account/revoke", { reason: "signed_out", ...body }), env);
-const queried = () => JSON.stringify(execute.mock.calls[0]?.[0]);
+const queries = (mock: ReturnType<typeof routeFetch>) =>
+    mock.mock.calls
+        .filter(([url]) => requestUrl(url) === DATABASE)
+        .map(([, init]) => JSON.parse(init!.body as string) as { query: string; params: string[] });
 
 afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
-    execute.mockClear();
 });
 
 describe("POST /api/account/revoke", () => {
     it("notifies Cadence's /revoke endpoint with the shared secret and reason", async () => {
         const mock = routeFetch({
-            [`${NEON}/get-session`]: () => json({ user: { id: USER_ID } }),
+            [`${NEON}/get-session`]: session,
+            [DATABASE]: () => dbResult(),
             [CADENCE_REVOKE]: ok204,
         });
         const res = await worker.fetch(post("/api/account/revoke", { appId: "cadence", reason: "disconnected" }), env);
         expect(res.status).toBe(200);
         expect(res.headers.get("cache-control")).toBe("no-store");
         expect(await res.json()).toEqual({ results: [{ app: "cadence", ok: true, status: 204 }] });
-        expect(mock).toHaveBeenLastCalledWith(
+        expect(mock).toHaveBeenCalledWith(
             CADENCE_REVOKE,
             expect.objectContaining({
                 method: "POST",
@@ -55,21 +67,21 @@ describe("POST /api/account/revoke: signing out a device", () => {
     ])("ends the tokens of %s and tells no app", async (_, body, expected) => {
         const mock = signedIn();
         expect((await signOutDevice(body)).status).toBe(200);
-        expect(queried()).toContain("revoke_session_tokens");
-        expect(queried()).toContain(expected);
-        expect(mock).toHaveBeenCalledTimes(1);
+        expect(queries(mock)).toEqual([
+            { query: "select public.revoke_session_tokens($1::uuid, $2::uuid)", params: [USER_ID, expected] },
+        ]);
+        expect(mock).toHaveBeenCalledTimes(2);
     });
 
     it.each([["not-a-uuid"], [7], [null]])("answers 400 for the session ID %j", async (sessionId) => {
-        signedIn();
+        const mock = signedIn();
         expect((await signOutDevice({ sessionId })).status).toBe(400);
-        expect(execute).not.toHaveBeenCalled();
+        expect(queries(mock)).toEqual([]);
     });
 
     it("answers 502 when the database fails, and logs no user ID", async () => {
-        signedIn();
+        signedIn(() => json({ message: `bad value ${USER_ID}` }, 400));
         const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-        execute.mockRejectedValueOnce(new Error(`Failed query: x params: ${USER_ID}`));
         expect((await signOutDevice({})).status).toBe(502);
         expect(warn).toHaveBeenCalledWith({ event: "revoke_tokens_error" });
     });
