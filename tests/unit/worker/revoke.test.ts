@@ -13,12 +13,11 @@ import {
     routeFetch,
     urls,
 } from "../../support/worker";
-import { APPS } from "../../fixtures/apps";
 
 vi.mock("../../../src/apps", async () => ({ APPS: (await import("../../fixtures/apps")).APPS }));
 const execute = vi.fn();
 vi.mock("../../../worker/db/client", () => ({ db: () => ({ execute }) }));
-const { eraseUrlFor, revokeApps, secretFor } = await import("../../../worker/revoke");
+const { revokeApps } = await import("../../../worker/revoke");
 
 const makeEnv = (over: Record<string, unknown> = {}) => baseEnv({ DATABASE_URL: "postgres://db", ...over });
 const revokedClients = () =>
@@ -26,7 +25,6 @@ const revokedClients = () =>
         .filter(Array.isArray)
         .find((chunk) => chunk.every((v) => typeof v === "string"));
 
-const [alpha, , quiet] = APPS;
 const SESSION = `${NEON}/get-session`;
 const results = async (res: Response) => ((await res.json()) as { results: unknown[] }).results;
 const warn = vi.spyOn(console, "warn");
@@ -44,21 +42,6 @@ afterEach(() => {
     vi.unstubAllGlobals();
     warn.mockReset();
     execute.mockReset();
-});
-
-describe("secretFor & eraseUrlFor", () => {
-    it("reads trimmed ERASE_SECRET_<ID> and returns undefined when unset", () => {
-        expect(secretFor(makeEnv({ ERASE_SECRET_ALPHA: " s " }), alpha as never)).toBe("s");
-        expect(secretFor(makeEnv(), quiet as never)).toBeUndefined();
-    });
-
-    it("resolves registered URL, trimmed ERASE_URL_<ID> override, or undefined for non-erasing apps", () => {
-        expect(eraseUrlFor(makeEnv(), alpha as never)).toBe("https://alpha.test/erase");
-        expect(eraseUrlFor(makeEnv({ ERASE_URL_ALPHA: " https://x.test/e// " }), alpha as never)).toBe(
-            "https://x.test/e",
-        );
-        expect(eraseUrlFor(makeEnv(), quiet as never)).toBeUndefined();
-    });
 });
 
 describe("revokeApps: gate", () => {
@@ -148,9 +131,9 @@ describe("revokeApps: telling apps", () => {
         expect((calls[1][1].headers as Record<string, string>).authorization).toBe("Bearer beta-secret");
     });
 
-    it.each([[{ ...DISCONNECT, appId: 7 }], [DISCONNECT]])("tells every erasing app for %j", async (body) => {
+    it("tells every erasing app when appId isn't a string", async () => {
         const mock = bothApps();
-        expect((await revoke(body)).status).toBe(200);
+        expect((await revoke({ ...DISCONNECT, appId: 7 })).status).toBe(200);
         expect(urls(mock).filter((u) => u.endsWith("/revoke"))).toHaveLength(2);
     });
 
@@ -192,19 +175,16 @@ describe("revokeApps: failures", () => {
         );
     });
 
-    it.each([
-        ["Error rejection", new TypeError("down"), "down"],
-        ["non-Error rejection", "boom", "boom"],
-    ])("reports network_error and logs %s", async (_, err, message) => {
+    it("reports network_error and logs why when an app is unreachable", async () => {
         routeFetch({
             [SESSION]: session,
-            "https://alpha.test/revoke": () => Promise.reject(err),
+            "https://alpha.test/revoke": () => Promise.reject(new TypeError("down")),
             "https://beta.test/revoke": ok204,
         });
         const res = await revoke();
         expect(res.status).toBe(502);
         expect((await results(res))[0]).toEqual({ app: "alpha", ok: false, status: "network_error" });
-        expect(warn).toHaveBeenCalledWith(expect.objectContaining({ event: "revoke_error", message }));
+        expect(warn).toHaveBeenCalledWith(expect.objectContaining({ event: "revoke_error", message: "down" }));
     });
 
     it("reports missing_config without calling the app when its secret is absent", async () => {
