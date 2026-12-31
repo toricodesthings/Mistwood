@@ -1,5 +1,5 @@
 import { h, type ComponentChildren } from "preact";
-import logo from "../assets/logo.svg?raw";
+import logo from "../assets/mistwood-logo.svg?raw";
 
 export type IconName =
     | "mail"

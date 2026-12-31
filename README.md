@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="./public/logo.svg" alt="Mistwood logo" width="96" />
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="./src/assets/mistwood-logo-light.svg" />
+    <img src="./src/assets/mistwood-logo.svg" alt="Mistwood logo" width="96" />
+  </picture>
 </p>
 
 <h1 align="center">Mistwood</h1>
