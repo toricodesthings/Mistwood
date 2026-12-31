@@ -17,7 +17,9 @@ export const makeEnv = (overrides: Record<string, unknown> = {}): Env =>
         ...overrides,
     }) as unknown as Env;
 
-export const limiter = (success: boolean) => ({ limit: vi.fn(async (_: { key: string }) => ({ success })) });
+export const limiter = (success: boolean) => ({
+    limit: vi.fn<(options: { key: string }) => Promise<{ success: boolean }>>(async () => ({ success })),
+});
 
 export const get = (path: string, headers: Record<string, string> = {}) => new Request(`${ORIGIN}${path}`, { headers });
 
