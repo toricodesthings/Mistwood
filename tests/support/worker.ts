@@ -17,16 +17,7 @@ export const makeEnv = (overrides: Record<string, unknown> = {}): Env =>
         ...overrides,
     }) as unknown as Env;
 
-export const limiter = (success: boolean | number) => {
-    const seen = new Map<string, number>();
-    return {
-        limit: vi.fn(async ({ key }: { key: string }) => {
-            if (typeof success === "boolean") return { success };
-            seen.set(key, (seen.get(key) ?? 0) + 1);
-            return { success: seen.get(key)! <= success };
-        }),
-    };
-};
+export const limiter = (success: boolean) => ({ limit: vi.fn(async (_: { key: string }) => ({ success })) });
 
 export const get = (path: string, headers: Record<string, string> = {}) => new Request(`${ORIGIN}${path}`, { headers });
 

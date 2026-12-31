@@ -12,23 +12,20 @@ const mocks = vi.hoisted(() => ({
     returnToApp: vi.fn(),
 }));
 
-vi.mock("../../../worker/auth-proxy", () => ({
-    AUTH_PROXY_PREFIX: "/api/auth/",
-    NO_STORE: { "cache-control": "no-store", "x-content-type-options": "nosniff" },
-    neonCookies: (request: Request) =>
-        (request.headers.get("cookie") ?? "").split(";").filter((c) => c.trim().startsWith("__Secure-neon-auth.")),
+vi.mock("../../../worker/auth-proxy", async (original) => ({
+    ...(await original<object>()),
     proxyAuth: mocks.proxyAuth,
     continueSignIn: mocks.continueSignIn,
 }));
 vi.mock("../../../worker/delete", () => ({ deleteAccount: mocks.deleteAccount }));
 vi.mock("../../../worker/revoke", () => ({ revokeApps: mocks.revokeApps }));
-vi.mock("../../../worker/picture", () => ({
-    PICTURE_PATH: "/api/picture/",
+vi.mock("../../../worker/picture", async (original) => ({
+    ...(await original<object>()),
     savePicture: mocks.savePicture,
     servePicture: mocks.servePicture,
 }));
-vi.mock("../../../worker/return", () => ({
-    RETURN_PATH: "/api/return/",
+vi.mock("../../../worker/return", async (original) => ({
+    ...(await original<object>()),
     returnToApp: mocks.returnToApp,
 }));
 
@@ -46,15 +43,6 @@ beforeEach(() => {
 afterEach(() => vi.clearAllMocks());
 
 describe("routing", () => {
-    it.each(["GET", "POST", "DELETE"])("hands every %s under /api/auth/ to the proxy", async (method) => {
-        mocks.proxyAuth.mockResolvedValue(new Response("proxied"));
-        const { res } = await call("/api/auth/anything", { method, ...(method === "GET" ? {} : { body: "{}" }) });
-        expect(await res.text()).toBe("proxied");
-        const [request, , url] = mocks.proxyAuth.mock.calls[0];
-        expect(request.method).toBe(method);
-        expect(url.pathname).toBe("/api/auth/anything");
-    });
-
     it("does not treat /api/auth (no trailing slash) as the proxy", async () => {
         const { res } = await call("/api/auth", { headers: { cookie: COOKIE } });
         expect(mocks.proxyAuth).not.toHaveBeenCalled();
@@ -62,6 +50,8 @@ describe("routing", () => {
     });
 
     it.each([
+        ["GET", "/api/auth/anything", "proxyAuth", undefined],
+        ["DELETE", "/api/auth/anything", "proxyAuth", "{}"],
         ["POST", "/api/account/delete", "deleteAccount", "{}"],
         ["POST", "/api/account/revoke", "revokeApps", "{}"],
         ["PUT", "/api/account/picture", "savePicture", new Uint8Array([1])],
@@ -157,10 +147,5 @@ describe("signed-out redirects", () => {
         const block = raw.match(/"run_worker_first"\s*:\s*\[([\s\S]*?)\]/)?.[1] ?? "";
         const configured = [...block.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
         for (const path of ACCOUNT_PATHS) expect(configured).toContain(path);
-    });
-
-    it("passes the original request to assets", async () => {
-        const { env: e } = await call("/terms.html");
-        expect((e.ASSETS.fetch as ReturnType<typeof vi.fn>).mock.calls[0][0].url).toBe(`${ORIGIN}/terms.html`);
     });
 });

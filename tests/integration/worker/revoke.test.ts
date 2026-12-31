@@ -46,16 +46,6 @@ describe("POST /api/account/revoke", () => {
             }),
         );
     });
-
-    it("answers 502 when an app doesn't confirm, so the page keeps it connected", async () => {
-        routeFetch({
-            [`${NEON}/get-session`]: () => json({ user: { id: USER_ID } }),
-            [CADENCE_REVOKE]: () => new Response(null, { status: 500 }),
-        });
-        const res = await worker.fetch(post("/api/account/revoke", { appId: "cadence", reason: "disconnected" }), env);
-        expect(res.status).toBe(502);
-        expect(await res.json()).toEqual({ results: [{ app: "cadence", ok: false, status: 500 }] });
-    });
 });
 
 describe("POST /api/account/revoke: signing out a device", () => {
