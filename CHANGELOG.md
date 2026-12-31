@@ -4,6 +4,8 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+Unified brand icons with a light-mode variant and fixed iPhone card edges.
+
 ### Changed
 
 - Unified logo and icon filenames, added a light-mode logo variant, and switched Cadence's chip to SVG.
