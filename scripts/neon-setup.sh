@@ -23,7 +23,7 @@ if [[ "$env" == "production" ]]; then
 	"${neon[@]}" config oauth-server update --enabled \
 		--login-page "$domain/sign-in" \
 		--consent-page "$domain/allow" \
-		--no-mcp --resources https://api.cadenceapp.cloud https://wisp.mistwood.link
+		--no-mcp --resources https://api.plancadence.app https://wisp.mistwood.link
 else
 	# Unverified passwords stay usable here for end-to-end tests.
 	"${neon[@]}" "${password[@]}"
@@ -31,5 +31,5 @@ else
 	"${neon[@]}" config oauth-server update --enabled \
 		--login-page http://localhost:5173/sign-in \
 		--consent-page http://localhost:5173/allow \
-		--no-mcp --resources https://check.mistwood.app https://api.cadenceapp.cloud https://wisp.mistwood.link
+		--no-mcp --resources https://check.mistwood.app https://api.plancadence.app https://wisp.mistwood.link
 fi

@@ -17,7 +17,7 @@
   <a href="https://accounts.mistwood.link/terms">Terms</a>
 </p>
 
-Mistwood is the shared account front door for a small family of free apps, starting with [Cadence](https://cadenceapp.cloud). You visit for a few seconds to sign in, allow an app, or tidy your account, then step straight into the app you came for.
+Mistwood is the shared account front door for a small family of free apps, starting with [Cadence](https://plancadence.app). You visit for a few seconds to sign in, allow an app, or tidy your account, then step straight into the app you came for.
 
 > [!NOTE]
 > Mistwood is free and open to first-party apps in the family only. The [changelog](./CHANGELOG.md) is the source of truth for shipped changes, and the [Privacy page](https://accounts.mistwood.link/privacy) lists everything Mistwood keeps.

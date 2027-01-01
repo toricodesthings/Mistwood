@@ -36,15 +36,15 @@ export const APPS: MistwoodApp[] = [
         color: ["#e8a44a", "#964200"],
         logo: cadenceLogo,
         listed: true,
-        tryUrl: "https://dashboard.cadenceapp.cloud/api/v1/session/sign-in",
+        tryUrl: "https://dashboard.plancadence.app/api/v1/session/sign-in",
         clientIds: [
             "VXEfpLaTzgDAuZrNPJbJCnENPAbkgMat",
             "xrtbTNZiUxWqaXdgwVQieepoKKkMEUNw",
             "VEoJnyBsqaYHBpHGgdXHkOzeZqMqqlBH",
             "VbnRwQawCjRymZjueMKpElMEIdeTOlfk",
         ],
-        resource: "https://api.cadenceapp.cloud",
-        eraseUrl: "https://api.cadenceapp.cloud/api/v1/mistwood/erase",
+        resource: "https://api.plancadence.app",
+        eraseUrl: "https://api.plancadence.app/api/v1/mistwood/erase",
     },
     {
         id: "wisp",

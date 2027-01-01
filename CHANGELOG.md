@@ -4,6 +4,10 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Changed
+
+- Cadence's Try button and account connection follow it to plancadence.app.
+
 ## [1.5.7] - 2026-12-31
 
 ### Fixed

@@ -7,7 +7,7 @@ import postgres from "postgres";
 import { planImport, type AuthAccount, type AuthUser, type Consent } from "./import-plan.ts";
 
 const SCOPES = ["openid", "profile", "email", "offline_access"];
-const RESOURCE = process.env.CADENCE_RESOURCE ?? "https://api.cadenceapp.cloud";
+const RESOURCE = process.env.CADENCE_RESOURCE ?? "https://api.plancadence.app";
 const apply = process.argv.includes("--apply");
 const clientIds = (process.env.CADENCE_CLIENT_IDS ?? "").split(",").filter(Boolean);
 const need = (name: string) => process.env[name] || (console.error(`Set ${name}.`), process.exit(2));
