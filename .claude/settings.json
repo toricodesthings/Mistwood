@@ -1,15 +1,4 @@
 {
-  "extraKnownMarketplaces": {
-    "toricodesthings": {
-      "source": {
-        "source": "github",
-        "repo": "toricodesthings/toris-stack"
-      }
-    }
-  },
-  "enabledPlugins": {
-    "toris-stack@toricodesthings": true
-  },
   "permissions": {
     "deny": [
       "Read(./.dev.vars*)",
