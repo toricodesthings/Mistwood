@@ -7,7 +7,14 @@ dist
 .env.*
 !.env.example
 vite.config.ts.timestamp-*
-/developer-docs/
+/developer-docs/updates/*
+!/developer-docs/updates/AGENTS.md
+!/developer-docs/updates/CLAUDE.md
+/developer-docs/archive/*
+!/developer-docs/archive/.gitkeep
+/developer-docs/trails/
+# shortcut: design screenshots stay local (about 180 MB), use LFS or a release asset if a clone ever needs them
+/developer-docs/design/**/*.png
 .playwright-mcp/
 .playwright-cli/
 /test-results/

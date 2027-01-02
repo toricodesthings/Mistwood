@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mistwood wireframe — Entrance 04, lit clearing</title>
+<link rel="stylesheet" href="../../../kit/kit.css" />
+<link rel="stylesheet" href="../../../kit/wood.css" />
+<style>
+    /* 04 Lit clearing: 01's exact composition with the optics pass. Light travels through the air instead of sitting on it,
+       and the card is lit by the same moon and hearth as the wood. */
+    :root {
+        /* Rim tint + frost tint stack to the core's 62%: 1 - 0.6 × 0.633. The text only ever sits on the core. */
+        --glass-fill: color-mix(in oklab, #0d0c0b 40%, transparent);
+        --frost: color-mix(in oklab, #0d0c0b 36.7%, transparent);
+        --lens-top: rgb(255 255 255 / 0.22);
+        --lens-glow: rgb(255 255 255 / 0.09);
+        --lens-caustic: color-mix(in oklab, var(--moonlight) 14%, transparent);
+        --control-fill: color-mix(in oklab, white 5.5%, transparent);
+        --control-catch: color-mix(in oklab, white 12%, transparent);
+        --shadow-control: rgb(0 0 0 / 0.7);
+        --shadow-mark: rgb(0 0 0 / 0.7);
+        --edge-cool: rgb(255 255 255 / 0.26);
+        --edge-warm: color-mix(in oklab, var(--hearth) 10%, transparent);
+        /* Night: a touch of frost on lit boughs and pine sides, never a white-out. */
+        --leaf-lit: color-mix(in oklab, #7c9886, #dde3dc 42%);
+    }
+    :root[data-theme="dawn"] {
+        /* 1 - 0.5 × 0.4 = 80% at the core: dark ink on a sunlit wood needs more frost than light ink at night. */
+        --glass-fill: color-mix(in oklab, #f6f1ea 50%, transparent);
+        --frost: color-mix(in oklab, #f6f1ea 60%, transparent);
+        --glass-sat: 1.25;
+        --lens-top: rgb(255 255 255 / 0.95);
+        --lens-glow: rgb(255 255 255 / 0.4);
+        --lens-caustic: color-mix(in oklab, var(--hearth) 20%, transparent);
+        --control-fill: color-mix(in oklab, white 58%, transparent);
+        /* One step deeper, so light label text clears 4.5:1 even at the lit button's brightened top. */
+        --accent-primary: #a23b22;
+        --accent-soft: color-mix(in oklab, #a23b22 12%, transparent);
+        --feedback-error: #7c4e05;
+        --control-catch: rgb(255 255 255 / 0.8);
+        --shadow-control: rgb(60 35 15 / 0.18);
+        --shadow-mark: rgb(60 35 15 / 0.2);
+        --edge-cool: rgb(255 255 255 / 0.7);
+        --edge-warm: color-mix(in oklab, var(--hearth) 22%, transparent);
+    }
+    /* First light in summer: a clear sky warming at the horizon, sunlit yellow-green leaves, needle tips catching the sun. */
+    :root[data-theme="dawn"] {
+        --sky-top: #9dbccb;
+        --sky-mid: #d6e0da;
+        --sky-low: #f7e3bd;
+        --moon: #fff7e4;
+        --moonlight: #ffe0a8;
+        --ridge: #a9b9ad;
+        --far: #7c9584;
+        --mid: #4d6a53;
+        --near: #26301f;
+        --bark-rim: #f5cf8e;
+        --floor: #6d7a4c;
+        --floor-far: #c3c7a0;
+        --moss: #6f9150;
+        --path: #c2ae8c;
+        --fog: #f7f3e6;
+        --leaf: #4a7049;
+        --leaf-lit: #d7e08a;
+        --grass-lit: #d9e290;
+        --bloom: #fff6d8;
+        --snow: #f0f1d6;
+        --mote: #fff3cf;
+    }
+    :root[data-theme="dawn"] .vignette {
+        background: radial-gradient(120% 90% at 50% 45%, transparent 65%, rgb(40 50 25 / 0.12) 100%);
+    }
+    .page {
+        padding-top: 7vh;
+    }
+    /* Liquid glass around frost: a clear rim bends the wood behind it like a lens (--lens, set by the script below in Chromium);
+       inside the padding the pane is frosted and tinted exactly as before, so text contrast never depends on the effect.
+       Thickness reads through light: a specular line on top, light gathering inside the top, a caustic pooling at the bottom. */
+    .door {
+        -webkit-backdrop-filter: blur(20px) saturate(var(--glass-sat, 1.6));
+        backdrop-filter: var(--lens, blur(20px)) saturate(var(--glass-sat, 1.6));
+        box-shadow:
+            inset 0 1px 0 var(--lens-top),
+            inset 0 0 0 1px var(--glass-edge-line),
+            inset 0 26px 32px -28px var(--lens-glow),
+            inset 0 -30px 38px -30px var(--lens-caustic),
+            var(--shadow-ambient);
+    }
+    /* Refractive rim: moonlight catches the top-right edge, a whisper of hearth the bottom-left. */
+    .door::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        padding: 1.5px;
+        border-radius: inherit;
+        corner-shape: var(--corner);
+        pointer-events: none;
+        background: linear-gradient(215deg, var(--edge-cool), color-mix(in oklab, var(--edge-cool) 25%, transparent) 26%, transparent 55%, var(--edge-warm));
+        -webkit-mask:
+            linear-gradient(#000 0 0) content-box,
+            linear-gradient(#000 0 0);
+        -webkit-mask-composite: xor;
+        mask-composite: exclude;
+    }
+    /* The frosted core: extra tint that fades in over the rim band, so the rim stays clear. */
+    .door > .door-frost {
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        border-radius: inherit;
+        corner-shape: var(--corner);
+        pointer-events: none;
+        background: var(--frost);
+        animation: none;
+        --fade: transparent 4px, #000 22px, #000 calc(100% - 22px), transparent calc(100% - 4px);
+        -webkit-mask: linear-gradient(90deg, var(--fade)), linear-gradient(180deg, var(--fade));
+        -webkit-mask-composite: source-in;
+        mask: linear-gradient(90deg, var(--fade)), linear-gradient(180deg, var(--fade));
+        mask-composite: intersect;
+    }
+    @media (prefers-reduced-transparency: reduce) {
+        :root,
+        :root[data-theme="dawn"] {
+            --glass-fill: var(--ground-base);
+            --frost: transparent;
+        }
+        .door {
+            -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+        }
+    }
+    /* Raised controls sit above the glass, the input sinks below it. */
+    .btn {
+        box-shadow:
+            inset 0 1px 0 var(--control-catch),
+            inset 0 0 0 1px var(--border-subtle),
+            0 6px 14px -8px var(--shadow-control);
+    }
+    .input {
+        background: color-mix(in oklab, var(--ground-void) 55%, transparent);
+    }
+    /* Dialogue type ladder: at most five sizes a page, none within 1.5px of another. Title, body and controls
+       (the 16px input floor; the lead line is body in soft ink), labels and meta, fine print. */
+    :root {
+        --t-title: 27px;
+        --t-body: 16px;
+        --t-label: 14px;
+        --t-fine: 12px;
+    }
+    .door h1,
+    .door .code .input {
+        font-size: var(--t-title);
+    }
+    .door,
+    .door .btn,
+    .door .input,
+    .notice,
+    .scopes li {
+        font-size: var(--t-body);
+    }
+    .field label,
+    .field .label,
+    .section > h2,
+    .door .muted,
+    .here {
+        font-size: var(--t-label);
+    }
+    .door > .muted,
+    .divider {
+        font-size: var(--t-fine);
+        line-height: 1.5;
+    }
+    /* One rhythm on the 4px grid: 8 inside a pair (label + field, title + line), 12 between sibling controls,
+       16 between groups, 24 between the card's sections, 32 around the edge. */
+    .door {
+        padding: 32px;
+        gap: 24px;
+    }
+    @media (max-width: 767px) {
+        .door {
+            padding: 24px;
+        }
+    }
+    .door .stack {
+        gap: 12px;
+    }
+    .door .stack.center {
+        gap: 8px;
+    }
+    .door .mark,
+    .door .pair {
+        margin-bottom: 8px;
+    }
+    .stack-lg,
+    .danger-zone {
+        gap: 16px;
+    }
+    .danger-zone {
+        padding: 20px;
+    }
+    .scopes {
+        gap: 4px;
+    }
+    .scopes li {
+        padding: 12px 16px;
+    }
+    .notice {
+        gap: 12px;
+        padding: 12px 16px;
+    }
+    /* Icons are cues, so they sit one ink step below their label; the alert keeps its colour because it carries the state. */
+    .btn:not(.lit) .icon {
+        color: var(--ink-soft);
+    }
+    .btn.quiet .icon,
+    .scopes li .icon {
+        color: var(--ink-muted);
+    }
+    .mark {
+        box-shadow:
+            inset 0 1px 0 var(--glass-rim),
+            0 0 0 1px var(--glass-edge-line),
+            0 10px 24px -14px var(--shadow-mark);
+    }
+</style>
+<script>
+    window.OPTION = {
+        name: "04 Lit clearing",
+        caption: "01's clearing with an optics pass: moonlight diffuses through the mist behind the pines, the cottage's open door lights the path home, the pond sits in its bank, the glass catches the same light. Night keeps a light winter: frost, a soft snow cover, a slow snowfall. First light is sunlit and summery.",
+        wood: {
+            seed: 11,
+            optics: true,
+            moon: { x: 1180, y: 150 },
+            cottage: { x: 320, s: 2 },
+            path: { from: 0.42, to: 0.225 },
+            pond: { x: 1300, y: 815, rx: 250 },
+            saplings: [[1150, 772, 120], [1455, 764, 175], [1330, 722, 80]],
+            beams: [0.62],
+            motes: 16,
+            trunks: [
+                { x: 110, w: 110, lean: 0.1, side: "l", branches: [{ y: 0.26, len: 230 }, { y: 0.52, len: 130 }] },
+                { x: 1500, w: 120, lean: -0.12, side: "r", branches: [{ y: 0.3, len: 150 }, { y: 0.52, len: 110 }] },
+            ],
+            canopy: [[60, 10, 190], [300, -40, 150], [1450, -30, 150], [1590, 30, 160]],
+        },
+    };
+</script>
+<script src="../../../kit/wood.js"></script>
+</head>
+<body>
+<script src="../../../kit/kit.js"></script>
+<script>
+    // Liquid-glass refraction: a displacement map that is neutral inside and bends the backdrop inward along an 18px rim; the rim stays sharp, the core frosts.
+    // shortcut: backdrop-filter: url() renders only in Chromium (others keep the frosted pane); the app rebuilds it on a ResizeObserver.
+    (() => {
+        const door = document.querySelector(".door");
+        door.append(Object.assign(document.createElement("i"), { className: "door-frost" }));
+        if (!navigator.userAgentData || matchMedia("(prefers-reduced-transparency: reduce)").matches) return;
+        const ns = "http://www.w3.org/2000/svg";
+        const holder = document.createElementNS(ns, "svg");
+        holder.setAttribute("width", "0");
+        holder.setAttribute("height", "0");
+        holder.setAttribute("aria-hidden", "true");
+        holder.style.position = "absolute";
+        document.body.append(holder);
+        const build = () => {
+            const w = Math.round(door.offsetWidth);
+            const h = Math.round(door.offsetHeight);
+            const e = 18;
+            const map = `<svg xmlns='${ns}' width='${w}' height='${h}'><defs><linearGradient id='x'><stop offset='0' stop-color='#000'/><stop offset='1' stop-color='#f00'/></linearGradient><linearGradient id='y' x2='0' y2='1'><stop offset='0' stop-color='#000'/><stop offset='1' stop-color='#0f0'/></linearGradient><filter id='b'><feGaussianBlur stdDeviation='5'/></filter></defs><rect width='${w}' height='${h}' fill='url(#x)'/><rect width='${w}' height='${h}' fill='url(#y)' style='mix-blend-mode:screen'/><rect x='${e}' y='${e}' width='${w - 2 * e}' height='${h - 2 * e}' rx='${e}' fill='rgb(128,128,0)' filter='url(#b)'/></svg>`;
+            const core = `<svg xmlns='${ns}' width='${w}' height='${h}'><filter id='b'><feGaussianBlur stdDeviation='5'/></filter><rect x='${e}' y='${e}' width='${w - 2 * e}' height='${h - 2 * e}' rx='${e}' fill='#fff' filter='url(#b)'/></svg>`;
+            holder.innerHTML = `<filter id="lens" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feImage href="data:image/svg+xml,${encodeURIComponent(map)}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="map"/><feImage href="data:image/svg+xml,${encodeURIComponent(core)}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="core"/><feDisplacementMap in="SourceGraphic" in2="map" scale="-48" xChannelSelector="R" yChannelSelector="G" result="bent"/><feGaussianBlur in="bent" stdDeviation="20" result="frost"/><feGaussianBlur in="bent" stdDeviation="2" result="clear"/><feComposite in="frost" in2="core" operator="in" result="f"/><feComposite in="clear" in2="core" operator="out" result="c"/><feMerge><feMergeNode in="c"/><feMergeNode in="f"/></feMerge></filter>`;
+            door.style.setProperty("--lens", "url(#lens)");
+        };
+        document.fonts.ready.then(build);
+        addEventListener("resize", build);
+    })();
+</script>
+</body>
+</html>

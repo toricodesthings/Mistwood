@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mistwood wireframe — 14 Quiet margin</title>
+<script src="/theme.js"></script>
+<link rel="stylesheet" href="/developer-docs/design/wireframes/app-kit/kit.css" />
+<link rel="stylesheet" href="./option.css" />
+</head>
+<body>
+<div id="root"></div>
+<script type="module">
+    import "/src/app.css";
+    import { mountScene } from "./scene.tsx";
+    import * as w from "./world.ts";
+    mountScene({
+        name: "14 Quiet margin",
+        caption: "A deep, nearly solid side bar, flush left. The card centres between it and home; a heading and space alone set sections apart.",
+        camera: { step: 220, tilt: -16 },
+        wood: {
+            seed: 31,
+            cottage: { x: 1240, s: 3.4 },
+            path: { from: 0.5, to: 0.752 },
+            pond: { x: 380, y: 884, rx: 150 },
+            saplings: [[1470, 770, 110], [900, 760, 100], [640, 744, 70]],
+            beams: [0.5],
+            motes: 12,
+            trunks: [{ x: -50, w: 130, lean: 0.08, side: "l", branches: [{ y: 0.28, len: 200 }, { y: 0.55, len: 110 }] }],
+            canopy: [[-40, -10, 180], [1520, -40, 170], [1640, 30, 150]],
+        },
+        props: (c) => {
+            const [hx, hy, s] = w.home(c, 0.86);
+            return {
+                mid: w.woodpile([w.front(c, -31)[0], 646], s / 2, 5) + w.bench([hx + 6 * s, hy + 9 * s], s * 0.57),
+                floor: w.pathLanterns(c, [0.14, 0.38, 0.7], 0.8),
+            };
+        },
+    });
+</script>
+</body>
+</html>

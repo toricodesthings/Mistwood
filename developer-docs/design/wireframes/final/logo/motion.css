@@ -1,0 +1,31 @@
+/* Proof that every part moves alone: one arrival, then slow loops (7s or longer, manifesto §5). */
+.mwr .part { transform-box: view-box; }
+@media (prefers-reduced-motion: no-preference) {
+    .mwr .line { stroke-dasharray: 1 2; animation: draw 1500ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+    .mwr .tooth { transform-origin: 270px 440px; animation: sprout 600ms cubic-bezier(0.34, 1.4, 0.64, 1) 450ms backwards; }
+    .mwr .leaf { transform-box: fill-box; transform-origin: 100% 100%; animation: sprout 800ms cubic-bezier(0.34, 1.4, 0.64, 1) 900ms backwards, flutter 7s ease-in-out 1700ms infinite; }
+    .mwr .leaf.right { transform-origin: 0 100%; }
+    .mwr .berry { transform-box: fill-box; transform-origin: center; animation: sprout 500ms cubic-bezier(0.34, 1.4, 0.64, 1) 1200ms backwards; }
+    .mwr .berry:nth-child(2) { animation-delay: 1270ms; }
+    .mwr .berry:nth-child(3) { animation-delay: 1340ms; }
+    .mwr .berry:nth-child(4) { animation-delay: 1410ms; }
+    #mwr-night, #mwr-home, #mwr-window { animation: appear 900ms 400ms backwards; }
+    #mwr-grain, #mwr-glint, #mwr-hare { animation: appear 900ms 1300ms backwards; }
+    #mwr-way { animation: appear 900ms 1100ms backwards; }
+    #mwr-moon { animation: rise 1400ms cubic-bezier(0.16, 1, 0.3, 1) 500ms backwards; }
+    #mwr-far, #mwr-near { transform-origin: 256px 350px; animation: grow 1000ms cubic-bezier(0.16, 1, 0.3, 1) 500ms backwards; }
+    #mwr-mist { animation: appear 900ms 600ms backwards, slide 11s ease-in-out 1500ms infinite; }
+    #mwr-smoke { transform-origin: 273px 274px; animation: appear 900ms 1300ms backwards, curl 8s ease-in-out 2200ms infinite; }
+    #mwr-stars, #mwr-firefly { animation: appear 900ms 1300ms backwards, glimmer 7s ease-in-out 2200ms infinite; }
+    #mwr-owl { transform-origin: 173px 262px; animation: appear 900ms 1600ms backwards, blink 9s 2500ms infinite; }
+}
+@keyframes draw { from { stroke-dashoffset: 1; } }
+@keyframes appear { from { opacity: 0; } }
+@keyframes sprout { from { opacity: 0; transform: scale(0.3); } }
+@keyframes grow { from { opacity: 0; transform: scaleY(0.7); } }
+@keyframes rise { from { opacity: 0; transform: translateY(70px); } }
+@keyframes flutter { 50% { transform: rotate(2deg); } }
+@keyframes slide { 50% { transform: translateX(14px); } }
+@keyframes curl { 50% { transform: skewX(9deg); } }
+@keyframes glimmer { 50% { opacity: 0.4; } }
+@keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }

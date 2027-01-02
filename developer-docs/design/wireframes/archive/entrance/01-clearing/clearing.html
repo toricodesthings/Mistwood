@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mistwood wireframe — Entrance 01, clearing</title>
+<link rel="stylesheet" href="../../../kit/kit.css" />
+<link rel="stylesheet" href="../../../kit/wood.css" />
+<style>
+    /* 01 Clearing: Cadence's card page, moved into the wood. The card stands centred in a moonlit glade,
+       two leafy trunks frame it, the path runs behind it to a lit cottage off to one side,
+       a half-frozen pond and snowy saplings fill the far side. */
+    .page {
+        padding-top: 7vh;
+    }
+</style>
+<script>
+    window.OPTION = {
+        name: "01 Clearing",
+        caption: "Centred glade, two leafy trunks frame it. Familiar from Cadence; the path leads home to a lit cottage, blooms glow along its edges, a half-frozen pond holds the moon.",
+        wood: {
+            seed: 11,
+            moon: { x: 1180, y: 150 },
+            cottage: { x: 330, s: 1.7 },
+            path: { from: 0.42, to: 0.21 },
+            pond: { x: 1300, y: 815, rx: 250 },
+            saplings: [[1150, 772, 120], [1455, 764, 175], [1330, 722, 80]],
+            beams: [0.62],
+            motes: 16,
+            trunks: [
+                { x: 110, w: 110, lean: 0.1, side: "l", branches: [{ y: 0.26, len: 230 }, { y: 0.52, len: 130 }] },
+                { x: 1500, w: 120, lean: -0.12, side: "r", branches: [{ y: 0.3, len: 150 }, { y: 0.52, len: 110 }] },
+            ],
+            canopy: [[60, 10, 190], [300, -40, 150], [1450, -30, 150], [1590, 30, 160]],
+        },
+    };
+</script>
+<script src="../../../kit/wood.js"></script>
+</head>
+<body>
+<script src="../../../kit/kit.js"></script>
+</body>
+</html>

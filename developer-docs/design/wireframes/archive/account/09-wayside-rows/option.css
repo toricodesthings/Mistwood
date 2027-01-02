@@ -1,0 +1,118 @@
+/* 09: 02's labelled rail; the page title stands on the wood and every row is its own glass card, the wood showing between them. */
+.shell {
+    position: relative;
+    z-index: 2;
+    min-height: 100dvh;
+    display: grid;
+    grid-template-columns: auto minmax(0, 520px);
+    justify-content: start;
+    align-items: start;
+    gap: 40px;
+    padding: 24px 24px 48px;
+}
+.shell > .rail {
+    position: sticky;
+    top: 24px;
+    padding: 12px;
+    animation: rise 300ms var(--ease-out-expo) 60ms backwards;
+}
+.shell > .rail[data-open] {
+    width: 232px;
+}
+.shell > .rail > :last-child {
+    margin-top: 16px;
+}
+.wayside {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: calc(12vh - 24px);
+}
+.wayside > * {
+    animation: rise 300ms var(--ease-out-expo) backwards;
+    animation-delay: calc(100ms + var(--i, 0) * 35ms);
+}
+.wayside > :nth-child(2) { --i: 1; }
+.wayside > :nth-child(3) { --i: 2; }
+.wayside > :nth-child(4) { --i: 3; }
+.wayside > :nth-child(5) { --i: 4; }
+/* The title reads on the wood through a soft pool of shade, not a band across the scene. */
+.page-head {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 0 4px 12px;
+    background: radial-gradient(closest-side, color-mix(in oklab, var(--ground-void) 60%, transparent) 45%, transparent);
+    text-shadow: 0 1px 10px var(--ground-void);
+}
+.page-head .soft {
+    font-size: var(--t-label);
+}
+.wayside > .section {
+    gap: 12px;
+}
+.wayside :is(.item, .head, .field, .danger-zone) {
+    padding: 16px;
+    border-radius: var(--r-item);
+    corner-shape: var(--corner);
+    background:
+        radial-gradient(120% 90% at 50% -10%, var(--glass-glow), transparent 62%),
+        color-mix(in oklab, var(--glass-fill), var(--frost));
+    -webkit-backdrop-filter: blur(20px) saturate(var(--glass-sat, 1.6));
+    backdrop-filter: blur(20px) saturate(var(--glass-sat, 1.6));
+    box-shadow:
+        inset 0 1px 0 var(--lens-top),
+        inset 0 0 0 1px var(--glass-edge-line),
+        var(--shadow-ambient);
+}
+/* Off the glass, fine print takes the softer ink so it holds against the trees. */
+.wayside > :is(.fine, .foot) {
+    text-shadow: 0 1px 10px var(--ground-void);
+}
+.wayside > .fine {
+    color: var(--ink-soft);
+    font-size: var(--t-fine);
+    line-height: 1.5;
+    padding: 4px 4px 0;
+}
+.wayside > .foot {
+    justify-content: start;
+    padding-inline: 4px;
+}
+.who {
+    font-weight: 500;
+}
+@media (max-width: 767px) {
+    .shell {
+        display: block;
+        padding: 24px 16px 104px;
+    }
+    .wayside {
+        padding-top: 0;
+    }
+    .shell > .rail,
+    .shell > .rail[data-open] {
+        position: fixed;
+        top: auto;
+        bottom: 16px;
+        left: 50%;
+        z-index: 3;
+        translate: -50% 0;
+        min-height: 0;
+        flex-direction: row;
+        width: auto;
+        padding: 8px;
+    }
+    .shell > .rail[data-open] .rail-toggle,
+    .shell > .rail[data-open] .rail-link span {
+        display: none;
+    }
+    .shell > .rail[data-open] .rail-link {
+        width: 44px;
+        padding: 0;
+        justify-content: center;
+    }
+    .shell > .rail > :last-child {
+        margin: 0 0 0 8px;
+    }
+}

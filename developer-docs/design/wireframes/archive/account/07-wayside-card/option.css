@@ -1,0 +1,78 @@
+/* 07: 02's labelled rail at the left edge, 01's glass card beside it; the pair sits left so the right of the wood stays open. */
+.shell {
+    position: relative;
+    z-index: 2;
+    min-height: 100dvh;
+    display: grid;
+    grid-template-columns: auto minmax(0, 520px);
+    justify-content: start;
+    align-items: start;
+    gap: 40px;
+    padding: 24px 24px 48px;
+}
+.shell > .rail {
+    position: sticky;
+    top: 24px;
+    padding: 12px;
+    animation: rise 300ms var(--ease-out-expo) 60ms backwards;
+}
+.shell > .rail[data-open] {
+    width: 232px;
+}
+.shell > .rail > :last-child {
+    margin-top: 16px;
+}
+.shell > .door {
+    width: 100%;
+    margin-top: calc(12vh - 24px);
+}
+.page-head {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.page-head .soft {
+    font-size: var(--t-label);
+}
+.door > .fine {
+    color: var(--ink-muted);
+    font-size: var(--t-fine);
+    line-height: 1.5;
+}
+.who {
+    font-weight: 500;
+}
+@media (max-width: 767px) {
+    .shell {
+        display: block;
+        padding: 24px 16px 104px;
+    }
+    .shell > .door {
+        margin-top: 0;
+    }
+    .shell > .rail,
+    .shell > .rail[data-open] {
+        position: fixed;
+        top: auto;
+        bottom: 16px;
+        left: 50%;
+        z-index: 3;
+        translate: -50% 0;
+        min-height: 0;
+        flex-direction: row;
+        width: auto;
+        padding: 8px;
+    }
+    .shell > .rail[data-open] .rail-toggle,
+    .shell > .rail[data-open] .rail-link span {
+        display: none;
+    }
+    .shell > .rail[data-open] .rail-link {
+        width: 44px;
+        padding: 0;
+        justify-content: center;
+    }
+    .shell > .rail > :last-child {
+        margin: 0 0 0 8px;
+    }
+}

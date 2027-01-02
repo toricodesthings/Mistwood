@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mistwood wireframe — 06 Old pine rise</title>
+<script src="/theme.js"></script>
+<link rel="stylesheet" href="/developer-docs/design/wireframes/app-kit/kit.css" />
+<link rel="stylesheet" href="./option.css" />
+</head>
+<body>
+<div id="root"></div>
+<script type="module">
+    import "/src/app.css";
+    import { mountScene } from "./scene.tsx";
+    import * as w from "./world.ts";
+    mountScene({
+        name: "06 Old pine rise",
+        caption: "Step off the path to the right and up a small rise under an old pine, looking up. Home sits across the meadow on the left, the sky opens wide, a lantern cairn marks the rise. The pond is a rim of ice below.",
+        // Sidestep right, walk a little and tilt up: the cottage nears on the left, the sky and ridge open over the page.
+        camera: { toward: [1064, 846], push: 1, turn: 110, step: -220, tilt: 50 },
+        wood: {
+            moon: { x: 1287, y: 178 },
+            cottage: { x: 200, s: 2.5 },
+            path: { from: 0.04, to: 0.153 },
+            pond: { x: 1250, y: 995, rx: 280 },
+            saplings: [[820, 690, 70], [1000, 705, 95], [1250, 730, 120]],
+            beams: [0.5],
+            motes: 14,
+            trunks: [{ x: 1520, w: 190, lean: -0.14, side: "r", branches: [{ y: 0.16, len: 320 }, { y: 0.38, len: 190 }] }],
+            canopy: [[1380, -50, 210], [1580, 10, 200]],
+        },
+        props: (c) => ({
+            mid: w.woodpile([w.front(c, -31)[0], 646], c.cottage.s / 2, 5),
+            floor: w.cairn([1330, 905], 1.7) + w.pathLanterns(c, [0.28, 0.62], 0.62),
+        }),
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mistwood logo: three options</title>
+<link rel="stylesheet" href="/src/app.css" />
+<link rel="stylesheet" href="./motion.css" />
+<style>
+    html, body { height: auto; overflow: auto; }
+    body { margin: 0; background: var(--ground-base); color: var(--ink-primary); font-family: var(--font-sans); }
+    main { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 40px; max-width: 1360px; margin: 0 auto; padding: 40px 24px; }
+    section { display: grid; justify-items: center; align-content: start; gap: 16px; text-align: center; }
+    .big { width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+    .big svg { display: block; width: 100%; height: auto; }
+    .sizes { display: flex; align-items: center; gap: 20px; }
+    h1 { margin: 0; font: 500 var(--t-title)/1.2 var(--font-display); }
+    p { margin: 0; max-width: 38ch; font-size: var(--t-label); line-height: 1.55; color: var(--ink-soft); }
+</style>
+</head>
+<body>
+<main></main>
+<script type="module">
+    const OPTIONS = [
+        ["01-lantern-gate", "Lantern gate", "The door. Two old trees lean together, and a lantern hangs where they cross. Its flame is a keyhole."],
+        ["02-keyhole-pine", "Keyhole pine", "The lock. The moon and the path below it make a keyhole, and another wood waits on the other side."],
+        ["03-key-tree", "Key tree", "The key. Two vines braid into a trunk and open into a crown that holds the whole wood."],
+    ];
+    const main = document.querySelector("main");
+    for (const [dir, name, text] of OPTIONS) {
+        const svg = await (await fetch(`./${dir}/logo.svg`)).text();
+        main.insertAdjacentHTML("beforeend", `<section><button class="big" aria-label="Play ${name} again">${svg}</button><div class="sizes">${[96, 56, 32, 24].map((s) => `<img src="./${dir}/logo.svg" width="${s}" height="${s}" alt="" />`).join("")}</div><h1>${name}</h1><p>${text}</p></section>`);
+        const big = main.lastElementChild.querySelector(".big");
+        big.onclick = () => { big.innerHTML = svg; };
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mistwood wireframe — 01 Rail beside the card</title>
+<script src="/theme.js"></script>
+<link rel="stylesheet" href="/developer-docs/design/wireframes/app-kit/kit.css" />
+<link rel="stylesheet" href="./option.css" />
+</head>
+<body>
+<div id="root"></div>
+<script type="module">
+    import "/src/app.css";
+    import { h } from "preact";
+    import { boot, Page, Rail } from "./pages.tsx";
+    const Layout = ({ data }) =>
+        h("main", { class: "shell" }, h(Rail), h("div", { class: "door account" }, h(Page, { data }), h("i", { class: "door-frost", "aria-hidden": "true" })));
+    boot({ name: "01 Rail beside the card", caption: "A slim icon rail docks beside one glass card; each page is one card. Closest to today, the wood stays open on both sides." }, Layout);
+</script>
+</body>
+</html>

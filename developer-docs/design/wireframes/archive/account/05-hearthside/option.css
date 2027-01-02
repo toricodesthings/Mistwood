@@ -1,0 +1,68 @@
+/* Scenes show the account in 01 (rail beside the card) so each view is judged with the UI it will carry. */
+.shell {
+    position: relative;
+    z-index: 2;
+    min-height: 100dvh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 12vh 20px 40px;
+}
+.shell > .rail {
+    position: sticky;
+    top: 12vh;
+    animation: rise 300ms var(--ease-out-expo) 60ms backwards;
+}
+.shell > .door {
+    width: min(560px, 100%);
+}
+.page-head {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.page-head .soft,
+.door > .fine {
+    font-size: var(--t-label);
+}
+.door > .fine {
+    color: var(--ink-muted);
+    font-size: var(--t-fine);
+    line-height: 1.5;
+}
+.who {
+    font-weight: 500;
+}
+@media (max-width: 767px) {
+    .shell {
+        padding: 24px 16px 104px;
+    }
+    .shell > .rail {
+        position: fixed;
+        top: auto;
+        bottom: 16px;
+        left: 50%;
+        z-index: 3;
+        translate: -50% 0;
+        flex-direction: row;
+        width: auto;
+    }
+    .shell > .rail .rail-toggle {
+        display: none;
+    }
+}
+
+/* Scenes: the camera move replaces the opener's entrance, so the layers' own entrances stay off; the slow loops stay. */
+.wood :is(.sky, .stars, .ridge, .midwood, .floor, .trunk-l, .trunk-r, .canopy) {
+    animation: none;
+}
+.wood .fog-far {
+    animation: drift 140s linear infinite alternate;
+}
+.wood .fog-mid {
+    animation: drift 100s linear -30s infinite alternate-reverse;
+}
+.wood .fog-near {
+    animation: drift 70s linear -10s infinite alternate;
+}

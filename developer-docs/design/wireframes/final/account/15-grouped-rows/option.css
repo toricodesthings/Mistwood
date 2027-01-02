@@ -1,0 +1,383 @@
+/* A full-height side bar flush with the left edge, and the page as one wide glass card centred beside it. */
+:root {
+    --side: 256px;
+    --hairline: color-mix(in oklab, var(--ink-primary) 11%, transparent);
+}
+.shell {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: var(--side) minmax(0, 1fr);
+    height: 100dvh;
+}
+.side {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    min-height: 0;
+    padding: 16px 12px;
+    overflow-y: auto;
+    animation: side-in 420ms var(--ease-out-expo) backwards;
+}
+@keyframes side-in {
+    from {
+        opacity: 0;
+        translate: -12px 0;
+    }
+}
+.side-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 56px;
+    padding: 0 12px;
+    color: var(--ink-primary);
+    text-decoration: none;
+    font: 520 var(--t-title)/1 var(--font-display);
+}
+.side-head svg {
+    flex: none;
+    width: 32px;
+    height: 32px;
+}
+.side-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+.side-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.side-label {
+    margin: 0 0 4px;
+    padding: 0 12px;
+    font: 600 var(--t-fine)/1.2 var(--font-sans);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+}
+.side .rail-link .icon {
+    width: 20px;
+    height: 20px;
+}
+.side .rail-link {
+    display: flex;
+    align-items: center;
+    justify-content: start;
+    gap: 12px;
+    width: 100%;
+    height: 48px;
+    padding: 0 12px;
+    font: 520 var(--t-body)/1 var(--font-display);
+    white-space: nowrap;
+}
+.side-foot {
+    margin-top: auto;
+}
+.stage {
+    display: grid;
+    place-items: start center;
+    min-height: 0;
+    padding: 96px 48px 48px;
+}
+.stage > .door {
+    width: min(100%, 580px);
+    justify-self: start;
+    margin-inline-start: clamp(0px, 6vw, 96px);
+    max-height: calc(100dvh - 144px);
+    padding: 0;
+    gap: 0;
+}
+.card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+    min-height: 0;
+    padding: 40px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklab, var(--ink-muted) 45%, transparent) transparent;
+    mask-image: linear-gradient(transparent, #000 24px, #000 calc(100% - 24px), transparent);
+}
+.page-head {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.page-head .soft {
+    margin: 0;
+}
+.group {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.group-title {
+    margin: 0;
+}
+.group-note {
+    margin: 0;
+    max-width: 60ch;
+    color: var(--ink-soft);
+    line-height: 1.6;
+    text-wrap: pretty;
+}
+.prose > * {
+    margin: 0;
+}
+.prose > * + * {
+    margin-top: 8px;
+}
+.prose ul {
+    padding-left: 20px;
+}
+.rows {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.wf-caption {
+    left: calc(var(--side) + 16px);
+}
+@media (max-width: 767px) {
+    .shell {
+        display: block;
+        height: auto;
+    }
+    .side {
+        position: sticky;
+        top: 0;
+        z-index: 3;
+        flex-direction: row;
+        align-items: center;
+        gap: 2px;
+        padding: 8px;
+        overflow-x: auto;
+    }
+    .side-head {
+        display: none;
+    }
+    .side-nav,
+    .side-group {
+        flex-direction: row;
+        gap: 2px;
+    }
+    .side-label,
+    .side-head span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    .side .rail-link {
+        width: 44px;
+        padding: 0;
+        justify-content: center;
+    }
+    .side-foot {
+        margin: 0 0 0 auto;
+    }
+    .side-group + .side-group::before {
+        display: none;
+    }
+    .stage {
+        padding: 16px 16px 48px;
+    }
+    .stage > .door {
+        width: 100%;
+        margin-inline-start: 0;
+        max-height: none;
+    }
+    .card-body {
+        padding: 24px;
+    }
+    .wf-caption {
+        left: 16px;
+    }
+}
+/* 15: a side bar of mist that feathers into the wood with no edge; inside the card, each section is one list, its rows
+   divided by lit separators instead of each sitting on its own fill. */
+.side {
+    background: linear-gradient(
+        90deg,
+        color-mix(in oklab, var(--ground-void) 80%, transparent),
+        color-mix(in oklab, var(--ground-void) 62%, transparent) 72%,
+        transparent
+    );
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    mask-image: linear-gradient(90deg, #000 82%, transparent);
+}
+.card-body {
+    gap: 36px;
+}
+.group-title {
+    font: 600 var(--t-label)/1.3 var(--font-sans);
+    color: var(--ink-primary);
+}
+.group {
+    gap: 4px;
+}
+.rows {
+    gap: 0;
+}
+.rows > .item {
+    padding-inline: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+}
+.group .item > .btn.quiet {
+    margin-inline-end: -14px;
+}
+.rows > div.item:hover {
+    background: none;
+    box-shadow: none;
+}
+.lead:has(> .app-dot) {
+    background: none;
+}
+.rows > .item + .item::before,
+.side-group + .side-group::before {
+    content: "";
+    position: absolute;
+    inset: -2.5px 0 auto;
+    height: 5px;
+    pointer-events: none;
+    /* Separator: a lit dot in the middle of a line that is brightest at its centre and fades out to both ends. */
+    background:
+        radial-gradient(circle, var(--ink-soft) 1.6px, transparent 2.4px) center / 5px 5px no-repeat,
+        linear-gradient(90deg, transparent, color-mix(in oklab, var(--ink-soft) 55%, transparent), transparent) center / 100% 1px no-repeat;
+}
+.rows > .item,
+.side-group {
+    position: relative;
+}
+.side-group + .side-group {
+    padding-top: 24px;
+}
+/* The mist fades the side bar out to the right, so the selected row fades with it instead of ending in a hard edge. */
+@media (min-width: 768px) {
+    .side .rail-link[aria-current="page"],
+    .side .rail-link:hover {
+        width: calc(100% + 12px);
+        border-start-end-radius: 0;
+        border-end-end-radius: 0;
+        background: var(--hover-fill);
+    }
+}
+.side .rail-link .short {
+    display: none;
+}
+.group-note + .rows {
+    margin-top: 8px;
+}
+/* Scenes: the camera move replaces the opener's entrance, so the layers' own entrances stay off; the slow loops stay. */
+.wood :is(.sky, .stars, .ridge, .midwood, .floor, .trunk-l, .trunk-r, .canopy) {
+    animation: none;
+}
+.wood .fog-far {
+    animation: drift 140s linear infinite alternate;
+}
+.wood .fog-mid {
+    animation: drift 100s linear -30s infinite alternate-reverse;
+}
+.wood .fog-near {
+    animation: drift 70s linear -10s infinite alternate;
+}
+/* Phone: the side bar becomes one floating liquid-glass dock at the bottom, every page a round button, nothing scrolls. */
+@media (max-width: 767px) {
+    .side {
+        position: fixed;
+        top: auto;
+        bottom: max(12px, env(safe-area-inset-bottom));
+        left: 50%;
+        translate: -50% 0;
+        width: max-content;
+        max-width: calc(100% - 16px);
+        gap: 8px;
+        padding: 8px;
+        overflow: visible;
+        border-radius: 999px;
+        corner-shape: round;
+        mask-image: none;
+        background:
+            radial-gradient(120% 90% at 50% -10%, var(--glass-glow), transparent 62%),
+            var(--glass-fill);
+        -webkit-backdrop-filter: blur(20px) saturate(var(--glass-sat, 1.6));
+        backdrop-filter: blur(20px) saturate(var(--glass-sat, 1.6));
+        box-shadow:
+            inset 0 1px 0 var(--lens-top),
+            inset 0 0 0 1px var(--glass-edge-line),
+            var(--shadow-ambient);
+        animation: none;
+    }
+    .side-group + .side-group {
+        padding-top: 0;
+    }
+    .side-foot {
+        margin: 0;
+    }
+    .side .rail-link {
+        flex-direction: column;
+        gap: 4px;
+        width: 64px;
+        height: 52px;
+        border-radius: 18px;
+        font: 520 var(--t-fine)/1 var(--font-display);
+    }
+    .side .rail-link .long {
+        display: none;
+    }
+    .side .rail-link .short {
+        display: inline;
+    }
+    .side .rail-link[aria-current="page"],
+    .side .rail-link:hover {
+        background: var(--hover-fill);
+    }
+    .stage {
+        padding-bottom: 96px;
+    }
+    .side-group:has(> [href*="view=help"]),
+    .side-foot {
+        display: none;
+    }
+}
+@media (min-width: 768px) {
+    .phone-only {
+        display: none !important;
+    }
+}
+.rows > a.item {
+    color: inherit;
+    text-decoration: none;
+}
+/* Delete sits last in Browse on phone, kept out of the dock so it can't be hit by accident. */
+.rows > .item.danger {
+    margin-top: 16px;
+}
+.rows > .item.danger::before {
+    display: none;
+}
+.chev .icon {
+    rotate: -90deg;
+    color: var(--ink-muted);
+}
+/* First light: the sunlit wood behind is bright and busy, so the mist is thicker there to keep the side bar legible. */
+@media (min-width: 768px) {
+    :root[data-theme="light"] .side {
+        background: linear-gradient(
+            90deg,
+            color-mix(in oklab, var(--ground-void) 88%, transparent),
+            color-mix(in oklab, var(--ground-void) 72%, transparent) 72%,
+            transparent
+        );
+        -webkit-backdrop-filter: blur(24px) saturate(0.8);
+        backdrop-filter: blur(24px) saturate(0.8);
+    }
+}

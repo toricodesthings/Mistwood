@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mistwood wireframe — 04 Up the path</title>
+<script src="/theme.js"></script>
+<link rel="stylesheet" href="/developer-docs/design/wireframes/app-kit/kit.css" />
+<link rel="stylesheet" href="./option.css" />
+</head>
+<body>
+<div id="root"></div>
+<script type="module">
+    import "/src/app.css";
+    import { mountScene } from "./scene.tsx";
+    import * as w from "./world.ts";
+    mountScene({
+        name: "04 Up the path",
+        caption: "A steady walk up the path with a slight turn left. The cottage is nearer, lanterns now line the way home, the pond slips past on the right.",
+        // Walk toward a point right of the cottage and turn a little left: it passes closer on the left, the moon swings clear of the card.
+        camera: { toward: [770, 646], push: 1.43, turn: 110 },
+        wood: {
+            moon: { x: 1308, y: 128 },
+            cottage: { x: 250, s: 2.8 },
+            path: { from: 0.46, to: 0.1875 },
+            pond: { x: 1730, y: 905, rx: 300 },
+            saplings: [[1252, 742, 110]],
+            beams: [0.7],
+            motes: 10,
+            trunks: [
+                { x: -30, w: 120, lean: 0.1, side: "l", branches: [{ y: 0.24, len: 200 }] },
+                { x: 1400, w: 130, lean: -0.08, side: "r", branches: [{ y: 0.3, len: 170 }, { y: 0.52, len: 110 }] },
+            ],
+            canopy: [[-20, 0, 170], [1500, -30, 160], [1620, 40, 150]],
+        },
+        props: (c) => {
+            const s = c.cottage.s;
+            const rail = [0, 0.06, 0.13, 0.22].map((t) => {
+                const [x, y, half] = w.pathAt(c, t);
+                const k = 0.9 * (1 + 3 * t);
+                return [x + half + 14 * k, y, k];
+            });
+            return {
+                mid: w.woodpile([w.front(c, -31)[0], 646], s / 2, 5),
+                floor: w.fence(rail) + w.pathLanterns(c, [0.16, 0.36, 0.74], 0.72),
+            };
+        },
+    });
+</script>
+</body>
+</html>

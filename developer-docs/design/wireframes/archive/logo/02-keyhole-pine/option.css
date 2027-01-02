@@ -1,0 +1,4 @@
+/* The mark stands free, as Wisp's and Mixlog's do, instead of sitting small in a tile. */
+body .mark { width: 88px; height: 88px; background: none; box-shadow: none; }
+body .mark svg { width: 88px; height: 88px; }
+body .pair-mw svg { width: 40px; height: 40px; }

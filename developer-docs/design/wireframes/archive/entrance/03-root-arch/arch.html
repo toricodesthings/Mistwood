@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mistwood wireframe — Entrance 03, root arch</title>
+<link rel="stylesheet" href="../../../kit/kit.css" />
+<link rel="stylesheet" href="../../../kit/wood.css" />
+<style>
+    /* 03 Root arch: two old trunks lean together into a doorway; the moon hangs in it. The card is the door,
+       arched at the top to echo the trees. The most "threshold"; the most personality. */
+    .page {
+        padding-top: 12vh;
+    }
+    .door {
+        padding-top: 44px;
+        text-align: center;
+        border-radius: 200px 200px var(--r-card) var(--r-card) / 110px 110px var(--r-card) var(--r-card);
+        corner-shape: round;
+        background:
+            radial-gradient(90% 60% at 50% 0%, color-mix(in oklab, var(--moonlight) 12%, transparent), transparent 70%),
+            var(--glass-fill);
+        animation-name: door-open;
+    }
+    .door .mark,
+    .door .row,
+    .door .app-chip {
+        justify-content: center;
+    }
+    .door .row:has(.app-dot.lg) {
+        flex-direction: column;
+    }
+    .door .field,
+    .door .scopes,
+    .door .notice {
+        text-align: start;
+    }
+    .door.account {
+        border-radius: 160px 160px var(--r-card) var(--r-card) / 80px 80px var(--r-card) var(--r-card);
+        text-align: start;
+    }
+    .door.account > .row:first-child {
+        flex-direction: column;
+        text-align: center;
+    }
+    /* The door opens from its threshold: scale up from the bottom edge, like stepping closer. */
+    @keyframes door-open {
+        from {
+            opacity: 0;
+            scale: 0.92;
+            transform-origin: 50% 100%;
+            filter: blur(8px);
+        }
+    }
+</style>
+<script>
+    window.OPTION = {
+        name: "03 Root arch",
+        caption: "Two trunks lean into a doorway with the moon inside it; the card is the door. Strongest personality, symmetric and still.",
+        wood: {
+            seed: 5,
+            moon: { x: 800, y: 120 },
+            cottage: { x: 1260, s: 0.9 },
+            path: { from: 0.5, to: 0.5 },
+            glade: 0.5,
+            beams: [0.46],
+            trunks: [
+                { x: 330, w: 140, lean: 1.85, side: "l", branches: [{ y: 0.42, len: 160, moss: 3 }] },
+                { x: 1270, w: 140, lean: -1.85, side: "r", branches: [{ y: 0.38, len: 170, moss: 3 }] },
+                { x: 30, w: 90, lean: 0.02, side: "l", branches: [] },
+                { x: 1580, w: 90, lean: -0.02, side: "r", branches: [] },
+            ],
+            canopy: [[640, -30, 200], [960, -30, 200], [800, -50, 220], [120, 0, 160], [1480, 0, 160]],
+        },
+    };
+</script>
+<script src="../../../kit/wood.js"></script>
+</head>
+<body>
+<script src="../../../kit/kit.js"></script>
+</body>
+</html>

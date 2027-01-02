@@ -1,0 +1,107 @@
+/* 03: one card holding a labelled rail (the spine) and the page, set right of centre to leave the cottage its ground. */
+.shell {
+    position: relative;
+    z-index: 2;
+    min-height: 100dvh;
+    display: flex;
+    justify-content: flex-end;
+    align-items: flex-start;
+    padding: 10vh max(20px, 6vw) 40px;
+}
+.door.book {
+    width: min(820px, 100%);
+    min-height: 440px;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 0;
+    padding: 12px;
+}
+.book > .rail {
+    background: none;
+    box-shadow: none;
+    padding: 8px;
+}
+.book > .rail[data-open] {
+    width: 232px;
+}
+.book > .rail > :last-child {
+    margin-top: 16px;
+}
+.leaf-page {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding: 20px 20px 20px 32px;
+    box-shadow: inset 1px 0 0 var(--glass-edge-line);
+}
+.leaf-page > * {
+    animation: rise 300ms var(--ease-out-expo) backwards;
+    animation-delay: calc(140ms + var(--i, 0) * 35ms);
+}
+.leaf-page > :nth-child(2) { --i: 1; }
+.leaf-page > :nth-child(3) { --i: 2; }
+.leaf-page > :nth-child(4) { --i: 3; }
+.leaf-page > :nth-child(5) { --i: 4; }
+.leaf-page > .foot {
+    margin-top: auto;
+    justify-content: start;
+}
+.page-head {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.page-head .soft {
+    font-size: var(--t-label);
+}
+.leaf-page > .fine {
+    color: var(--ink-muted);
+    font-size: var(--t-fine);
+    line-height: 1.5;
+}
+.who {
+    font-weight: 500;
+}
+@media (max-width: 767px) {
+    .shell {
+        padding: 24px 16px 104px;
+    }
+    .door.book {
+        min-height: 0;
+        padding: 0;
+    }
+    .leaf-page {
+        padding: 24px;
+        box-shadow: none;
+    }
+    /* The book's glass makes it the containing block for fixed children, so the dock sticks to the bottom instead. */
+    .door.book {
+        flex-direction: column;
+    }
+    .door.book > .rail[data-open] {
+        position: sticky;
+        bottom: 16px;
+        order: 2;
+        align-self: center;
+        flex-direction: row;
+        width: auto;
+        margin: 0 0 12px;
+        background: var(--glass-fill);
+        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: blur(20px);
+    }
+    .door.book > .rail[data-open] .rail-toggle,
+    .door.book > .rail[data-open] .rail-link span {
+        display: none;
+    }
+    .door.book > .rail[data-open] .rail-link {
+        width: 44px;
+        padding: 0;
+        justify-content: center;
+    }
+    .door.book > .rail > :last-child {
+        margin: 0 0 0 8px;
+    }
+}

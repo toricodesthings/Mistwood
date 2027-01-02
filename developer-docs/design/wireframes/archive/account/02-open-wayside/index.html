@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mistwood wireframe — 02 Open wayside</title>
+<script src="/theme.js"></script>
+<link rel="stylesheet" href="/developer-docs/design/wireframes/app-kit/kit.css" />
+<link rel="stylesheet" href="./option.css" />
+</head>
+<body>
+<div id="root"></div>
+<script type="module">
+    import "/src/app.css";
+    import { h } from "preact";
+    import { boot, Page, Rail } from "./pages.tsx";
+    const Layout = ({ data }) =>
+        h("main", { class: "shell" }, h("i", { class: "mist", "aria-hidden": "true" }), h(Rail), h("div", { class: "wayside" }, h(Page, { data })));
+    boot({ name: "02 Open wayside", caption: "No card: a labelled rail floats at the left edge and each page sits straight on a band of mist. The right of the wood stays fully open." }, Layout, true);
+</script>
+</body>
+</html>

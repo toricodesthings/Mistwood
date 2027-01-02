@@ -55,11 +55,11 @@ Shared account for the app family at `accounts.mistwood.link`: Preact UI (`src/`
 
 ## Agent files and docs
 
-- **Waterfall:** before editing a file, read every unloaded `AGENTS.md` from the root down to its folder, because only Claude Code loads them all.
+- **Waterfall:** before editing a file, read every unloaded `AGENTS.md` from the root down to its folder, because not every agent loads them all.
 - **Truth:** `AGENTS.md` describes the code now. Take rules from it, never from `README.md`; never link them. Edit a README only when asked or when your change makes a line wrong.
-- **Pointers:** each `AGENTS.md` has a `CLAUDE.md` beside it holding `@AGENTS.md`.
+- **Pointers:** each `AGENTS.md` has a `CLAUDE.md` holding `@AGENTS.md`; below the root, also a `.agents/rules/` file.
 - **Edits:** fix any `AGENTS.md` line your change makes wrong, in that change. History and plans go in `CHANGELOG.md` and `developer-docs/`.
-- **Private docs:** `developer-docs/` is git-ignored, so search skips it: open `developer-docs/AGENTS.md` by path. Cite its files in backticks, never as links.
+- **Docs:** `developer-docs/` is committed except plans and logs (`updates/`, `archive/`, `trails/`): open by path, never link.
 
 ## Versions and changelog
 

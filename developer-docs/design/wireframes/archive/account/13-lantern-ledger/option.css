@@ -1,0 +1,241 @@
+/* Shared by 13–15: a full-height side bar flush with the left edge, and the page as one glass card centred in the open
+   ground between the side bar and home (scene.tsx sets --home where home begins on screen). */
+:root {
+    --side: 256px;
+    --hairline: color-mix(in oklab, var(--ink-primary) 11%, transparent);
+}
+.shell {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: var(--side) minmax(0, 1fr);
+    height: 100dvh;
+}
+.side {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    min-height: 0;
+    padding: 16px 12px;
+    overflow-y: auto;
+    animation: side-in 420ms var(--ease-out-expo) backwards;
+}
+@keyframes side-in {
+    from {
+        opacity: 0;
+        translate: -12px 0;
+    }
+}
+.side-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 48px;
+    padding: 0 12px;
+    color: var(--ink-primary);
+    text-decoration: none;
+    font: 600 var(--t-body)/1 var(--font-display);
+}
+.side-head svg {
+    flex: none;
+    width: 26px;
+    height: 26px;
+}
+.side-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+.side-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.side-label {
+    margin: 0 0 4px;
+    padding: 0 12px;
+    font: 600 var(--t-fine)/1.2 var(--font-sans);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+}
+.side .rail-link {
+    display: flex;
+    align-items: center;
+    justify-content: start;
+    gap: 12px;
+    width: 100%;
+    height: 44px;
+    padding: 0 12px;
+    font: 520 var(--t-label)/1 var(--font-display);
+    white-space: nowrap;
+}
+.side-foot {
+    margin-top: auto;
+}
+.stage {
+    display: grid;
+    place-items: center;
+    min-height: 0;
+    padding: 32px clamp(0px, calc(100vw - var(--home, 72vw)), calc(100vw - var(--side) - 576px)) calc(32px + 6vh) 0;
+}
+.stage > .door {
+    width: clamp(min(480px, 100%), calc(100% - 96px), 620px);
+    max-height: calc(100dvh - 64px - 6vh);
+    padding: 0;
+    gap: 0;
+}
+.card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+    min-height: 0;
+    padding: 40px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklab, var(--ink-muted) 45%, transparent) transparent;
+    mask-image: linear-gradient(transparent, #000 24px, #000 calc(100% - 24px), transparent);
+}
+.page-head {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.page-head .soft {
+    margin: 0;
+}
+.group {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.group-title {
+    margin: 0;
+}
+.group-note {
+    margin: 0;
+    max-width: 60ch;
+    color: var(--ink-soft);
+    line-height: 1.6;
+    text-wrap: pretty;
+}
+.prose > * {
+    margin: 0;
+}
+.prose > * + * {
+    margin-top: 8px;
+}
+.prose ul {
+    padding-left: 20px;
+}
+.rows {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.wf-caption {
+    left: calc(var(--side) + 16px);
+}
+@media (max-width: 767px) {
+    .shell {
+        display: block;
+        height: auto;
+    }
+    .side {
+        position: sticky;
+        top: 0;
+        z-index: 3;
+        flex-direction: row;
+        align-items: center;
+        gap: 2px;
+        padding: 8px;
+        overflow-x: auto;
+    }
+    .side-head {
+        display: none;
+    }
+    .side-nav,
+    .side-group {
+        flex-direction: row;
+        gap: 2px;
+    }
+    .side-label,
+    .side-head span,
+    .side .rail-link span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    .side .rail-link {
+        width: 44px;
+        padding: 0;
+        justify-content: center;
+    }
+    .side-foot {
+        margin: 0 0 0 auto;
+    }
+    .stage {
+        padding: 16px 16px 48px;
+    }
+    .stage > .door {
+        width: 100%;
+        max-height: none;
+    }
+    .card-body {
+        padding: 24px;
+    }
+    .wf-caption {
+        left: 16px;
+    }
+}
+/* 13: a glass side bar like the card; inside the card, small labels head each section and a hairline divides them. */
+.side {
+    background:
+        radial-gradient(140% 50% at 0% 0%, var(--glass-glow), transparent 70%),
+        var(--glass-fill);
+    -webkit-backdrop-filter: blur(20px) saturate(var(--glass-sat, 1.6));
+    backdrop-filter: blur(20px) saturate(var(--glass-sat, 1.6));
+    box-shadow:
+        inset -1px 0 0 var(--glass-edge-line),
+        16px 0 40px -28px rgb(0 0 0 / 0.6);
+}
+.side-group + .side-group {
+    padding-top: 20px;
+    border-top: 1px solid var(--hairline);
+}
+@media (max-width: 767px) {
+    .side-group + .side-group {
+        padding: 0 0 0 2px;
+        border-top: 0;
+        border-left: 1px solid var(--hairline);
+    }
+}
+.card-body {
+    gap: 28px;
+}
+.group-title {
+    font: 600 var(--t-fine)/1.2 var(--font-sans);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+}
+.group + .group {
+    padding-top: 28px;
+    border-top: 1px solid var(--hairline);
+}
+/* Scenes: the camera move replaces the opener's entrance, so the layers' own entrances stay off; the slow loops stay. */
+.wood :is(.sky, .stars, .ridge, .midwood, .floor, .trunk-l, .trunk-r, .canopy) {
+    animation: none;
+}
+.wood .fog-far {
+    animation: drift 140s linear infinite alternate;
+}
+.wood .fog-mid {
+    animation: drift 100s linear -30s infinite alternate-reverse;
+}
+.wood .fog-near {
+    animation: drift 70s linear -10s infinite alternate;
+}

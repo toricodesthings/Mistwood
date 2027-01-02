@@ -1,0 +1,54 @@
+/* 01: an icon rail docked beside one card, the pair centred and top-aligned so pages of any height don't jump. */
+.shell {
+    position: relative;
+    z-index: 2;
+    min-height: 100dvh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 12vh 20px 40px;
+}
+.shell > .rail {
+    position: sticky;
+    top: 12vh;
+    animation: rise 300ms var(--ease-out-expo) 60ms backwards;
+}
+.shell > .door {
+    width: min(560px, 100%);
+}
+.page-head {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.page-head .soft,
+.door > .fine {
+    font-size: var(--t-label);
+}
+.door > .fine {
+    color: var(--ink-muted);
+    font-size: var(--t-fine);
+    line-height: 1.5;
+}
+.who {
+    font-weight: 500;
+}
+@media (max-width: 767px) {
+    .shell {
+        padding: 24px 16px 104px;
+    }
+    .shell > .rail {
+        position: fixed;
+        top: auto;
+        bottom: 16px;
+        left: 50%;
+        z-index: 3;
+        translate: -50% 0;
+        flex-direction: row;
+        width: auto;
+    }
+    .shell > .rail .rail-toggle {
+        display: none;
+    }
+}

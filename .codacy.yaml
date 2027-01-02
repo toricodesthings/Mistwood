@@ -2,6 +2,7 @@
 exclude_paths:
     - ".agents/**"
     - ".claude/**"
+    - "developer-docs/**"
     - "drizzle/meta/**"
     - "tests/fixtures/**"
 engines:

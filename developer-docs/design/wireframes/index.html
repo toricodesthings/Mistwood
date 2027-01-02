@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mistwood Wireframes</title>
+<style>
+    /* Self-contained so the page renders from disk or from any server; mirrors the night tokens in src/app.css. */
+    @font-face { font-family: "Outfit Variable"; src: url("../../../node_modules/@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+    @font-face { font-family: "Sora Variable"; src: url("../../../node_modules/@fontsource-variable/sora/files/sora-latin-wght-normal.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+    :root {
+        color-scheme: dark;
+        --font-display: "Outfit Variable", system-ui, sans-serif;
+        --font-sans: "Sora Variable", system-ui, sans-serif;
+        --ground-void: #0c0b0a; --ground-base: #1a1816;
+        --moonlight: #cfd8d2; --hearth: #f3b56c;
+        --ink-primary: #ede7df; --ink-soft: #bfb6ab; --ink-muted: #948b81;
+        --glass-fill: color-mix(in oklab, #0d0c0b 40%, transparent);
+        --glass-rim: color-mix(in oklab, white 16%, transparent);
+        --glass-edge-line: color-mix(in oklab, white 7%, transparent);
+        --item-fill: color-mix(in oklab, white 4.5%, transparent);
+        --item-fill-up: color-mix(in oklab, white 7.5%, transparent);
+        --accent-primary: #e0614f;
+        --accent-soft: color-mix(in oklab, #b43c32 22%, transparent);
+        --feedback-error-soft: color-mix(in oklab, #e0b25a 13%, transparent);
+        --shadow-ambient: 0 40px 90px -30px rgb(0 0 0 / 0.85), 0 12px 28px -12px rgb(0 0 0 / 0.6);
+    }
+    * { box-sizing: border-box; }
+    h1, h2, h3, h4, h5, p { margin: 0; }
+    a { color: inherit; }
+    html { scroll-behavior: smooth; }
+    body {
+        margin: 0;
+        color: var(--ink-primary);
+        font: 400 14px/1.55 var(--font-sans);
+        min-height: 100vh;
+        background:
+            radial-gradient(60% 40% at 50% -8%, color-mix(in oklab, var(--moonlight) 12%, transparent), transparent 72%),
+            radial-gradient(30% 24% at 90% 4%, color-mix(in oklab, var(--hearth) 6%, transparent), transparent 70%),
+            linear-gradient(180deg, var(--ground-base), var(--ground-void) 480px);
+    }
+    button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+    .muted { color: var(--ink-muted); }
+    .icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    .topbar {
+        position: sticky; top: 0; z-index: 20;
+        background: color-mix(in oklab, var(--ground-void) 84%, transparent);
+        backdrop-filter: blur(20px);
+        box-shadow: inset 0 -1px 0 var(--glass-edge-line);
+    }
+    .topbar-inner { max-width: 1440px; margin: 0 auto; padding: 14px 28px 12px; display: flex; flex-direction: column; gap: 12px; }
+    .brand { display: flex; align-items: baseline; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; }
+    .brand h1 { margin: 0; font: 550 20px/1.2 var(--font-display); }
+    .brand code { font-size: 12px; color: var(--ink-soft); background: var(--item-fill-up); padding: 3px 10px; border-radius: 999px; }
+    .nav { display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+    .nav::-webkit-scrollbar { display: none; }
+    .nav-sep { width: 1px; height: 18px; background: var(--glass-edge-line); margin: 0 4px; flex: none; }
+    .nav-pill {
+        display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 14px; border-radius: 999px;
+        font: 500 14px/1 var(--font-display); color: var(--ink-soft); white-space: nowrap; flex: none;
+        transition: background-color 160ms, color 160ms;
+    }
+    .nav-pill:hover { background: var(--item-fill); color: var(--ink-primary); }
+    .nav-pill[aria-current="page"] { background: var(--item-fill-up); color: var(--ink-primary); box-shadow: inset 0 0 0 1px var(--glass-edge-line); }
+    .nav-pill .count { font: 12px var(--font-sans); font-variant-numeric: tabular-nums; color: var(--ink-muted); }
+    .dot { width: 7px; height: 7px; border-radius: 999px; background: var(--accent-primary); box-shadow: 0 0 8px var(--accent-soft); flex: none; }
+
+    main { max-width: 1440px; margin: 0 auto; padding: 28px 28px 80px; }
+    .warn { margin: 0 0 16px; padding: 10px 14px; border-radius: 12px; background: var(--feedback-error-soft); color: var(--ink-primary); }
+    .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
+    .page-head h2 { margin: 0; font: 500 28px/1.15 var(--font-display); letter-spacing: -0.02em; }
+    .page-head p { margin: 4px 0 0; color: var(--ink-muted); }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip { height: 30px; padding: 0 12px; border-radius: 999px; font-size: 12px; color: var(--ink-soft); background: var(--item-fill); box-shadow: inset 0 0 0 1px var(--glass-edge-line); }
+    .chip:hover { color: var(--ink-primary); }
+    .chip[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-primary); }
+    .divider { margin: 28px 0 16px; font: 500 12px/1 var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-muted); display: flex; align-items: center; gap: 12px; }
+    .divider::after { content: ""; flex: 1; height: 1px; background: var(--glass-edge-line); }
+    .empty { max-width: 520px; margin: 48px auto; text-align: center; color: var(--ink-soft); }
+    .empty h3 { margin: 0 0 8px; font: 500 20px/1.2 var(--font-display); color: var(--ink-primary); }
+
+    .set-list { display: flex; flex-direction: column; gap: 24px; }
+    .set-card {
+        border-radius: 22px; overflow: hidden; background: var(--glass-fill);
+        box-shadow: inset 0 1px 0 var(--glass-rim), inset 0 0 0 1px var(--glass-edge-line), var(--shadow-ambient);
+    }
+    .set-card:not([data-status="archive"]) { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent-primary) 30%, transparent), var(--shadow-ambient); }
+    .set-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 20px 24px; width: 100%; text-align: left; }
+    button.set-head:hover { background: var(--item-fill); }
+    .set-head .icon { transition: transform 200ms; flex: none; margin-top: 4px; color: var(--ink-muted); }
+    .set-card[data-open="true"] .set-head .icon { transform: rotate(180deg); }
+    .set-title { margin: 6px 0 0; font: 550 20px/1.25 var(--font-display); }
+    .tags { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .pill { font-size: 12px; padding: 2px 10px; border-radius: 999px; background: var(--item-fill-up); color: var(--ink-soft); }
+    .pill.review, .pill.dev { background: var(--accent-soft); color: var(--accent-primary); }
+    .set-note { margin: 8px 0 0; max-width: 90ch; color: var(--ink-soft); }
+    .opts { display: flex; gap: 6px 14px; flex-wrap: wrap; margin-top: 10px; font-size: 12px; }
+    .opts a { color: var(--ink-soft); text-decoration: underline; text-underline-offset: 3px; }
+    .opts a:hover { color: var(--ink-primary); }
+    .set-body { display: none; padding: 0 24px 24px; }
+    .set-card[data-open="true"] .set-body { display: block; }
+    .part { margin-top: 24px; padding-top: 20px; box-shadow: inset 0 1px 0 var(--glass-edge-line); }
+    .part:first-child { margin-top: 0; padding-top: 0; box-shadow: none; }
+    .part h4 { margin: 0 0 6px; font: 520 16px/1.3 var(--font-display); }
+    .shot-group { margin-top: 20px; }
+    .shot-label { margin: 0 0 8px; font: 500 12px/1 var(--font-display); letter-spacing: 0.04em; text-transform: capitalize; color: var(--ink-muted); }
+    .shot-row { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 14px; }
+    figure { margin: 0; }
+    .shot-btn { display: block; width: 100%; border-radius: 14px; overflow: hidden; background: var(--ground-base); box-shadow: var(--shadow-ambient), inset 0 0 0 1px var(--glass-edge-line); transition: transform 160ms; }
+    .shot-btn:hover { transform: translateY(-2px); }
+    .shot-btn img { display: block; width: 100%; height: auto; }
+    figcaption { margin-top: 6px; font-size: 12px; color: var(--ink-muted); }
+
+    dialog.lightbox { width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: color-mix(in oklab, var(--ground-void) 96%, transparent); color: var(--ink-primary); overflow: hidden; }
+    dialog.lightbox[open] { display: grid; grid-template-rows: auto 1fr; }
+    dialog.lightbox::backdrop { background: rgb(0 0 0 / 0.88); backdrop-filter: blur(16px); }
+    .lb-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 22px; box-shadow: inset 0 -1px 0 var(--glass-edge-line); }
+    .lb-meta { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; min-width: 0; }
+    .lb-set { font: 550 16px/1.2 var(--font-display); }
+    .lb-controls { display: flex; align-items: center; gap: 10px; }
+    .lb-pos { font-size: 12px; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+    .lb-btn { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 999px; background: var(--item-fill-up); box-shadow: inset 0 0 0 1px var(--glass-edge-line); }
+    .lb-btn:hover { background: var(--item-fill); }
+    .lb-btn kbd { font: 12px var(--font-sans); color: var(--ink-muted); }
+    .lb-stage { position: relative; display: grid; place-items: center; overflow: auto; padding: 20px 72px; }
+    .lb-img { max-width: 100%; max-height: calc(100vh - 100px); border-radius: 12px; cursor: zoom-in; box-shadow: var(--shadow-ambient); }
+    .lb-stage.zoomed { place-items: start center; }
+    .lb-stage.zoomed .lb-img { max-width: none; max-height: none; cursor: zoom-out; }
+    .lb-nav { position: fixed; top: 50%; translate: 0 -50%; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 999px; background: var(--item-fill-up); box-shadow: inset 0 0 0 1px var(--glass-edge-line); }
+    .lb-nav.prev { left: 14px; } .lb-nav.next { right: 14px; }
+    .lb-nav:disabled { opacity: 0.25; cursor: default; }
+    @media (max-width: 720px) { .shot-row { grid-template-columns: 1fr; } main, .topbar-inner { padding-inline: 16px; } .lb-stage { padding: 12px 8px; } }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+    <div class="topbar-inner">
+        <div class="brand">
+            <h1>Mistwood Wireframes</h1>
+            <code>node developer-docs/design/wireframes/app-kit/shoot.mjs &lt;feature&gt;/&lt;NN-name&gt;</code>
+        </div>
+        <nav class="nav" id="nav" aria-label="Wireframe pages"></nav>
+    </div>
+</header>
+<main id="app"></main>
+<dialog class="lightbox" id="lightbox" aria-label="Wireframe viewer">
+    <div class="lb-bar">
+        <div class="lb-meta"><span class="lb-set" id="lb-set"></span><span class="muted" id="lb-detail"></span></div>
+        <div class="lb-controls">
+            <span class="lb-pos" id="lb-pos"></span>
+            <button type="button" class="lb-btn" id="lb-zoom" aria-pressed="false"><span id="lb-zoom-label">Fit</span><kbd>Z</kbd></button>
+            <button type="button" class="lb-btn" id="lb-close" aria-label="Close viewer"><svg class="icon" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+        </div>
+    </div>
+    <div class="lb-stage" id="lb-stage">
+        <img class="lb-img" id="lb-img" alt="" />
+        <button type="button" class="lb-nav prev" id="lb-prev" aria-label="Previous image"><svg class="icon" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+        <button type="button" class="lb-nav next" id="lb-next" aria-label="Next image"><svg class="icon" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+    </div>
+</dialog>
+<script>
+    // Newest first. At most one entry may be "review" or "dev"; every other entry is "archive" with an archiveReason.
+    const SETS = [
+        {
+            id: "logo-rowan-key",
+            page: "logo",
+            title: "The Mistwood logo: 03 refined into the Rowan key",
+            status: "archive",
+            version: "1.4.1",
+            archiveReason: "Shipped · 1.4.1",
+            note: "03 with the notes applied: warm moss in place of bluish mint, a touch darker, flatter gradients, a shorter plait and mirrored sprigs, and rowan berries for the accent. To find up close: a keyhole worn into the moon, an owl in the tall pine, a hare by the path, smoke from the chimney, a firefly in the plait.",
+            stage: "final",
+            feature: "logo",
+            options: ["04-rowan-key"],
+            files: { "04-rowan-key": "index.html" },
+            shots: ["01-signin-night", "02-signin-dawn", "03-signin-night-phone", "04-signin-dawn-phone"],
+        },
+        {
+            id: "logo",
+            page: "logo",
+            title: "The Mistwood logo: the door, the lock, the key",
+            status: "archive",
+            version: "next",
+            archiveReason: "03 chosen and reworked as 04",
+            note: "Three ways into the wood, all free-standing SVGs in the scene's own colours and at Wisp's and Mixlog's size. 01 bets on the door: two trees lean into a gate and a lantern with a keyhole flame hangs where they cross. 02 bets on the lock: one great pine whose keyhole is the moon and the path below it. 03 bets on the key: a tree whose crown holds the whole wood and whose boughs are the key's teeth. See them side by side, moving, in archive/logo/sheet.html.",
+            stage: "archive",
+            feature: "logo",
+            options: ["01-lantern-gate", "02-keyhole-pine", "03-key-tree"],
+            files: { "01-lantern-gate": "index.html", "02-keyhole-pine": "index.html", "03-key-tree": "index.html" },
+            shots: ["01-signin-night", "02-signin-dawn", "03-signin-night-phone", "04-signin-dawn-phone"],
+        },
+        {
+            id: "living-wood-merged",
+            page: "entrance",
+            title: "Spirit pool, with lanterns in the near trees",
+            status: "archive",
+            version: "next",
+            archiveReason: "Built into src/undergrowth.ts",
+            note: "Approved and built into src/undergrowth.ts. Round two: 03 with 02's hanging lanterns. Two hang from each near tree and sway with its boughs, their light wider and fainter than the path lamps. The vines and boughs added across the top are gone, so that part is as it was.",
+            stage: "final",
+            feature: "living-wood",
+            options: ["04-lantern-pool"],
+            files: { "04-lantern-pool": "index.html" },
+            shots: ["01-signin-night", "02-signin-dawn", "03-signin-night-phone", "04-signin-dawn-phone", "05-account-camera"],
+        },
+        {
+            id: "living-wood",
+            page: "entrance",
+            title: "A fuller, kinder wood: trees, moss, lamps and small lights",
+            status: "archive",
+            version: "next",
+            archiveReason: "03 chosen; merged with 02's hanging lanterns into 04",
+            note: "Same layout, palette, cottage, moon and card; each option only adds to the wood. All three have more trees, moss and vines, grass on the path, lamps along it and fireflies. 01 bets on warm light: a living arch and post lamps lead to the cottage. 02 bets on closeness: old trees lean in, lanterns hang from the boughs, and someone small lives in the trunk. 03 bets on wonder: glowing lilies, leaf boats with flames and mossy stone hares at the pond.",
+            stage: "archive",
+            feature: "living-wood",
+            options: ["01-lantern-lane", "02-old-hollow", "03-spirit-pool"],
+            files: { "01-lantern-lane": "index.html", "02-old-hollow": "index.html", "03-spirit-pool": "index.html" },
+            shots: ["01-signin-night", "02-signin-dawn", "03-signin-night-phone", "04-signin-dawn-phone", "05-account-camera"],
+        },
+        {"id": "scene-shapes", "page": "entrance", "title": "The wood's shapes: pines, boughs, canopy and ground", "status": "archive", "archiveReason": "Merged into src/shapes.ts", "version": "next", "note": "02 chosen. Its values now live in src/shapes.ts, so the page shows the shipped wood. 01 (rounder, fuller) and 03 (flat shelves) were dropped; their shots stay in archive/shapes. Same layout, light and colours; only the shapes differ.", "stage": "final", "feature": "shapes", "options": ["02-wind-lifted"], "files": {"02-wind-lifted": "index.html"}, "shots": ["01-signin-night", "02-signin-dawn", "03-signin-night-phone", "04-signin-dawn-phone", "05-account-night", "06-account-dawn", "07-account-night-phone", "08-account-dawn-phone"]},
+        {
+            id: "account-side-bar",
+            page: "account",
+            title: "After sign in: 15 refined, a mist side bar and one wide centred card",
+            status: "archive",
+            version: "1.1.0",
+            archiveReason: "Shipped · 1.1.0",
+            note: "Round four. 15 chosen; 13 and 14 dropped (their shots stay in archive/account). Changes: the card sits left of centre, so the whole cabin shows beside it, its title at one height on every page, and is a little wider than round three (up to 580px, so home still shows beside it). The selected and hovered rows fade out to the right with the mist instead of ending in a hard edge. Side bar labels and icons are larger (16px text, 20px icons, 48px rows); the Mistwood name matches the mark. Section labels are brighter, one step below the name. Separators are a line brightest at its centre with a small lit dot, fading out to both ends. Delete account looks like its neighbours; rowan marks only the one lit button, the selected page and focus. On phone the side bar is a round liquid-glass dock with an icon and a word per page (Profile, Sign-in, Devices, Apps, More) that never scrolls; Browse is a phone-only page holding Help, Terms and Privacy, with Delete account set apart at its end so it is never one tap from the dock.",
+            stage: "final",
+            feature: "account",
+            options: ["15-grouped-rows"],
+            files: { "15-grouped-rows": "index.html" },
+            shots: ["01-profile", "02-ways", "03-devices", "04-apps", "05-help", "06-terms", "07-privacy", "08-delete", "09-walk-50", "10-profile-dawn", "11-phone", "12-phone-browse"],
+        },
+        {
+            id: "account-turn-for-home",
+            page: "account",
+            title: "After sign in: rail and cards on the left, a turn toward home",
+            status: "archive",
+            archiveReason: "Scene 11 chosen and carried into round three; 07's single card kept but reworked with a full-height side bar (13–15); 08–09, 10 and 12 dropped",
+            version: "1.1.0",
+            note: "Round two of the account. 02's labelled rail is merged with 01's glass cards, and 03 is dropped. The camera now turns left as it walks, so home ends up on the right, well clear of the account. Pick one of each part.",
+            stage: "archive",
+            feature: "account",
+            parts: [
+                {
+                    title: "Part 1 · Layout: labelled rail at the left edge, the page in glass cards, on the shipped scene",
+                    note: "All three keep 02's labelled rail (Delete set apart at its end) and keep everything to the left, so the right of the wood stays open. They differ only in how many cards: 07 puts the whole page in one card, title included. 08 stands the title on the wood and gives each group a card (who you are, your name, a list). 09 stands the title on the wood and gives every row its own small card. On phone the rail becomes a dock at the bottom.",
+                    options: ["07-wayside-card", "08-wayside-sections", "09-wayside-rows"],
+                    files: { "07-wayside-card": "index.html", "08-wayside-sections": "index.html", "09-wayside-rows": "index.html" },
+                    shots: ["01-profile", "02-ways", "03-devices", "04-apps", "05-delete", "06-profile-dawn", "07-phone"],
+                },
+                {
+                    title: "Part 2 · Scene: turn left and walk on toward home (shown with 07)",
+                    note: "One wood. After sign in the head turns left first, then the walk carries on. The opener swings off to the right behind a soft edge of mist, with its near trunk sweeping across as it goes. The new stretch of wood comes in from the left, near things passing faster than far ones, with three soft footfalls. Home is the one thing both views share: its scale sets how far you walk and its new place sets how far you turn, so it stays a single cottage throughout. The old pond and the moon swing out to the right (the moon's glow still lights that side), and a smaller pond opens on the left, below the account. New pieces belong to what is already there: lanterns along the path, a woodpile on the wall, a bench by the door, stepping stones, a lantern hung from a bough, a cairn by the little pond. 10 turns about 30° (home 1.5× nearer), 11 about 45° looking a little down (1.7×), 12 about 60° looking up the rise (1.9×). Open a page without ?still to watch the walk; with reduced motion it is a 400 ms dissolve.",
+                    options: ["10-quarter-turn", "11-turn-for-home", "12-round-the-bend"],
+                    files: { "10-quarter-turn": "index.html", "11-turn-for-home": "index.html", "12-round-the-bend": "index.html" },
+                    shots: ["01-arrived", "02-scene", "03-walk-25", "04-walk-50", "05-walk-78", "06-arrived-dawn"],
+                },
+            ],
+        },
+        {
+            id: "account-after-sign-in",
+            page: "account",
+            title: "After sign in: the account in pages, and the walk home",
+            status: "archive",
+            archiveReason: "Superseded by round two: 01 and 02 merged into 07–09, 03 dropped, and the walk reworked as a left turn (10–12)",
+            version: "1.1.0",
+            note: "Two separate choices. Part 1 picks the layout, Part 2 picks where the camera walks after sign in. Pick one of each.",
+            stage: "archive",
+            feature: "account",
+            parts: [
+                {
+                    title: "Part 1 · Layout: the account split into pages behind a rail, on the shipped scene",
+                    note: "Five pages (Profile, Ways to sign in, Devices, Connected apps, Delete account) instead of one long card, all built from the real components and fixtures. They differ in how the rail and page meet the wood: 01 keeps a slim rail beside one card; 02 drops the card for a labelled rail and a band of mist; 03 binds rail and page into one glass book set right so the cottage keeps its ground. Delete is set apart at the end of every rail. On phone the rail becomes a dock at the bottom.",
+                    options: ["01-rail-card", "02-open-wayside", "03-glass-book"],
+                    files: { "01-rail-card": "index.html", "02-open-wayside": "index.html", "03-glass-book": "index.html" },
+                    shots: ["01-profile", "02-ways", "03-devices", "04-apps", "05-delete", "06-profile-dawn", "07-phone"],
+                },
+                {
+                    title: "Part 2 · Scene: where the camera walks after sign in (shown with 01)",
+                    note: "One wood. After sign in the opener's layers fly past at their own depth (near trunks part and pass, the pond slips by) while the account's view settles in under them. The cottage of both views stays one through the move. The camera's aim is solved so the cottages land on each other. Nothing of the opener keeps painting once the walk ends, and it is a 400 ms dissolve with reduced motion. New pieces belong to what is already there: a woodpile on the cottage wall, lanterns and a fence along the same path, a bench by the door, a lantern on the pine's bough, a cairn on the rise. 04 walks up the path; 05 goes nearly to the door, looking down (coziest); 06 steps right onto a rise under an old pine, looking up (most sky). Open a page without ?still to watch the walk.",
+                    options: ["04-up-the-path", "05-hearthside", "06-old-pine-rise"],
+                    files: { "04-up-the-path": "index.html", "05-hearthside": "index.html", "06-old-pine-rise": "index.html" },
+                    shots: ["01-arrived", "02-scene", "03-walk-35", "04-walk-65", "05-arrived-dawn"],
+                },
+            ],
+        },
+        {
+            id: "lit-clearing-entrance",
+            page: "entrance",
+            title: "The lit clearing: 04 chosen, mood pass",
+            status: "archive",
+            archiveReason: "Shipped · 0.3.0",
+            version: "0.3.0",
+            note: "04 chosen over 01. 01's composition with an optics pass: light scattered through mist (light-wrap), broken boughs, round trunks, a pond sunk into its bank, three-stage blooms, an out-of-focus near canopy, a glass rim lit by the moon and the hearth. Mood pass: a larger, deeper cottage whose door and windows face down the path so its diffuse light runs along it; night lit by diffuse moonlight instead of shafts; a sunlit, summery first light; night keeps a light winter (frost, snow cover, slow snowfall). Card: liquid glass around frost, a clear rim that refracts the wood (Chromium; frosted elsewhere) around a frosted core tinted so every text element measures at or above its previous contrast. Dialogue polish: one type ladder (27/16/14/12, fine print smallest), a 4px spacing rhythm, icons one ink below their label, filled secondary buttons, solid ochre delete. Approved; merged into plan 0.3.0.",
+            stage: "final",
+            feature: "entrance",
+            options: ["04-lit-clearing"],
+            files: { "04-lit-clearing": "lit.html" },
+            shots: ["01-signin", "02-signin-dawn", "03-signin-app", "04-email", "05-code", "06-code-error", "07-provider-down", "08-allow", "09-allow-dawn", "10-not-app", "13-delete-confirm", "14-delete-failed", "15-deleted", "16-phone", "17-phone-dawn", "18-parallax", "19-spec"],
+        },
+        {
+            id: "cozy-wood-entrance",
+            page: "entrance",
+            title: "The cozy wood: 01 Clearing, refined",
+            status: "archive",
+            archiveReason: "Superseded by 04 Lit clearing",
+            version: "0.3.0",
+            note: "01 chosen. Centred logo-only mark, wider desktop card, and a cozier, softer wood: rounded pines, leafy trunks, a lit cottage, grass around the path, glowing blooms. Night is frosted slate with snow and more stars; a 3D cottage; a frozen pond fills the far side. Account page deferred: its layout will change completely. Snow on the moonlit side of the trees (Cadence's winter), stars and fireflies at three depths, ground light only where a moonbeam lands, a half-frozen reflective pond.",
+            stage: "archive",
+            feature: "entrance",
+            options: ["01-clearing"],
+            files: { "01-clearing": "clearing.html" },
+            shots: ["01-signin", "02-signin-dawn", "03-signin-app", "04-email", "05-code", "06-code-error", "07-provider-down", "08-allow", "09-allow-dawn", "10-not-app", "13-delete-confirm", "14-delete-failed", "15-deleted", "16-phone", "17-phone-dawn", "18-parallax", "19-spec"],
+        },
+        {
+            id: "night-wood-entrance",
+            page: "entrance",
+            title: "The night wood: sign in, allow, account",
+            status: "archive",
+            archiveReason: "01 chosen; 02 and 03 lost (03 read as a tombstone)",
+            version: "0.3.0",
+            note: "Same world, kit and copy in all three; they differ in composition and in how the card meets the wood.",
+            stage: "archive",
+            feature: "entrance",
+            options: ["01-clearing", "02-wayfarer-path", "03-root-arch"],
+            files: { "01-clearing": "clearing.html", "02-wayfarer-path": "path.html", "03-root-arch": "arch.html" },
+            shots: ["01-signin", "02-signin-dawn", "03-signin-app", "04-email", "05-code", "06-code-error", "07-provider-down", "08-allow", "09-allow-dawn", "10-not-app", "11-account", "12-account-dawn", "13-delete-confirm", "14-delete-failed", "15-deleted", "16-phone", "17-phone-dawn", "18-parallax", "19-spec"],
+        },
+    ];
+
+    const STATUS = { review: "In Review", dev: "In Development", archive: "Archived" };
+    const state = { page: "active", filter: "all", closed: new Set(), open: new Set(), lb: { items: [], i: 0, zoomed: false, opener: null } };
+
+    const isActive = (s) => s.status === "review" || s.status === "dev";
+    const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    const pageLabel = (k) => ({ active: "Active", archives: "Archives" })[k] ?? k.replace(/-/g, " ").replace(/^\w/, (c) => c.toUpperCase());
+    const shotLabel = (s) => s.replace(/^\d+-/, "").replace(/-/g, " ");
+    const groups = (s) => s.parts ?? [s];
+    const base = (s) => `${s.stage}/${s.feature}`;
+    const features = () => [...new Set(SETS.map((s) => s.page))];
+    const frames = (s) => groups(s).reduce((n, g) => n + g.shots.length * g.options.length, 0);
+
+    // Flat list of every frame in a set, in the order the cards show them; data-idx indexes into it.
+    function setItems(s) {
+        return groups(s).flatMap((g) => g.shots.flatMap((shot) => g.options.map((option) => ({ src: `${base(s)}/${option}/${shot}.png`, shot: shotLabel(shot), option, title: s.title }))));
+    }
+
+    function card(s, { collapsible, open, tag }) {
+        let idx = 0;
+        const body = groups(s).map((g) => {
+            const rows = g.shots.map((shot) => `<div class="shot-group"><h5 class="shot-label">${esc(shotLabel(shot))}</h5><div class="shot-row" style="--n:${g.options.length}">${g.options.map((o) =>
+                `<figure><button type="button" class="shot-btn" data-open="${esc(s.id)}" data-idx="${idx++}" aria-label="Inspect ${esc(shotLabel(shot))}, ${esc(o)}"><img loading="lazy" src="${base(s)}/${o}/${shot}.png" alt="${esc(o)} ${esc(shotLabel(shot))}"></button><figcaption>${esc(o)}</figcaption></figure>`).join("")}</div></div>`).join("");
+            return `<div class="part">${s.parts ? `<h4>${esc(g.title)}</h4>${g.note ? `<p class="set-note">${esc(g.note)}</p>` : ""}` : ""}${rows}</div>`;
+        }).join("");
+        const links = groups(s).flatMap((g) => g.options.map((o) => `<a href="${base(s)}/${o}/${g.files?.[o] ?? ""}">${esc(o)}</a>`)).join("");
+        const isOpen = collapsible ? state.open.has(s.id) || (open && !state.closed.has(s.id)) : true;
+        const head = `<div class="tags"><span class="pill ${s.status}">${STATUS[s.status]}</span>${tag ? `<span class="pill">${esc(pageLabel(s.page))}</span>` : ""}<span class="pill">${esc(s.archiveReason ?? "v" + s.version)}</span><span class="pill">${frames(s)} frames</span></div>
+            <h3 class="set-title">${esc(s.title)}</h3>${s.note ? `<p class="set-note">${esc(s.note)}</p>` : ""}`;
+        const chevron = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
+        return `<article class="set-card" data-status="${s.status}" data-open="${isOpen}">
+            ${collapsible ? `<button type="button" class="set-head" data-toggle="${esc(s.id)}" aria-expanded="${isOpen}"><div>${head}</div>${chevron}</button>` : `<div class="set-head"><div>${head}</div></div>`}
+            <div class="opts" style="padding:0 24px 12px;margin:0">${links}</div>
+            <div class="set-body">${body}</div></article>`;
+    }
+
+    const list = (sets, o) => `<div class="set-list">${sets.map((s) => card(s, o)).join("")}</div>`;
+    const head = (h, p, extra = "") => `<div class="page-head"><div><h2>${esc(h)}</h2><p>${esc(p)}</p></div>${extra}</div>`;
+
+    function view() {
+        const live = SETS.filter(isActive);
+        const done = SETS.filter((s) => !isActive(s));
+        if (state.page === "active") {
+            if (!live.length) return `<section class="empty"><h3>No active wireframe set</h3><p>Nothing is in review or development. Past sets are under Archives.</p></section>`;
+            return head("Active", "Current focus. Only one set may be in review or development at a time.") + list(live, { tag: true });
+        }
+        if (state.page === "archives") {
+            const chips = ["all", ...new Set(done.map((s) => s.page))].map((p) => `<button type="button" class="chip" data-filter="${p}" aria-pressed="${state.filter === p}">${p === "all" ? "All" : esc(pageLabel(p))} (${p === "all" ? done.length : done.filter((s) => s.page === p).length})</button>`).join("");
+            return head("Archives", "Shipped and superseded sets. Expand one to inspect its frames.", `<div class="chips">${chips}</div>`) + list(done.filter((s) => state.filter === "all" || s.page === state.filter), { collapsible: true, tag: true });
+        }
+        const here = SETS.filter((s) => s.page === state.page);
+        const now = here.filter(isActive), past = here.filter((s) => !isActive(s));
+        return head(pageLabel(state.page), `${here.length} ${here.length === 1 ? "set" : "sets"} · ${now.length ? "1 active" : "all archived"}`) +
+            (now.length ? list(now, {}) : "") + (now.length && past.length ? `<div class="divider">Archived iterations</div>` : "") +
+            (past.length ? list(past, { collapsible: true, open: !now.length && true }) : "");
+    }
+
+    function render() {
+        const live = SETS.filter(isActive);
+        const missing = SETS.filter((s) => s.status === "archive" && !s.archiveReason);
+        const pill = (k, extra) => `<button type="button" class="nav-pill" data-nav="${k}"${state.page === k ? ' aria-current="page"' : ""}>${esc(pageLabel(k))}${extra}</button>`;
+        const sep = `<span class="nav-sep" aria-hidden="true"></span>`;
+        document.getElementById("nav").innerHTML = pill("active", live.length ? `<span class="dot" aria-hidden="true"></span>` : `<span class="count">0</span>`) + sep +
+            features().map((p) => pill(p, SETS.some((s) => s.page === p && isActive(s)) ? `<span class="dot" aria-hidden="true"></span>` : `<span class="count">${SETS.filter((s) => s.page === p).length}</span>`)).join("") + sep +
+            pill("archives", `<span class="count">${SETS.length - live.length}</span>`);
+        document.getElementById("app").innerHTML =
+            (live.length > 1 ? `<div class="warn" role="alert">Single-active rule broken: ${live.length} sets are in review or development. Archive all but one.</div>` : "") +
+            (missing.length ? `<div class="warn" role="alert">Archived without an archiveReason: ${missing.map((s) => esc(s.id)).join(", ")}</div>` : "") + view();
+    }
+
+    function hashPage() {
+        const p = location.hash.match(/page=([a-z0-9-]+)/i)?.[1].toLowerCase();
+        return p && ["active", "archives", ...features()].includes(p) ? p : "active";
+    }
+
+    const $ = (id) => document.getElementById(id);
+    const dlg = $("lightbox");
+    function paintLb() {
+        const { items, i, zoomed } = state.lb, it = items[i];
+        $("lb-img").src = it.src;
+        $("lb-img").alt = `${it.title}, ${it.shot}, ${it.option}`;
+        $("lb-set").textContent = it.title;
+        $("lb-detail").textContent = `${it.shot} · ${it.option}`;
+        $("lb-pos").textContent = `${i + 1} / ${items.length}`;
+        $("lb-stage").classList.toggle("zoomed", zoomed);
+        $("lb-zoom").setAttribute("aria-pressed", zoomed);
+        $("lb-zoom-label").textContent = zoomed ? "1:1" : "Fit";
+        $("lb-prev").disabled = i <= 0;
+        $("lb-next").disabled = i >= items.length - 1;
+    }
+    function step(d) {
+        const n = state.lb.i + d;
+        if (n < 0 || n >= state.lb.items.length) return;
+        Object.assign(state.lb, { i: n, zoomed: false });
+        $("lb-stage").scrollTo(0, 0);
+        paintLb();
+    }
+    const zoom = () => { state.lb.zoomed = !state.lb.zoomed; paintLb(); };
+
+    $("lb-close").onclick = () => dlg.close();
+    $("lb-prev").onclick = () => step(-1);
+    $("lb-next").onclick = () => step(1);
+    $("lb-zoom").onclick = $("lb-img").onclick = zoom;
+    $("lb-stage").onclick = (e) => { if (e.target === e.currentTarget) dlg.close(); };
+    dlg.onclose = () => state.lb.opener?.isConnected && state.lb.opener.focus();
+    dlg.onkeydown = (e) => {
+        const act = { ArrowLeft: () => step(-1), ArrowRight: () => step(1), z: zoom, Z: zoom }[e.key];
+        if (act) { e.preventDefault(); act(); }
+    };
+
+    document.addEventListener("click", (e) => {
+        const t = (sel) => e.target.closest(sel);
+        let el;
+        if ((el = t("[data-nav]"))) {
+            location.hash = `page=${el.dataset.nav}`;
+            window.scrollTo(0, 0);
+        } else if ((el = t("[data-filter]"))) {
+            state.filter = el.dataset.filter;
+            render();
+        } else if ((el = t("[data-open]"))) {
+            Object.assign(state.lb, { items: setItems(SETS.find((s) => s.id === el.dataset.open)), i: +el.dataset.idx, zoomed: false, opener: el });
+            paintLb();
+            dlg.showModal();
+        } else if ((el = t("[data-toggle]"))) {
+            const id = el.dataset.toggle, card = el.closest(".set-card"), next = card.dataset.open !== "true";
+            card.dataset.open = next;
+            el.setAttribute("aria-expanded", next);
+            state[next ? "open" : "closed"].add(id);
+            state[next ? "closed" : "open"].delete(id);
+        }
+    });
+
+    window.addEventListener("hashchange", () => { state.page = hashPage(); render(); });
+    state.page = hashPage();
+    render();
+</script>
+</body>
+</html>

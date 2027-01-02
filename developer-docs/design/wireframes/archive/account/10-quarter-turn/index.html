@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mistwood wireframe — 10 Quarter turn</title>
+<script src="/theme.js"></script>
+<link rel="stylesheet" href="/developer-docs/design/wireframes/app-kit/kit.css" />
+<link rel="stylesheet" href="./option.css" />
+</head>
+<body>
+<div id="root"></div>
+<script type="module">
+    import "/src/app.css";
+    import { mountScene } from "./scene.tsx";
+    import * as w from "./world.ts";
+    mountScene({
+        name: "10 Quarter turn",
+        caption: "About 30° left and a few steps on. Home sits just right of the account, one and a half times nearer; lanterns lead to it, a little pond opens on the left.",
+        camera: { step: 200 },
+        wood: {
+            seed: 23,
+            cottage: { x: 1140, s: 3 },
+            path: { from: 0.52, to: 0.69 },
+            pond: { x: 300, y: 862, rx: 130 },
+            saplings: [[1440, 760, 120], [880, 770, 90]],
+            beams: [0.55],
+            motes: 10,
+            trunks: [
+                { x: -60, w: 120, lean: 0.08, side: "l", branches: [{ y: 0.3, len: 180 }] },
+                { x: 1540, w: 110, lean: -0.1, side: "r", branches: [{ y: 0.26, len: 190 }, { y: 0.5, len: 100 }] },
+            ],
+            canopy: [[-40, -10, 180], [1480, -30, 160], [1620, 30, 150]],
+        },
+        props: (c) => ({
+            mid: w.woodpile([w.front(c, -31)[0], 646], c.cottage.s / 2, 5),
+            floor: w.pathLanterns(c, [0.2, 0.45, 0.78], 0.8),
+        }),
+    });
+</script>
+</body>
+</html>

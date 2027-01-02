@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mistwood wireframe — 05 Hearthside</title>
+<script src="/theme.js"></script>
+<link rel="stylesheet" href="/developer-docs/design/wireframes/app-kit/kit.css" />
+<link rel="stylesheet" href="./option.css" />
+</head>
+<body>
+<div id="root"></div>
+<script type="module">
+    import "/src/app.css";
+    import { mountScene } from "./scene.tsx";
+    import * as w from "./world.ts";
+    mountScene({
+        name: "05 Hearthside",
+        caption: "The deepest walk: nearly at the door, looking a little down. Stepping stones, a bench and woodpile by the wall, a lantern hung from the pine above. The pond is a glint in the corner.",
+        // Walk further toward the door, turn left and look slightly down: the cottage fills the left, the sky gives way to the hearth.
+        camera: { toward: [507, 621], push: 2.22, turn: 60, tilt: -20 },
+        wood: {
+            moon: { x: 1288, y: 97 },
+            cottage: { x: 230, s: 3.6 },
+            path: { from: 0.3, to: 0.184 },
+            pond: { x: 1800, y: 965, rx: 270 },
+            saplings: [[1262, 738, 120]],
+            beams: [0.72],
+            motes: 12,
+            trunks: [
+                { x: -40, w: 130, lean: 0.08, side: "l", branches: [{ y: 0.18, len: 200 }] },
+                { x: 1430, w: 170, lean: -0.1, side: "r", branches: [{ y: 0.2, len: 230 }, { y: 0.45, len: 140 }] },
+            ],
+            canopy: [[20, -20, 180], [1560, -30, 170], [1620, 60, 150]],
+        },
+        props: (c) => {
+            const s = c.cottage.s;
+            const [bx, by] = w.home(c, 0.86);
+            return {
+                mid: w.woodpile([w.front(c, -31)[0], 646], s / 2, 5) + w.bench([bx + 6 * s, by + 9 * s], s * 0.57),
+                floor: w.steppingStones(c, [0.04, 0.1, 0.18, 0.28, 0.4]) + w.pathLanterns(c, [0.5], 0.8),
+                // Hung from the pine's upper bough, the one that reaches over the page.
+                near: w.hangingLantern([1240, 140], 100, 1.5),
+            };
+        },
+    });
+</script>
+</body>
+</html>

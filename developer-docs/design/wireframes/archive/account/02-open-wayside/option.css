@@ -1,0 +1,121 @@
+/* 02: no card. A labelled rail at the left edge, the page on a band of mist that softens the wood behind it. */
+.shell {
+    position: relative;
+    z-index: 2;
+    min-height: 100dvh;
+    display: grid;
+    grid-template-columns: auto minmax(0, 520px);
+    justify-content: start;
+    align-items: start;
+    gap: 64px;
+    padding: 24px 24px 48px;
+}
+.mist {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: min(980px, 78vw);
+    z-index: -1;
+    background: linear-gradient(90deg, color-mix(in oklab, var(--ground-void) 58%, transparent) 30%, transparent);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    --fade: linear-gradient(90deg, #000 52%, transparent);
+    -webkit-mask: var(--fade);
+    mask: var(--fade);
+    animation: wood-fade 600ms ease-out backwards;
+}
+.shell > .rail {
+    position: sticky;
+    top: 24px;
+    padding: 12px;
+    animation: rise 300ms var(--ease-out-expo) 60ms backwards;
+}
+.shell > .rail[data-open] {
+    width: 232px;
+}
+.shell > .rail > :last-child {
+    margin-top: 16px;
+}
+.wayside {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding-top: calc(12vh - 24px);
+}
+.wayside > * {
+    animation: rise 300ms var(--ease-out-expo) backwards;
+    animation-delay: calc(100ms + var(--i, 0) * 35ms);
+}
+.wayside > :nth-child(2) { --i: 1; }
+.wayside > :nth-child(3) { --i: 2; }
+.wayside > :nth-child(4) { --i: 3; }
+.wayside > :nth-child(5) { --i: 4; }
+.page-head {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-inline: 4px;
+}
+.page-head .soft {
+    font-size: var(--t-label);
+}
+.wayside > .fine {
+    color: var(--ink-muted);
+    font-size: var(--t-fine);
+    line-height: 1.5;
+    padding-inline: 4px;
+}
+.wayside > .foot {
+    justify-content: start;
+    padding-inline: 4px;
+}
+.wayside .head {
+    padding: 16px;
+    border-radius: var(--r-item);
+    corner-shape: var(--corner);
+    background: var(--item-fill);
+    box-shadow: var(--shadow-item);
+}
+.who {
+    font-weight: 500;
+}
+:where(:root[data-theme="light"]) .mist {
+    background: linear-gradient(90deg, color-mix(in oklab, var(--ground-void) 62%, transparent) 30%, transparent);
+}
+@media (max-width: 767px) {
+    .shell {
+        display: block;
+        padding: 24px 16px 104px;
+    }
+    .mist {
+        width: 100%;
+        --fade: linear-gradient(#000, #000);
+    }
+    .wayside {
+        padding-top: 0;
+    }
+    .shell > .rail,
+    .shell > .rail[data-open] {
+        position: fixed;
+        top: auto;
+        bottom: 16px;
+        left: 50%;
+        z-index: 3;
+        translate: -50% 0;
+        min-height: 0;
+        flex-direction: row;
+        width: auto;
+        padding: 8px;
+    }
+    .shell > .rail[data-open] .rail-toggle,
+    .shell > .rail[data-open] .rail-link span {
+        display: none;
+    }
+    .shell > .rail[data-open] .rail-link {
+        width: 44px;
+        padding: 0;
+        justify-content: center;
+    }
+    .shell > .rail > :last-child {
+        margin: 0 0 0 8px;
+    }
+}

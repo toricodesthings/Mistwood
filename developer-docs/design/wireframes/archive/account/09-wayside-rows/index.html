@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mistwood wireframe — 09 Wayside rows</title>
+<script src="/theme.js"></script>
+<link rel="stylesheet" href="/developer-docs/design/wireframes/app-kit/kit.css" />
+<link rel="stylesheet" href="./option.css" />
+</head>
+<body>
+<div id="root"></div>
+<script type="module">
+    import "/src/app.css";
+    import { h } from "preact";
+    import { boot, Page, Rail } from "./pages.tsx";
+    const Layout = ({ data }) =>
+        h("main", { class: "shell" }, h(Rail), h("div", { class: "wayside" }, h(Page, { data })));
+    boot({ name: "09 Wayside rows", caption: "02's labelled rail, the page title straight on the wood, and every row its own small glass card, so the wood shows between them. Keeps to the left." }, Layout, true);
+</script>
+</body>
+</html>

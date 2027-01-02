@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mistwood wireframe — 12 Round the bend</title>
+<script src="/theme.js"></script>
+<link rel="stylesheet" href="/developer-docs/design/wireframes/app-kit/kit.css" />
+<link rel="stylesheet" href="./option.css" />
+</head>
+<body>
+<div id="root"></div>
+<script type="module">
+    import "/src/app.css";
+    import { mountScene } from "./scene.tsx";
+    import * as w from "./world.ts";
+    mountScene({
+        name: "12 Round the bend",
+        caption: "About 60° left and on up the rise, eyes lifted. Home fills the right, almost at the door: stepping stones, a lantern hung from the bough; the little pond and a cairn on the left.",
+        camera: { step: 260, tilt: 24 },
+        wood: {
+            seed: 47,
+            cottage: { x: 1360, s: 3.8 },
+            path: { from: 0.56, to: 0.824 },
+            pond: { x: 470, y: 905, rx: 170 },
+            saplings: [[1190, 744, 100], [780, 760, 90]],
+            beams: [0.46],
+            motes: 12,
+            trunks: [{ x: -40, w: 140, lean: 0.1, side: "l", branches: [{ y: 0.22, len: 230 }, { y: 0.5, len: 120 }] }],
+            canopy: [[-40, -20, 190], [1520, -20, 200]],
+        },
+        props: (c) => {
+            const [hx, hy, s] = w.home(c, 0.86);
+            return {
+                mid: w.woodpile([w.front(c, -31)[0], 646], s / 2, 5) + w.bench([hx + 6 * s, hy + 9 * s], s * 0.57),
+                floor: w.steppingStones(c, [0.05, 0.12, 0.22, 0.34]) + w.cairn([700, 905], 1.6),
+                near: w.hangingLantern([1470, 60], 100, 1.4),
+            };
+        },
+    });
+</script>
+</body>
+</html>

@@ -1,13 +1,12 @@
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const kit = new URL("../../../developer-docs/design/wireframes/app-kit/", import.meta.url);
 const read = (url: URL | string) => readFileSync(url, "utf8");
 const names = (source: string, pattern: RegExp) => [...source.matchAll(pattern)].map((match) => match[1]);
 
-// developer-docs/ is git-ignored, so a fresh clone has no kit to check.
-describe.skipIf(!existsSync(kit))("wireframe app-kit", () => {
-    const catalogue = existsSync(kit) ? read(new URL("components.tsx", kit)) : "";
+describe("wireframe app-kit", () => {
+    const catalogue = read(new URL("components.tsx", kit));
 
     it("shows every primitive and shared component", () => {
         const components = (dir: string) =>
