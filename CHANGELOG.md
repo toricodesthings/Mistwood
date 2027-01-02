@@ -4,6 +4,8 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [1.5.8] - 2027-01-01
+
 Cadence moves to plancadence.app, with updated dependencies.
 
 ### Changed
