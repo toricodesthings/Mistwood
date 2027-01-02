@@ -4,11 +4,20 @@ updates:
       directory: "/"
       schedule:
           interval: "weekly"
+      # At the default of 5, open majors fill the list and hold back the rest.
+      open-pull-requests-limit: 10
       cooldown:
           default-days: 5
       groups:
           minor-and-patch:
               update-types: ["minor", "patch"]
+          # Majors stay one PR each, except packages that have to match and the fonts, which release together.
+          fontsource:
+              patterns: ["@fontsource-variable/*"]
+              update-types: ["major"]
+          vitest:
+              patterns: ["vitest", "@vitest/*"]
+              update-types: ["major"]
 
     - package-ecosystem: "github-actions"
       directory: "/"
