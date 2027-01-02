@@ -1,4 +1,4 @@
-# Mistwood CI — checks and security on every PR and push to main. Deploys are by hand (`pnpm deploy`); this gates nothing.
+# Mistwood CI — checks and security on every PR and push to main. This gates nothing: a push to main also deploys through Workers Builds.
 # One install, one step per concern: the red step's name says what broke. Later steps still run after a failure.
 
 name: CI

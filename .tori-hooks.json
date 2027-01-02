@@ -1,0 +1,9 @@
+{
+    "format": {
+        "src/app.css": "node tools/css-style.mjs --fix",
+        "drizzle/meta/**": null,
+        "*.{ts,tsx,js,mjs,json,jsonc,html,yml,yaml}": "pnpm exec oxfmt",
+        "*.{md,css,svg,sql,sh}": null
+    },
+    "push": ["pnpm lint", "pnpm typecheck"]
+}
