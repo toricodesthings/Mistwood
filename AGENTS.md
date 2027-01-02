@@ -1,6 +1,6 @@
 # Mistwood — repo rules for agents
 
-Shared account for the app family at `accounts.mistwood.link`: Preact UI (`src/`), Cloudflare Worker (`worker/`), Neon Managed Better Auth. Before breaking or user-visible changes, read the binding rules in `developer-docs/MANIFESTO.md`; stop and name any rule a request breaks.
+Shared account for the app family at `accounts.mistwood.link`: Preact UI (`src/`), Cloudflare Worker (`worker/`), Neon Managed Better Auth. Before breaking or user-visible changes, read the binding rules in `MANIFESTO.md`; stop and name any rule a request breaks.
 
 ## Where to go
 
