@@ -79,7 +79,6 @@ pnpm lint               # Run oxlint, oxfmt check, and jscpd
 pnpm format             # Format files with oxfmt
 pnpm test               # Run unit and integration tests
 pnpm build              # Build the client and Worker bundle
-pnpm deploy             # Build and deploy to Cloudflare Workers
 
 pnpm db:generate        # Generate Drizzle SQL migrations
 pnpm db:check           # Check Drizzle migration consistency
