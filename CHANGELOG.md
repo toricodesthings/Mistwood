@@ -4,6 +4,8 @@ All notable changes to Mistwood are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [1.5.9] - 2027-01-01
+
 Updated dependencies.
 
 ### Fixed
