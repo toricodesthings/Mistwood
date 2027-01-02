@@ -18,9 +18,7 @@
       "Bash(git push --force*)",
       "Bash(git push -f*)",
       "Bash(git push * --force*)",
-      "Bash(git push * -f*)",
-      "Bash(gh pr merge*)",
-      "Bash(gh api *merge*)"
+      "Bash(git push * -f*)"
     ],
     "ask": [
       "Bash(pnpm run deploy*)",
@@ -31,7 +29,9 @@
       "Bash(pnpm release*)",
       "Bash(pnpm db:migrate*)",
       "Bash(wrangler deploy*)",
-      "Bash(pnpm exec wrangler deploy*)"
+      "Bash(pnpm exec wrangler deploy*)",
+      "Bash(gh pr merge*)",
+      "Bash(gh api *merge*)"
     ],
     "allow": [
       "Read(./e2e_credentials.md)",
